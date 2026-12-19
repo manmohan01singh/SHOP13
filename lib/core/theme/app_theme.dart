@@ -4,18 +4,18 @@ import 'package:material_ui/material_ui.dart';
 /// palette (owner reference 19 Dec night), black kept for primary.
 /// Every screen must use these tokens instead of hard-coded values.
 abstract final class AppColors {
-  static const cream = Color(0xFFFFFFFF); // Ivory background
-  static const white = Color(0xFFFFFFFF); // Ivory white
+  static const cream = Color(0xFFFFFFFF); // page background
+  static const white = Color(0xFFFFFFFF);
   // Audit P1-5 contrast: softOrange #9E9E9E (2.7:1 on white) and
   // warmGrey #767676 (4.0:1 on peach) darkened; success darkened for
   // its light tint; border darkened so indicators are visible.
-  static const softOrange = Color(0xFF616161); // Dusty Rose dark
-  static const peach = Color(0xFFF1F1F1); // Dusty Rose surface
+  static const softOrange = Color(0xFF616161); // mid grey (legacy name)
+  static const peach = Color(0xFFF1F1F1); // grey surface (legacy name)
   static const terracotta = Color(0xFF111111);
   static const terracottaDark = Color(0xFF000000);
   static const charcoal = Color(0xFF111111);
-  static const warmGrey = Color(0xFF595959); // warm taupe text
-  static const border = Color(0xFFF1F1F1); // Rose border
+  static const warmGrey = Color(0xFF595959); // secondary text
+  static const border = Color(0xFFE5E5E5); // soft visible border
   static const success = Color(0xFF2F6B3E);
   static const error = Color(0xFFB3261E);
 
@@ -50,7 +50,7 @@ abstract final class AppSpacing {
 }
 
 abstract final class AppRadius {
-  // ASOS-sharp corners; the old 26/34 radii read soft/bubbly.
+  // Owner direction 19-20 Dec: generously rounded cards/images.
   static const sm = 14.0;
   static const md = 20.0;
   static const lg = 26.0;
@@ -84,12 +84,18 @@ ThemeData buildAppTheme() {
     primaryContainer: AppColors.peach,
     onPrimaryContainer: AppColors.charcoal,
     secondary: AppColors.softOrange,
-    onSecondary: AppColors.charcoal,
+    onSecondary: AppColors.white,
+    tertiary: AppColors.warmGrey,
+    onTertiary: AppColors.white,
     surface: AppColors.cream,
     onSurface: AppColors.charcoal,
     surfaceContainerLowest: AppColors.white,
     surfaceContainerLow: AppColors.peach,
     surfaceContainer: AppColors.peach,
+    surfaceContainerHigh: AppColors.peach,
+    surfaceContainerHighest: Color(0xFFE7E7E7),
+    inverseSurface: AppColors.charcoal,
+    onInverseSurface: AppColors.white,
     outline: AppColors.indicator,
     outlineVariant: AppColors.border,
     error: AppColors.error,
@@ -97,6 +103,15 @@ ThemeData buildAppTheme() {
 
   final base = ThemeData(
     useMaterial3: true,
+    // One clean sans stack on every platform (owner: font must improve;
+    // a bundled font would add bundle weight, this costs nothing).
+    fontFamilyFallback: const [
+      'Inter',
+      'Roboto',
+      'Helvetica Neue',
+      'Arial',
+      'sans-serif',
+    ],
     colorScheme: scheme,
     scaffoldBackgroundColor: AppColors.cream,
     splashFactory: InkSparkle.splashFactory,
@@ -129,15 +144,23 @@ ThemeData buildAppTheme() {
         fontWeight: FontWeight.w600,
         color: AppColors.charcoal,
       ),
+      titleSmall: const TextStyle(
+        fontSize: 14,
+        fontWeight: FontWeight.w700,
+        color: AppColors.charcoal,
+        letterSpacing: -0.1,
+      ),
       bodyLarge: const TextStyle(
         fontSize: 16,
         color: AppColors.charcoal,
-        height: 1.45,
+        height: 1.4,
+        letterSpacing: 0.1,
       ),
       bodyMedium: const TextStyle(
         fontSize: 14,
         color: AppColors.charcoal,
-        height: 1.45,
+        height: 1.4,
+        letterSpacing: 0.1,
       ),
       bodySmall: const TextStyle(
         fontSize: 13,

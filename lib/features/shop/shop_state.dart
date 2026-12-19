@@ -141,6 +141,7 @@ class ShopNotifier extends Notifier<ShopState> {
       );
       await prefs.setStringList('shop13_wishlist', state.wishlist.toList());
       await prefs.setString('shop13_location', state.location);
+      await prefs.setString('shop13_department', state.department.name);
     } catch (_) {
       // Persistence is best-effort in demo mode.
     }
@@ -169,6 +170,11 @@ class ShopNotifier extends Notifier<ShopState> {
         cart: cart.isEmpty ? state.cart : cart,
         wishlist: (prefs.getStringList('shop13_wishlist') ?? []).toSet(),
         location: prefs.getString('shop13_location') ?? state.location,
+        // Department survives reload too (night plan P1-11): Women/Kids
+        // shoppers should not land back on Men after a refresh.
+        department:
+            Department.tryFromSlug(prefs.getString('shop13_department')) ??
+            state.department,
       );
     } catch (_) {}
   }
@@ -192,8 +198,10 @@ class ShopNotifier extends Notifier<ShopState> {
     );
   }
 
-  void setDepartment(Department department) =>
-      state = state.copyWith(department: department);
+  void setDepartment(Department department) {
+    state = state.copyWith(department: department);
+    _save();
+  }
 
   void setLocation(String location) {
     state = state.copyWith(location: location);
@@ -484,11 +492,61 @@ class AdminNotifier extends Notifier<AdminState> {
     ),
   );
 
+  void setProductActive(String id, bool active) => _set(
+    state.copyWith(
+      products: [
+        for (final p in state.products)
+          if (p.id == id) p.copyWith(isActive: active) else p,
+      ],
+    ),
+  );
+
   void addCategory(Category category) =>
       _set(state.copyWith(categories: [...state.categories, category]));
 
+  /// Edit an existing category in place (name/department/image/active),
+  /// keeping its position in the rail.
+  void upsertCategory(Category category) {
+    final categories = [...state.categories];
+    final index = categories.indexWhere((c) => c.id == category.id);
+    if (index >= 0) {
+      categories[index] = category;
+    } else {
+      categories.add(category);
+    }
+    _set(state.copyWith(categories: categories));
+  }
+
   void addCoupon(Coupon coupon) =>
       _set(state.copyWith(coupons: [...state.coupons, coupon]));
+
+  void updateCoupon(String oldCode, Coupon coupon) => _set(
+    state.copyWith(
+      coupons: [
+        for (final c in state.coupons)
+          if (c.code == oldCode) coupon else c,
+      ],
+    ),
+  );
+
+  void deleteCoupon(String code) => _set(
+    state.copyWith(
+      coupons: state.coupons.where((c) => c.code != code).toList(),
+    ),
+  );
+
+  void updateBanner(BannerItem banner) => _set(
+    state.copyWith(
+      banners: [
+        for (final b in state.banners)
+          if (b.id == banner.id) banner else b,
+      ],
+    ),
+  );
+
+  void deleteBanner(String id) => _set(
+    state.copyWith(banners: state.banners.where((b) => b.id != id).toList()),
+  );
 
   /// Banner priority is list order: home shows the first banner per
   /// department, so a new banner goes first and shows immediately

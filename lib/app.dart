@@ -91,9 +91,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/orders/:id',
-        builder: (_, state) => OrderDetailScreen(
-          orderId: state.pathParameters['id'] ?? '',
-          justPlaced: state.uri.queryParameters['placed'] == '1',
+        builder: (_, state) => AppShell(
+          index: 3,
+          child: OrderDetailScreen(
+            orderId: state.pathParameters['id'] ?? '',
+            justPlaced: state.uri.queryParameters['placed'] == '1',
+          ),
         ),
       ),
       GoRoute(

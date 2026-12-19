@@ -12,8 +12,8 @@ import '../../core/widgets/product_card.dart';
 import '../catalog/domain/models.dart';
 import '../shop/shop_state.dart';
 
-/// Department palettes (owner): Men Warm Sand, Women Blush Pink,
-/// Kids Powder Blue. Black primary everywhere.
+/// White/grey palette on every department (owner, 20 Dec: coloured
+/// version rejected). Black primary everywhere.
 Color deptBackground(Department d) => switch (d) {
   Department.men => const Color(0xFFFFFFFF),
   Department.women => const Color(0xFFFFFFFF),
@@ -72,7 +72,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     // that caused black tiles on the owner's phone). Header is an
     // OVERLAY (audit P0-5): it slides/fades with transform+opacity
     // above the scroll viewport; its height never animates, so the
-    // scroll area never relayouts during scroll. A fixed 104px spacer
+    // scroll area never relayouts during scroll. A fixed 112px spacer (matches overlay)
     // sliver reserves its space at the top of the list.
     // ASOS-flat: solid white page, no gradient (the old grey gradient
     // seamed against the header overlay and muddied white cards).
@@ -96,7 +96,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 physics: const AlwaysScrollableScrollPhysics(),
                 slivers: [
                   if (!desktop)
-                    const SliverToBoxAdapter(child: SizedBox(height: 104)),
+                    const SliverToBoxAdapter(child: SizedBox(height: 112)),
                   SliverToBoxAdapter(
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(
@@ -432,33 +432,36 @@ class _MobileHeader extends ConsumerWidget {
   static void showOffers(BuildContext context) {
     showModalBottomSheet<void>(
       context: context,
-      builder: (context) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.page),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Offers for you',
-                style: Theme.of(context).textTheme.headlineSmall,
+      // Live coupons (night plan P1-9): a coupon the admin creates must
+      // appear here, not only the two seed codes hard-coded before.
+      builder: (context) => Consumer(
+        builder: (context, ref, _) {
+          final coupons = ref.watch(couponsProvider).value ?? const [];
+          return SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.page),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Offers for you',
+                      style: Theme.of(context).textTheme.headlineSmall,
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    for (final coupon in coupons)
+                      _OfferTile(code: coupon.code, text: coupon.description),
+                    const _OfferTile(
+                      code: 'FREE DELIVERY',
+                      text: 'On all orders above ₹999',
+                    ),
+                  ],
+                ),
               ),
-              const SizedBox(height: AppSpacing.md),
-              const _OfferTile(
-                code: 'WELCOME10',
-                text: '10% off up to ₹300 on orders above ₹999',
-              ),
-              const _OfferTile(
-                code: 'FESTIVE15',
-                text: '15% off up to ₹600 on orders above ₹1,999',
-              ),
-              const _OfferTile(
-                code: 'FREE DELIVERY',
-                text: 'On all orders above ₹999',
-              ),
-            ],
-          ),
-        ),
+            ),
+          );
+        },
       ),
     );
   }
@@ -699,8 +702,18 @@ List<Widget> _departmentSlivers(
       ),
     ],
     data: (allProducts) {
+      // Hidden categories take their products off home too (P1-7).
+      final hiddenCategoryIds = {
+        for (final c in categoriesAsync.value ?? const <Category>[])
+          if (!c.isActive) c.id,
+      };
       final products = allProducts
-          .where((p) => p.department == department && p.isActive)
+          .where(
+            (p) =>
+                p.department == department &&
+                p.isActive &&
+                !hiddenCategoryIds.contains(p.categoryId),
+          )
           .toList();
       final categories = (categoriesAsync.value ?? const <Category>[])
           .where(
@@ -904,7 +917,7 @@ class _OccasionStrip extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: AppColors.white,
                     borderRadius: BorderRadius.circular(AppRadius.md),
-                    border: Border.all(color: const Color(0xFFF1F1F1)),
+                    border: Border.all(color: const Color(0xFFE7E7E7)),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -1072,7 +1085,7 @@ class _CategoryRail extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: AppColors.white,
                   borderRadius: BorderRadius.circular(AppRadius.md),
-                  border: Border.all(color: const Color(0xFFF1F1F1)),
+                  border: Border.all(color: const Color(0xFFE7E7E7)),
                 ),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -1115,7 +1128,11 @@ class _TrustStrip extends StatelessWidget {
       (Icons.local_shipping_outlined, 'Free ship\n₹999+'),
       (Icons.assignment_return_outlined, 'Quality\nChecked'),
       (Icons.payments_outlined, 'Cash on\nDelivery'),
-      (Icons.help, 'Help\nSupport'),
+      // Help uses a painted '?' badge below, NOT an icon-font glyph:
+      // the glyph exists in the subset font and renders in local
+      // builds, so the phone-blank was a stale cached subset font
+      // mismatching new JS codepoints. A painted badge cannot blank.
+      (null, 'Help\nSupport'),
     ];
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
@@ -1131,7 +1148,10 @@ class _TrustStrip extends StatelessWidget {
               Expanded(
                 child: Column(
                   children: [
-                    Icon(item.$1, color: AppColors.charcoal, size: 22),
+                    if (item.$1 != null)
+                      Icon(item.$1, color: AppColors.charcoal, size: 22)
+                    else
+                      const _HelpBadge(),
                     const SizedBox(height: 5),
                     Text(
                       item.$2,
@@ -1197,6 +1217,34 @@ class _HomeSkeleton extends StatelessWidget {
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Painted help badge: black ring + '?' text. No icon-font glyph, so
+/// it renders even when a phone serves a stale cached icon subset.
+class _HelpBadge extends StatelessWidget {
+  const _HelpBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 22,
+      height: 22,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(color: AppColors.charcoal, width: 2),
+      ),
+      child: const Text(
+        '?',
+        style: TextStyle(
+          fontSize: 13,
+          height: 1,
+          fontWeight: FontWeight.w800,
+          color: AppColors.charcoal,
+        ),
       ),
     );
   }

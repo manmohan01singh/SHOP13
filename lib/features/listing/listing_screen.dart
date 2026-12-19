@@ -90,6 +90,7 @@ class _ListingScreenState extends ConsumerState<ListingScreen> {
     bool? discountOnly,
     RangeValues? priceRange,
     bool priceRangeSet = false,
+    Set<String> hiddenCategoryIds = const {},
   }) {
     final sizesSel = sizes ?? _sizes;
     final coloursSel = colours ?? _colours;
@@ -100,6 +101,9 @@ class _ListingScreenState extends ConsumerState<ListingScreen> {
     final scores = <String, int>{};
     var result = products.where((p) {
       if (p.department != widget.department || !p.isActive) return false;
+      // A category the admin hid takes its products out of the store
+      // too (night plan P1-7), including the All/search views.
+      if (hiddenCategoryIds.contains(p.categoryId)) return false;
       // While searching, ignore the category filter so "shirt" finds
       // shirts even from the Jackets page.
       if (!searching && category != null && p.categoryId != category.id) {
@@ -276,9 +280,15 @@ class _ListingScreenState extends ConsumerState<ListingScreen> {
                               context.go('/shop/${widget.department.name}/all'),
                         );
                       }
-                      final products = _apply(allProducts, category, {
-                        for (final c in categories) c.id: c.name,
-                      });
+                      final products = _apply(
+                        allProducts,
+                        category,
+                        {for (final c in categories) c.id: c.name},
+                        hiddenCategoryIds: {
+                          for (final c in categories)
+                            if (!c.isActive) c.id,
+                        },
+                      );
                       final width = MediaQuery.sizeOf(context).width;
                       final columns = width >= 1100
                           ? 4
@@ -373,7 +383,7 @@ class _ListingScreenState extends ConsumerState<ListingScreen> {
                                         '${widget.department.label} — '
                                         'category filter paused',
                                         style: const TextStyle(
-                                          fontSize: 12.5,
+                                          fontSize: 13,
                                           fontWeight: FontWeight.w600,
                                         ),
                                       ),
@@ -423,6 +433,10 @@ class _ListingScreenState extends ConsumerState<ListingScreen> {
                                           {
                                             for (final c in categories)
                                               c.id: c.name,
+                                          },
+                                          hiddenCategoryIds: {
+                                            for (final c in categories)
+                                              if (!c.isActive) c.id,
                                           },
                                         ),
                                         icon: const Icon(Icons.tune, size: 18),
@@ -619,8 +633,9 @@ class _ListingScreenState extends ConsumerState<ListingScreen> {
   void _showFilters(
     List<Product> allProducts,
     Category? category,
-    Map<String, String> categoryNames,
-  ) {
+    Map<String, String> categoryNames, {
+    Set<String> hiddenCategoryIds = const {},
+  }) {
     // Facets come from what the user is actually browsing: the selected
     // category, or the whole department while searching / on "All".
     final searching = _query.trim().isNotEmpty;
@@ -629,6 +644,7 @@ class _ListingScreenState extends ConsumerState<ListingScreen> {
           (p) =>
               p.department == widget.department &&
               p.isActive &&
+              !hiddenCategoryIds.contains(p.categoryId) &&
               (searching || category == null || p.categoryId == category.id),
         )
         .toList();
@@ -673,6 +689,7 @@ class _ListingScreenState extends ConsumerState<ListingScreen> {
             discountOnly: localDiscount,
             priceRange: localPrice,
             priceRangeSet: true,
+            hiddenCategoryIds: hiddenCategoryIds,
           ).length;
           return SafeArea(
             child: Padding(
@@ -903,7 +920,7 @@ class _ActiveFilterChip extends StatelessWidget {
       labelStyle: const TextStyle(
         color: AppColors.white,
         fontWeight: FontWeight.w600,
-        fontSize: 12.5,
+        fontSize: 13,
       ),
       deleteIconColor: AppColors.white,
       side: BorderSide.none,

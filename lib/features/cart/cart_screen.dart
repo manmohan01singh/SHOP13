@@ -130,8 +130,15 @@ class _CartScreenState extends ConsumerState<CartScreen> {
       ],
     );
 
+    final hasUnavailable = cart.any(
+      (item) =>
+          byId[item.productId] == null ||
+          !byId[item.productId]!.isActive ||
+          item.quantity > byId[item.productId]!.stock,
+    );
     final summary = _SummaryCard(
       totals: totals,
+      checkoutBlocked: hasUnavailable,
       coupon: appliedCoupon,
       couponController: _couponController,
       couponError: _couponError,
@@ -423,6 +430,7 @@ class _SummaryCard extends StatelessWidget {
     required this.couponError,
     required this.onApplyCoupon,
     required this.onRemoveCoupon,
+    this.checkoutBlocked = false,
   });
 
   final ({int subtotal, int discount, int delivery, int total}) totals;
@@ -431,6 +439,7 @@ class _SummaryCard extends StatelessWidget {
   final String? couponError;
   final VoidCallback onApplyCoupon;
   final VoidCallback onRemoveCoupon;
+  final bool checkoutBlocked;
 
   @override
   Widget build(BuildContext context) {
@@ -485,12 +494,12 @@ class _SummaryCard extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: const Color(0xFFEAF3EC),
+                color: AppColors.peach,
                 borderRadius: BorderRadius.circular(AppRadius.md),
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.check_circle, color: AppColors.success),
+                  const Icon(Icons.check_circle, color: AppColors.charcoal),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(
@@ -563,7 +572,7 @@ class _SummaryCard extends StatelessWidget {
                     ),
                     minHeight: 7,
                     backgroundColor: AppColors.border,
-                    color: AppColors.terracotta,
+                    color: AppColors.charcoal,
                   ),
                 ),
               ),
@@ -590,10 +599,21 @@ class _SummaryCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppSpacing.lg),
+          if (checkoutBlocked) ...[
+            const Text(
+              'Remove unavailable items or reduce quantity to continue.',
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: AppColors.error,
+              ),
+            ),
+            const SizedBox(height: 10),
+          ],
           GradientButton(
             label: 'Proceed to checkout',
             icon: Icons.arrow_forward,
-            onPressed: () => context.go('/checkout'),
+            onPressed: checkoutBlocked ? null : () => context.go('/checkout'),
           ),
           const SizedBox(height: 10),
           const Row(

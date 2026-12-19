@@ -1,4 +1,8 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -223,7 +227,7 @@ class _OverviewTab extends ConsumerWidget {
               itemCount: stats.length,
               gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: columns,
-                mainAxisExtent: 132,
+                mainAxisExtent: 148,
                 crossAxisSpacing: 14,
                 mainAxisSpacing: 14,
               ),
@@ -568,6 +572,17 @@ class _ProductsTabState extends ConsumerState<_ProductsTab> {
                     ],
                   ),
                 ),
+                if (!product.isActive)
+                  IconButton(
+                    tooltip: 'Restore product',
+                    onPressed: () {
+                      ref
+                          .read(adminProvider.notifier)
+                          .setProductActive(product.id, true);
+                      showShopToast(context, '${product.name} restored');
+                    },
+                    icon: const Icon(Icons.unarchive_outlined),
+                  ),
                 IconButton(
                   tooltip: 'Edit product',
                   onPressed: () => _editProduct(context, ref, product),
@@ -616,11 +631,34 @@ class _ProductsTabState extends ConsumerState<_ProductsTab> {
   void _editProduct(BuildContext context, WidgetRef ref, Product? existing) {
     final admin = ref.read(adminProvider);
     final name = TextEditingController(text: existing?.name ?? '');
+    final brand = TextEditingController(text: existing?.brand ?? 'SHOP13');
+    final description = TextEditingController(
+      text: existing?.description ?? '',
+    );
     final price = TextEditingController(
       text: existing == null ? '' : '${existing.pricePaise ~/ 100}',
     );
+    final compareAt = TextEditingController(
+      text: existing?.compareAtPaise == null
+          ? ''
+          : '${existing!.compareAtPaise! ~/ 100}',
+    );
     final stock = TextEditingController(
       text: existing?.stock.toString() ?? '10',
+    );
+    final sku = TextEditingController(text: existing?.sku ?? '');
+    final sizes = TextEditingController(
+      text: (existing?.sizes ?? const ['S', 'M', 'L', 'XL']).join(', '),
+    );
+    final colours = TextEditingController(
+      text: (existing?.colours.map((c) => c.name) ?? const ['Cream']).join(
+        ', ',
+      ),
+    );
+    final imageUrl = TextEditingController(
+      text: (existing?.imageAsset.startsWith('http') ?? false)
+          ? existing!.imageAsset
+          : '',
     );
     var department = existing?.department ?? Department.men;
     var categoryId =
@@ -629,6 +667,14 @@ class _ProductsTabState extends ConsumerState<_ProductsTab> {
             .where((c) => c.department == department)
             .firstOrNull
             ?.id;
+    var isActive = existing?.isActive ?? true;
+    var isNew = existing?.isNew ?? true;
+    var isFeatured = existing?.isFeatured ?? false;
+    var isTrending = existing?.isTrending ?? false;
+    var isBestSeller = existing?.isBestSeller ?? false;
+    Uint8List? pickedBytes;
+    var pickedName = '';
+    var saving = false;
 
     showDialog<void>(
       context: context,
@@ -640,148 +686,505 @@ class _ProductsTabState extends ConsumerState<_ProductsTab> {
           if (!categories.any((c) => c.id == categoryId)) {
             categoryId = categories.firstOrNull?.id;
           }
+          final priceValue = int.tryParse(price.text.trim());
+          final compareValue = int.tryParse(compareAt.text.trim());
+          final discount =
+              (priceValue != null &&
+                  compareValue != null &&
+                  compareValue > priceValue &&
+                  compareValue > 0)
+              ? ((compareValue - priceValue) * 100 / compareValue).round()
+              : 0;
+          final previewSource = imageUrl.text.trim().isNotEmpty
+              ? imageUrl.text.trim()
+              : (existing?.imageAsset ??
+                    categories
+                        .where((c) => c.id == categoryId)
+                        .firstOrNull
+                        ?.imageAsset ??
+                    '');
           return AlertDialog(
             title: Text(existing == null ? 'Add product' : 'Edit product'),
-            content: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  TextField(
-                    controller: name,
-                    autofocus: existing == null,
-                    textInputAction: TextInputAction.next,
-                    maxLength: 80,
-                    decoration: const InputDecoration(
-                      labelText: 'Product name',
-                      counterText: '',
+            content: SizedBox(
+              width: 560,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // ---- Photo: pick from device or paste a URL ----
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(AppRadius.md),
+                      child: SizedBox(
+                        height: 190,
+                        width: double.infinity,
+                        child: pickedBytes != null
+                            ? Image.memory(pickedBytes!, fit: BoxFit.cover)
+                            : ShopImage(source: previewSource),
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: price,
-                          keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(
-                            labelText: 'Price (₹)',
-                            helperText: 'Whole rupees',
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        FilledButton.icon(
+                          onPressed: saving
+                              ? null
+                              : () async {
+                                  final picked = await _pickImage();
+                                  if (picked == null) return;
+                                  setDialogState(() {
+                                    pickedBytes = picked.$1;
+                                    pickedName = picked.$2;
+                                  });
+                                },
+                          icon: const Icon(Icons.photo_library_outlined),
+                          label: Text(
+                            pickedBytes == null
+                                ? 'Pick new photo'
+                                : 'Change photo',
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: TextField(
-                          controller: stock,
-                          keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(
-                            labelText: 'Stock',
-                            helperText: '0 = sold out',
+                        if (pickedBytes != null) ...[
+                          const SizedBox(width: 8),
+                          TextButton(
+                            onPressed: () => setDialogState(() {
+                              pickedBytes = null;
+                              pickedName = '';
+                            }),
+                            child: const Text('Remove'),
                           ),
+                        ],
+                      ],
+                    ),
+                    if (pickedName.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Text(
+                          pickedName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.bodySmall,
                         ),
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  DropdownButtonFormField<Department>(
-                    initialValue: department,
-                    decoration: const InputDecoration(labelText: 'Department'),
-                    items: [
-                      for (final d in Department.values)
-                        DropdownMenuItem(value: d, child: Text(d.label)),
-                    ],
-                    onChanged: (value) =>
-                        setDialogState(() => department = value ?? department),
-                  ),
-                  const SizedBox(height: 12),
-                  DropdownButtonFormField<String>(
-                    initialValue: categoryId,
-                    decoration: const InputDecoration(labelText: 'Category'),
-                    items: [
-                      for (final c in categories)
-                        DropdownMenuItem(value: c.id, child: Text(c.name)),
-                    ],
-                    onChanged: (value) =>
-                        setDialogState(() => categoryId = value),
-                  ),
-                  const SizedBox(height: 12),
-                  const Text(
-                    'Demo editor: name, price, stock, department and category only.',
-                    style: TextStyle(fontSize: 12.5, color: AppColors.warmGrey),
-                  ),
-                ],
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text(
+                        AppConfig.hasSupabase
+                            ? 'Picked photo uploads to Supabase Storage '
+                                  '(product-images bucket) on save.'
+                            : 'Demo mode: picked photo is preview only — '
+                                  'not uploaded, and the store keeps the '
+                                  'current/URL photo. Connect Supabase to '
+                                  'upload for real.',
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          color: AppColors.warmGrey,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: imageUrl,
+                      onChanged: (_) => setDialogState(() {}),
+                      decoration: const InputDecoration(
+                        labelText: 'Photo URL (optional)',
+                        hintText: 'https://…',
+                        helperText: 'Used when no photo is picked/uploaded',
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    TextField(
+                      controller: name,
+                      autofocus: existing == null,
+                      textInputAction: TextInputAction.next,
+                      maxLength: 80,
+                      decoration: const InputDecoration(
+                        labelText: 'Product name',
+                        counterText: '',
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: brand,
+                            textInputAction: TextInputAction.next,
+                            decoration: const InputDecoration(
+                              labelText: 'Brand',
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: TextField(
+                            controller: sku,
+                            textInputAction: TextInputAction.next,
+                            decoration: const InputDecoration(
+                              labelText: 'SKU',
+                              hintText: 'Auto if blank',
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: description,
+                      minLines: 2,
+                      maxLines: 4,
+                      maxLength: 400,
+                      decoration: const InputDecoration(
+                        labelText: 'Description',
+                        counterText: '',
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: price,
+                            keyboardType: TextInputType.number,
+                            onChanged: (_) => setDialogState(() {}),
+                            decoration: const InputDecoration(
+                              labelText: 'Price (₹)',
+                              helperText: 'Whole rupees',
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: TextField(
+                            controller: compareAt,
+                            keyboardType: TextInputType.number,
+                            onChanged: (_) => setDialogState(() {}),
+                            decoration: InputDecoration(
+                              labelText: 'Compare-at (₹)',
+                              helperText: discount > 0
+                                  ? '$discount% off shown in store'
+                                  : 'Blank = no discount',
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: TextField(
+                            controller: stock,
+                            keyboardType: TextInputType.number,
+                            decoration: const InputDecoration(
+                              labelText: 'Stock',
+                              helperText: '0 = sold out',
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: DropdownButtonFormField<Department>(
+                            initialValue: department,
+                            decoration: const InputDecoration(
+                              labelText: 'Department',
+                            ),
+                            items: [
+                              for (final d in Department.values)
+                                DropdownMenuItem(
+                                  value: d,
+                                  child: Text(d.label),
+                                ),
+                            ],
+                            onChanged: (value) => setDialogState(
+                              () => department = value ?? department,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: DropdownButtonFormField<String>(
+                            initialValue: categoryId,
+                            decoration: const InputDecoration(
+                              labelText: 'Category',
+                            ),
+                            items: [
+                              for (final c in categories)
+                                DropdownMenuItem(
+                                  value: c.id,
+                                  child: Text(
+                                    c.name,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                            ],
+                            onChanged: (value) =>
+                                setDialogState(() => categoryId = value),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: sizes,
+                      decoration: const InputDecoration(
+                        labelText: 'Sizes (comma separated)',
+                        hintText: 'S, M, L, XL',
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: colours,
+                      decoration: const InputDecoration(
+                        labelText: 'Colours (comma separated)',
+                        hintText: 'Cream, Charcoal, Denim Blue',
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        FilterChip(
+                          label: const Text('Live in store'),
+                          selected: isActive,
+                          onSelected: (v) => setDialogState(() => isActive = v),
+                        ),
+                        FilterChip(
+                          label: const Text('New'),
+                          selected: isNew,
+                          onSelected: (v) => setDialogState(() => isNew = v),
+                        ),
+                        FilterChip(
+                          label: const Text('Featured'),
+                          selected: isFeatured,
+                          onSelected: (v) =>
+                              setDialogState(() => isFeatured = v),
+                        ),
+                        FilterChip(
+                          label: const Text('Trending'),
+                          selected: isTrending,
+                          onSelected: (v) =>
+                              setDialogState(() => isTrending = v),
+                        ),
+                        FilterChip(
+                          label: const Text('Best seller'),
+                          selected: isBestSeller,
+                          onSelected: (v) =>
+                              setDialogState(() => isBestSeller = v),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
             actions: [
               TextButton(
-                onPressed: () => Navigator.pop(dialogContext),
+                onPressed: saving ? null : () => Navigator.pop(dialogContext),
                 child: const Text('Cancel'),
               ),
               FilledButton(
-                onPressed: () {
-                  final priceValue = int.tryParse(price.text.trim());
-                  final stockValue = int.tryParse(stock.text.trim());
-                  if (name.text.trim().isEmpty ||
-                      priceValue == null ||
-                      priceValue <= 0 ||
-                      stockValue == null ||
-                      stockValue < 0 ||
-                      categoryId == null) {
-                    showShopToast(
-                      context,
-                      'Fill name, a price above ₹0, stock (0 or more) and category',
-                    );
-                    return;
-                  }
-                  final category = categories.firstWhere(
-                    (c) => c.id == categoryId,
-                  );
-                  final product =
-                      existing?.copyWith(
-                        name: name.text.trim(),
-                        pricePaise: priceValue * 100,
-                        stock: stockValue,
-                        department: department,
-                        categoryId: categoryId,
-                        isActive: existing.isActive,
-                      ) ??
-                      Product(
-                        id: 'p-${DateTime.now().millisecondsSinceEpoch}',
-                        department: department,
-                        categoryId: categoryId!,
-                        brand: 'SHOP13',
-                        name: name.text.trim(),
-                        description: 'New arrival at SHOP13.',
-                        pricePaise: priceValue * 100,
-                        rating: 0,
-                        ratingCount: 0,
-                        imageAsset: category.imageAsset,
-                        sizes: const ['S', 'M', 'L', 'XL'],
-                        colours: const [ProductColour('Cream', 0xFFF3E5D3)],
-                        stock: stockValue,
-                        sku:
-                            'S13-NEW-${DateTime.now().millisecondsSinceEpoch % 100000}',
-                        isNew: true,
-                      );
-                  ref.read(adminProvider.notifier).upsertProduct(product);
-                  Navigator.pop(dialogContext);
-                  showShopToast(
-                    context,
-                    existing == null ? 'Product added' : 'Product updated',
-                  );
-                },
-                child: const Text('Save'),
+                onPressed: saving
+                    ? null
+                    : () async {
+                        final stockValue = int.tryParse(stock.text.trim());
+                        final sizeList = sizes.text
+                            .split(',')
+                            .map((e) => e.trim())
+                            .where((e) => e.isNotEmpty)
+                            .toList();
+                        final colourList = colours.text
+                            .split(',')
+                            .map((e) => e.trim())
+                            .where((e) => e.isNotEmpty)
+                            .map(
+                              (n) => ProductColour(n, _colourHex(n, existing)),
+                            )
+                            .toList();
+                        final skuValue = sku.text.trim().isEmpty
+                            ? (existing?.sku ??
+                                  'S13-NEW-${DateTime.now().millisecondsSinceEpoch % 100000}')
+                            : sku.text.trim();
+                        final skuTaken = admin.products.any(
+                          (p) => p.sku == skuValue && p.id != existing?.id,
+                        );
+                        if (name.text.trim().length < 3 ||
+                            priceValue == null ||
+                            priceValue <= 0 ||
+                            (compareAt.text.trim().isNotEmpty &&
+                                (compareValue == null ||
+                                    compareValue <= priceValue)) ||
+                            stockValue == null ||
+                            stockValue < 0 ||
+                            categoryId == null ||
+                            sizeList.isEmpty ||
+                            colourList.isEmpty ||
+                            skuTaken) {
+                          showShopToast(
+                            context,
+                            skuTaken
+                                ? 'That SKU is already used by another product'
+                                : 'Check name, price, compare-at (above price), '
+                                      'stock, category, sizes and colours',
+                          );
+                          return;
+                        }
+                        final category = categories.firstWhere(
+                          (c) => c.id == categoryId,
+                        );
+                        final productId =
+                            existing?.id ??
+                            'p-${DateTime.now().millisecondsSinceEpoch}';
+                        var imageAsset = imageUrl.text.trim().isNotEmpty
+                            ? imageUrl.text.trim()
+                            : (existing?.imageAsset ?? category.imageAsset);
+                        var demoPhotoNote = false;
+                        if (pickedBytes != null) {
+                          if (AppConfig.hasSupabase) {
+                            setDialogState(() => saving = true);
+                            try {
+                              imageAsset = await _uploadImage(
+                                bucket: 'product-images',
+                                path:
+                                    'products/$productId-${DateTime.now().millisecondsSinceEpoch}${_extension(pickedName)}',
+                                bytes: pickedBytes!,
+                              );
+                            } catch (_) {
+                              if (dialogContext.mounted) {
+                                setDialogState(() => saving = false);
+                                showShopToast(
+                                  context,
+                                  'Photo upload failed — check Supabase '
+                                  'storage/admin login, then save again',
+                                );
+                              }
+                              return;
+                            }
+                          } else {
+                            demoPhotoNote = true;
+                          }
+                        }
+                        final product = Product(
+                          id: productId,
+                          department: department,
+                          categoryId: categoryId!,
+                          brand: brand.text.trim().isEmpty
+                              ? 'SHOP13'
+                              : brand.text.trim(),
+                          name: name.text.trim(),
+                          description: description.text.trim().isEmpty
+                              ? 'New arrival at SHOP13.'
+                              : description.text.trim(),
+                          pricePaise: priceValue * 100,
+                          compareAtPaise: compareValue == null
+                              ? null
+                              : compareValue * 100,
+                          rating: existing?.rating ?? 0,
+                          ratingCount: existing?.ratingCount ?? 0,
+                          imageAsset: imageAsset,
+                          galleryAssets: [imageAsset],
+                          sizes: sizeList,
+                          colours: colourList,
+                          stock: stockValue,
+                          sku: skuValue,
+                          isFeatured: isFeatured,
+                          isNew: isNew,
+                          isTrending: isTrending,
+                          isBestSeller: isBestSeller,
+                          isActive: isActive,
+                        );
+                        ref.read(adminProvider.notifier).upsertProduct(product);
+                        if (!dialogContext.mounted) return;
+                        Navigator.pop(dialogContext);
+                        showShopToast(
+                          context,
+                          demoPhotoNote
+                              ? 'Saved. Demo mode: picked photo was preview '
+                                    'only, not uploaded'
+                              : (existing == null
+                                    ? 'Product added — live in store'
+                                    : 'Product updated — live in store'),
+                        );
+                      },
+                child: Text(saving ? 'Uploading…' : 'Save'),
               ),
             ],
           );
         },
       ),
     ).then((_) {
-      for (final c in [name, price, stock]) {
+      for (final c in [
+        name,
+        brand,
+        description,
+        price,
+        compareAt,
+        stock,
+        sku,
+        sizes,
+        colours,
+        imageUrl,
+      ]) {
         c.dispose();
       }
     });
   }
+}
+
+int _colourHex(String name, Product? existing) {
+  for (final c in existing?.colours ?? const <ProductColour>[]) {
+    if (c.name.toLowerCase() == name.toLowerCase()) return c.hex;
+  }
+  return switch (name.toLowerCase()) {
+    'cream' || 'white' || 'ivory' => 0xFFF3E5D3,
+    'black' || 'charcoal' => 0xFF292522,
+    'terracotta' || 'rust' => 0xFFD9774E,
+    'olive' || 'green' => 0xFF7A7C5A,
+    'denim blue' || 'blue' || 'navy' => 0xFF4A6572,
+    'maroon' || 'wine' => 0xFF6E2B2B,
+    'mustard' || 'yellow' => 0xFFE3A72F,
+    'blush' || 'pink' => 0xFFF2C9BB,
+    'tan' || 'brown' => 0xFFB07D4F,
+    'grey' || 'gray' => 0xFF9E9E9E,
+    'red' => 0xFFB3261E,
+    _ => 0xFF9E9E9E,
+  };
+}
+
+String _extension(String fileName) {
+  final dot = fileName.lastIndexOf('.');
+  if (dot < 0) return '.jpg';
+  final ext = fileName.substring(dot).toLowerCase();
+  return const ['.jpg', '.jpeg', '.png', '.webp'].contains(ext) ? ext : '.jpg';
+}
+
+/// Pick one image from the device; returns bytes + file name, or null
+/// when the admin cancels. No upload happens here.
+Future<(Uint8List, String)?> _pickImage() async {
+  final picked = await ImagePicker().pickImage(
+    source: ImageSource.gallery,
+    maxWidth: 1600,
+    imageQuality: 88,
+  );
+  if (picked == null) return null;
+  return (await picked.readAsBytes(), picked.name);
+}
+
+/// Upload to a Supabase Storage bucket and return the public URL.
+/// Only called when Supabase is configured; throws on failure so the
+/// caller can keep the form open instead of claiming success.
+Future<String> _uploadImage({
+  required String bucket,
+  required String path,
+  required Uint8List bytes,
+}) async {
+  final storage = Supabase.instance.client.storage.from(bucket);
+  await storage.uploadBinary(
+    path,
+    bytes,
+    fileOptions: const FileOptions(upsert: true),
+  );
+  return storage.getPublicUrl(path);
 }
 
 class _MiniChip extends StatelessWidget {
@@ -800,6 +1203,107 @@ class _MiniChip extends StatelessWidget {
         label,
         style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
       ),
+    );
+  }
+}
+
+/// Photo picker + preview + URL field used by category/banner editors.
+/// Picked bytes are handed to the caller; upload (or honest demo-mode
+/// preview-only handling) happens on save in the caller.
+class _ImagePickerField extends StatefulWidget {
+  const _ImagePickerField({
+    required this.initialSource,
+    required this.urlController,
+    required this.onPicked,
+  });
+  final String initialSource;
+  final TextEditingController urlController;
+  final void Function(Uint8List? bytes, String name) onPicked;
+
+  @override
+  State<_ImagePickerField> createState() => _ImagePickerFieldState();
+}
+
+class _ImagePickerFieldState extends State<_ImagePickerField> {
+  Uint8List? _bytes;
+  var _name = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final source = widget.urlController.text.trim().isNotEmpty
+        ? widget.urlController.text.trim()
+        : widget.initialSource;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          child: SizedBox(
+            height: 150,
+            width: double.infinity,
+            child: _bytes != null
+                ? Image.memory(_bytes!, fit: BoxFit.cover)
+                : ShopImage(source: source),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            FilledButton.icon(
+              onPressed: () async {
+                final picked = await _pickImage();
+                if (picked == null) return;
+                setState(() {
+                  _bytes = picked.$1;
+                  _name = picked.$2;
+                });
+                widget.onPicked(_bytes, _name);
+              },
+              icon: const Icon(Icons.photo_library_outlined),
+              label: Text(_bytes == null ? 'Pick new photo' : 'Change photo'),
+            ),
+            if (_bytes != null)
+              TextButton(
+                onPressed: () {
+                  setState(() {
+                    _bytes = null;
+                    _name = '';
+                  });
+                  widget.onPicked(null, '');
+                },
+                child: const Text('Remove'),
+              ),
+          ],
+        ),
+        if (_name.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              _name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Text(
+            AppConfig.hasSupabase
+                ? 'Picked photo uploads to Supabase Storage on save.'
+                : 'Demo mode: picked photo is preview only — not uploaded.',
+            style: const TextStyle(fontSize: 12.5, color: AppColors.warmGrey),
+          ),
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: widget.urlController,
+          onChanged: (_) => setState(() {}),
+          decoration: const InputDecoration(
+            labelText: 'Photo URL (optional)',
+            hintText: 'https://…',
+          ),
+        ),
+      ],
     );
   }
 }
@@ -1002,7 +1506,7 @@ class _CategoriesTab extends ConsumerWidget {
               ),
             ),
             FilledButton.icon(
-              onPressed: () => _addCategory(context, ref),
+              onPressed: () => _editCategory(context, ref, null),
               icon: const Icon(Icons.add),
               label: const Text('Add category'),
               style: FilledButton.styleFrom(
@@ -1055,22 +1559,32 @@ class _CategoriesTab extends ConsumerWidget {
                   '${admin.products.where((p) => p.categoryId == category.id && p.isActive).length} live products · '
                   '${category.isActive ? 'Shown in store' : 'Hidden'}',
                 ),
-                trailing: Semantics(
-                  label: 'Show ${category.name} in store',
-                  toggled: category.isActive,
-                  child: Switch(
-                    value: category.isActive,
-                    activeThumbColor: AppColors.terracotta,
-                    onChanged: (value) {
-                      ref
-                          .read(adminProvider.notifier)
-                          .toggleCategory(category.id);
-                      showShopToast(
-                        context,
-                        '${category.name} ${value ? 'shown in store' : 'hidden'}',
-                      );
-                    },
-                  ),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      tooltip: 'Edit category',
+                      icon: const Icon(Icons.edit_outlined),
+                      onPressed: () => _editCategory(context, ref, category),
+                    ),
+                    Semantics(
+                      label: 'Show ${category.name} in store',
+                      toggled: category.isActive,
+                      child: Switch(
+                        value: category.isActive,
+                        activeThumbColor: AppColors.terracotta,
+                        onChanged: (value) {
+                          ref
+                              .read(adminProvider.notifier)
+                              .toggleCategory(category.id);
+                          showShopToast(
+                            context,
+                            '${category.name} ${value ? 'shown in store' : 'hidden'}',
+                          );
+                        },
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -1080,87 +1594,195 @@ class _CategoriesTab extends ConsumerWidget {
     );
   }
 
-  void _addCategory(BuildContext context, WidgetRef ref) {
-    final name = TextEditingController();
-    var department = Department.men;
+  void _editCategory(BuildContext context, WidgetRef ref, Category? existing) {
+    final name = TextEditingController(text: existing?.name ?? '');
+    final imageUrl = TextEditingController(
+      text: (existing?.imageAsset.startsWith('http') ?? false)
+          ? existing!.imageAsset
+          : '',
+    );
+    var department = existing?.department ?? Department.men;
+    var isActive = existing?.isActive ?? true;
+    Uint8List? pickedBytes;
+    var pickedName = '';
+    var saving = false;
     showDialog<void>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AlertDialog(
-          title: const Text('Add category'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: name,
-                autofocus: true,
-                maxLength: 40,
-                decoration: const InputDecoration(
-                  labelText: 'Category name',
-                  counterText: '',
-                ),
-              ),
-              const SizedBox(height: 12),
-              DropdownButtonFormField<Department>(
-                initialValue: department,
-                decoration: const InputDecoration(labelText: 'Department'),
-                items: [
-                  for (final d in Department.values)
-                    DropdownMenuItem(value: d, child: Text(d.label)),
+          title: Text(existing == null ? 'Add category' : 'Edit category'),
+          content: SizedBox(
+            width: 520,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _ImagePickerField(
+                    initialSource:
+                        existing?.imageAsset ??
+                        'assets/images/banner-${department.name}.jpg',
+                    urlController: imageUrl,
+                    onPicked: (bytes, fileName) {
+                      pickedBytes = bytes;
+                      pickedName = fileName;
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: name,
+                    autofocus: existing == null,
+                    maxLength: 40,
+                    decoration: const InputDecoration(
+                      labelText: 'Category name',
+                      counterText: '',
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<Department>(
+                    initialValue: department,
+                    decoration: const InputDecoration(labelText: 'Department'),
+                    items: [
+                      for (final d in Department.values)
+                        DropdownMenuItem(value: d, child: Text(d.label)),
+                    ],
+                    onChanged: (value) =>
+                        setDialogState(() => department = value ?? department),
+                  ),
+                  const SizedBox(height: 8),
+                  FilterChip(
+                    label: const Text('Shown in store'),
+                    selected: isActive,
+                    onSelected: (v) => setDialogState(() => isActive = v),
+                  ),
                 ],
-                onChanged: (value) =>
-                    setDialogState(() => department = value ?? department),
               ),
-            ],
+            ),
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
+              onPressed: saving ? null : () => Navigator.pop(dialogContext),
               child: const Text('Cancel'),
             ),
             FilledButton(
-              onPressed: () {
-                final value = name.text.trim();
-                if (value.isEmpty) {
-                  showShopToast(context, 'Enter a category name');
-                  return;
-                }
-                final slug = value
-                    .toLowerCase()
-                    .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
-                    .replaceAll(RegExp(r'^-|-$'), '');
-                if (slug.isEmpty ||
-                    ref
-                        .read(adminProvider)
-                        .categories
-                        .any(
-                          (c) => c.department == department && c.slug == slug,
-                        )) {
-                  showShopToast(context, 'That category already exists');
-                  return;
-                }
-                ref
-                    .read(adminProvider.notifier)
-                    .addCategory(
-                      Category(
-                        id: '${department.name}-$slug-${DateTime.now().millisecondsSinceEpoch}',
-                        department: department,
-                        name: value,
-                        slug: slug,
-                        imageAsset:
-                            'assets/images/banner-${department.name}.jpg',
-                      ),
-                    );
-                Navigator.pop(dialogContext);
-                showShopToast(context, 'Category added');
-              },
-              child: const Text('Save'),
+              onPressed: saving
+                  ? null
+                  : () async {
+                      final value = name.text.trim();
+                      final slug =
+                          existing?.slug ??
+                          value
+                              .toLowerCase()
+                              .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
+                              .replaceAll(RegExp(r'^-|-$'), '');
+                      final duplicate = ref
+                          .read(adminProvider)
+                          .categories
+                          .any(
+                            (c) =>
+                                c.department == department &&
+                                c.slug == slug &&
+                                c.id != existing?.id,
+                          );
+                      if (value.isEmpty || slug.isEmpty || duplicate) {
+                        showShopToast(
+                          context,
+                          duplicate
+                              ? 'That category already exists in this department'
+                              : 'Enter a category name',
+                        );
+                        return;
+                      }
+                      final categoryId =
+                          existing?.id ??
+                          '${department.name}-$slug-${DateTime.now().millisecondsSinceEpoch}';
+                      var imageAsset = imageUrl.text.trim().isNotEmpty
+                          ? imageUrl.text.trim()
+                          : (existing?.imageAsset ??
+                                'assets/images/banner-${department.name}.jpg');
+                      var demoPhotoNote = false;
+                      if (pickedBytes != null) {
+                        if (AppConfig.hasSupabase) {
+                          setDialogState(() => saving = true);
+                          try {
+                            imageAsset = await _uploadImage(
+                              bucket: 'product-images',
+                              path:
+                                  'categories/$categoryId-${DateTime.now().millisecondsSinceEpoch}${_extension(pickedName)}',
+                              bytes: pickedBytes!,
+                            );
+                          } catch (_) {
+                            if (dialogContext.mounted) {
+                              setDialogState(() => saving = false);
+                              showShopToast(
+                                context,
+                                'Photo upload failed — check Supabase '
+                                'storage/admin login, then save again',
+                              );
+                            }
+                            return;
+                          }
+                        } else {
+                          demoPhotoNote = true;
+                        }
+                      }
+                      ref
+                          .read(adminProvider.notifier)
+                          .upsertCategory(
+                            Category(
+                              id: categoryId,
+                              department: department,
+                              name: value,
+                              slug: slug,
+                              imageAsset: imageAsset,
+                              parentId: existing?.parentId,
+                              isActive: isActive,
+                            ),
+                          );
+                      if (!dialogContext.mounted) return;
+                      Navigator.pop(dialogContext);
+                      showShopToast(
+                        context,
+                        demoPhotoNote
+                            ? 'Saved. Demo mode: picked photo was preview only'
+                            : 'Category saved — live in store',
+                      );
+                    },
+              child: Text(saving ? 'Uploading…' : 'Save'),
             ),
           ],
         ),
       ),
-    );
+    ).then((_) {
+      name.dispose();
+      imageUrl.dispose();
+    });
   }
+}
+
+Future<bool> _confirmDelete(
+  BuildContext context,
+  String title,
+  String message,
+) async {
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: Text(title),
+      content: Text(message),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialogContext, false),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(dialogContext, true),
+          child: const Text('Delete'),
+        ),
+      ],
+    ),
+  );
+  return ok ?? false;
 }
 
 class _PromotionsTab extends ConsumerWidget {
@@ -1181,7 +1803,7 @@ class _PromotionsTab extends ConsumerWidget {
               ),
             ),
             FilledButton.icon(
-              onPressed: () => _addCoupon(context, ref),
+              onPressed: () => _editCoupon(context, ref, null),
               icon: const Icon(Icons.add),
               label: const Text('New coupon'),
               style: FilledButton.styleFrom(
@@ -1238,6 +1860,25 @@ class _PromotionsTab extends ConsumerWidget {
                   label: Text('${coupon.percentOff}% OFF'),
                   backgroundColor: AppColors.peach,
                 ),
+                IconButton(
+                  tooltip: 'Edit coupon',
+                  icon: const Icon(Icons.edit_outlined),
+                  onPressed: () => _editCoupon(context, ref, coupon),
+                ),
+                IconButton(
+                  tooltip: 'Delete coupon',
+                  icon: const Icon(Icons.delete_outline),
+                  onPressed: () async {
+                    final ok = await _confirmDelete(
+                      context,
+                      'Delete coupon ${coupon.code}?',
+                      'Customers will no longer be able to apply it.',
+                    );
+                    if (!ok || !context.mounted) return;
+                    ref.read(adminProvider.notifier).deleteCoupon(coupon.code);
+                    showShopToast(context, 'Coupon ${coupon.code} deleted');
+                  },
+                ),
               ],
             ),
           ),
@@ -1251,7 +1892,7 @@ class _PromotionsTab extends ConsumerWidget {
               ),
             ),
             OutlinedButton.icon(
-              onPressed: () => _addBanner(context, ref),
+              onPressed: () => _editBanner(context, ref, null),
               icon: const Icon(Icons.add),
               label: const Text('New banner'),
               style: OutlinedButton.styleFrom(minimumSize: const Size(0, 46)),
@@ -1289,6 +1930,42 @@ class _PromotionsTab extends ConsumerWidget {
                         ),
                       ),
                     ),
+                    Positioned(
+                      top: 6,
+                      right: 6,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            tooltip: 'Edit banner',
+                            icon: const Icon(
+                              Icons.edit_outlined,
+                              color: AppColors.white,
+                            ),
+                            onPressed: () => _editBanner(context, ref, banner),
+                          ),
+                          IconButton(
+                            tooltip: 'Delete banner',
+                            icon: const Icon(
+                              Icons.delete_outline,
+                              color: AppColors.white,
+                            ),
+                            onPressed: () async {
+                              final ok = await _confirmDelete(
+                                context,
+                                'Delete this banner?',
+                                'It will stop showing on home.',
+                              );
+                              if (!ok || !context.mounted) return;
+                              ref
+                                  .read(adminProvider.notifier)
+                                  .deleteBanner(banner.id);
+                              showShopToast(context, 'Banner deleted');
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
                     Padding(
                       padding: const EdgeInsets.all(18),
                       child: Column(
@@ -1323,15 +2000,21 @@ class _PromotionsTab extends ConsumerWidget {
     );
   }
 
-  void _addCoupon(BuildContext context, WidgetRef ref) {
-    final code = TextEditingController();
-    final percent = TextEditingController(text: '10');
-    final maxDiscount = TextEditingController(text: '300');
-    final minSubtotal = TextEditingController(text: '999');
+  void _editCoupon(BuildContext context, WidgetRef ref, Coupon? existing) {
+    final code = TextEditingController(text: existing?.code ?? '');
+    final percent = TextEditingController(
+      text: '${existing?.percentOff ?? 10}',
+    );
+    final maxDiscount = TextEditingController(
+      text: '${(existing?.maxDiscountPaise ?? 30000) ~/ 100}',
+    );
+    final minSubtotal = TextEditingController(
+      text: '${(existing?.minSubtotalPaise ?? 99900) ~/ 100}',
+    );
     showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('New coupon'),
+        title: Text(existing == null ? 'New coupon' : 'Edit coupon'),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -1339,7 +2022,7 @@ class _PromotionsTab extends ConsumerWidget {
               TextField(
                 controller: code,
                 textCapitalization: TextCapitalization.characters,
-                autofocus: true,
+                autofocus: existing == null,
                 maxLength: 24,
                 decoration: const InputDecoration(
                   labelText: 'Code (e.g. DIWALI20)',
@@ -1396,29 +2079,34 @@ class _PromotionsTab extends ConsumerWidget {
                   ref
                       .read(adminProvider)
                       .coupons
-                      .any((c) => c.code == codeValue)) {
+                      .any(
+                        (c) => c.code == codeValue && c.code != existing?.code,
+                      )) {
                 showShopToast(
                   context,
                   'Use a new code, 1–100% off, and valid amounts',
                 );
                 return;
               }
-              ref
-                  .read(adminProvider.notifier)
-                  .addCoupon(
-                    Coupon(
-                      code: codeValue,
-                      description:
-                          '$percentValue% off up to ₹$maxValue on orders above ₹$minValue',
-                      percentOff: percentValue,
-                      maxDiscountPaise: maxValue * 100,
-                      minSubtotalPaise: minValue * 100,
-                    ),
-                  );
+              final coupon = Coupon(
+                code: codeValue,
+                description:
+                    '$percentValue% off up to ₹$maxValue on orders above ₹$minValue',
+                percentOff: percentValue,
+                maxDiscountPaise: maxValue * 100,
+                minSubtotalPaise: minValue * 100,
+              );
+              if (existing == null) {
+                ref.read(adminProvider.notifier).addCoupon(coupon);
+              } else {
+                ref
+                    .read(adminProvider.notifier)
+                    .updateCoupon(existing.code, coupon);
+              }
               Navigator.pop(dialogContext);
-              showShopToast(context, 'Coupon $codeValue created');
+              showShopToast(context, 'Coupon $codeValue saved — live in bag');
             },
-            child: const Text('Create'),
+            child: const Text('Save'),
           ),
         ],
       ),
@@ -1429,81 +2117,200 @@ class _PromotionsTab extends ConsumerWidget {
     });
   }
 
-  void _addBanner(BuildContext context, WidgetRef ref) {
-    final title = TextEditingController();
-    final subtitle = TextEditingController();
-    var department = Department.women;
+  void _editBanner(BuildContext context, WidgetRef ref, BannerItem? existing) {
+    final admin = ref.read(adminProvider);
+    final title = TextEditingController(
+      text: existing?.title.replaceAll('\n', ' ') ?? '',
+    );
+    final subtitle = TextEditingController(text: existing?.subtitle ?? '');
+    final imageUrl = TextEditingController(
+      text: (existing?.imageAsset.startsWith('http') ?? false)
+          ? existing!.imageAsset
+          : '',
+    );
+    var department = existing?.department ?? Department.women;
+    var categorySlug = existing?.categorySlug ?? 'all';
+    Uint8List? pickedBytes;
+    var pickedName = '';
+    var saving = false;
     showDialog<void>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, setDialogState) => AlertDialog(
-          title: const Text('New banner'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: title,
-                autofocus: true,
-                maxLength: 60,
-                decoration: const InputDecoration(
-                  labelText: 'Headline',
-                  helperText: 'Shows first on home for its department',
-                  counterText: '',
+        builder: (dialogContext, setDialogState) {
+          final slugs = <String>{
+            'all',
+            ...admin.categories
+                .where((c) => c.department == department)
+                .map((c) => c.slug),
+          }.toList();
+          if (!slugs.contains(categorySlug)) categorySlug = 'all';
+          return AlertDialog(
+            title: Text(existing == null ? 'New banner' : 'Edit banner'),
+            content: SizedBox(
+              width: 520,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _ImagePickerField(
+                      initialSource:
+                          existing?.imageAsset ??
+                          'assets/images/banner-${department.name}.jpg',
+                      urlController: imageUrl,
+                      onPicked: (bytes, fileName) {
+                        pickedBytes = bytes;
+                        pickedName = fileName;
+                      },
+                    ),
+                    const SizedBox(height: 16),
+                    TextField(
+                      controller: title,
+                      autofocus: existing == null,
+                      maxLength: 60,
+                      decoration: const InputDecoration(
+                        labelText: 'Headline',
+                        helperText:
+                            'New banner shows first on home for its department',
+                        counterText: '',
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: subtitle,
+                      maxLength: 90,
+                      decoration: const InputDecoration(
+                        labelText: 'Subtitle',
+                        counterText: '',
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: DropdownButtonFormField<Department>(
+                            initialValue: department,
+                            decoration: const InputDecoration(
+                              labelText: 'Department',
+                            ),
+                            items: [
+                              for (final d in Department.values)
+                                DropdownMenuItem(
+                                  value: d,
+                                  child: Text(d.label),
+                                ),
+                            ],
+                            onChanged: (value) => setDialogState(
+                              () => department = value ?? department,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: DropdownButtonFormField<String>(
+                            initialValue: categorySlug,
+                            decoration: const InputDecoration(
+                              labelText: 'Opens category',
+                            ),
+                            items: [
+                              for (final slug in slugs)
+                                DropdownMenuItem(
+                                  value: slug,
+                                  child: Text(
+                                    slug == 'all' ? 'All products' : slug,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                            ],
+                            onChanged: (value) => setDialogState(
+                              () => categorySlug = value ?? 'all',
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: subtitle,
-                decoration: const InputDecoration(labelText: 'Subtitle'),
+            ),
+            actions: [
+              TextButton(
+                onPressed: saving ? null : () => Navigator.pop(dialogContext),
+                child: const Text('Cancel'),
               ),
-              const SizedBox(height: 12),
-              DropdownButtonFormField<Department>(
-                initialValue: department,
-                decoration: const InputDecoration(labelText: 'Department'),
-                items: [
-                  for (final d in Department.values)
-                    DropdownMenuItem(value: d, child: Text(d.label)),
-                ],
-                onChanged: (value) =>
-                    setDialogState(() => department = value ?? department),
+              FilledButton(
+                onPressed: saving
+                    ? null
+                    : () async {
+                        if (title.text.trim().isEmpty) {
+                          showShopToast(context, 'Enter a headline');
+                          return;
+                        }
+                        final bannerId =
+                            existing?.id ??
+                            'banner-${DateTime.now().millisecondsSinceEpoch}';
+                        var imageAsset = imageUrl.text.trim().isNotEmpty
+                            ? imageUrl.text.trim()
+                            : (existing?.imageAsset ??
+                                  'assets/images/banner-${department.name}.jpg');
+                        var demoPhotoNote = false;
+                        if (pickedBytes != null) {
+                          if (AppConfig.hasSupabase) {
+                            setDialogState(() => saving = true);
+                            try {
+                              imageAsset = await _uploadImage(
+                                bucket: 'banners',
+                                path:
+                                    '$bannerId-${DateTime.now().millisecondsSinceEpoch}${_extension(pickedName)}',
+                                bytes: pickedBytes!,
+                              );
+                            } catch (_) {
+                              if (dialogContext.mounted) {
+                                setDialogState(() => saving = false);
+                                showShopToast(
+                                  context,
+                                  'Photo upload failed — check Supabase '
+                                  'storage/admin login, then save again',
+                                );
+                              }
+                              return;
+                            }
+                          } else {
+                            demoPhotoNote = true;
+                          }
+                        }
+                        final banner = BannerItem(
+                          id: bannerId,
+                          department: department,
+                          title: title.text.trim(),
+                          subtitle: subtitle.text.trim(),
+                          imageAsset: imageAsset,
+                          categorySlug: categorySlug,
+                        );
+                        if (existing == null) {
+                          ref.read(adminProvider.notifier).addBanner(banner);
+                        } else {
+                          ref.read(adminProvider.notifier).updateBanner(banner);
+                        }
+                        if (!dialogContext.mounted) return;
+                        Navigator.pop(dialogContext);
+                        showShopToast(
+                          context,
+                          demoPhotoNote
+                              ? 'Saved. Demo mode: picked photo was preview only'
+                              : 'Banner saved — live on home',
+                        );
+                      },
+                child: Text(saving ? 'Uploading…' : 'Save'),
               ),
             ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () {
-                if (title.text.trim().isEmpty) {
-                  showShopToast(context, 'Enter a headline');
-                  return;
-                }
-                ref
-                    .read(adminProvider.notifier)
-                    .addBanner(
-                      BannerItem(
-                        id: 'banner-${DateTime.now().millisecondsSinceEpoch}',
-                        department: department,
-                        title: title.text.trim(),
-                        subtitle: subtitle.text.trim(),
-                        imageAsset:
-                            'assets/images/banner-${department.name}.jpg',
-                        categorySlug: 'all',
-                      ),
-                    );
-                Navigator.pop(dialogContext);
-                showShopToast(context, 'Banner created');
-              },
-              child: const Text('Create'),
-            ),
-          ],
-        ),
+          );
+        },
       ),
     ).then((_) {
       title.dispose();
       subtitle.dispose();
+      imageUrl.dispose();
     });
   }
 }

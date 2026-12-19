@@ -134,7 +134,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       if (!mounted) return;
       ref
           .read(shopProvider.notifier)
-          .signIn(ShopUser(name: 'SHOP13 Customer', phone: _phoneE164));
+          .signIn(ShopUser(name: 'Customer', phone: _phoneE164));
       showShopToast(context, 'Welcome to SHOP13');
       context.go('/home');
     } on AuthServiceException catch (e) {
@@ -434,7 +434,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                     Container(
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFBE9E7),
+                        color: AppColors.peach,
                         borderRadius: BorderRadius.circular(AppRadius.md),
                       ),
                       child: Semantics(

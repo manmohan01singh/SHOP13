@@ -4,8 +4,8 @@
     "start_url": ".",
     "display": "standalone",
     "background_color": "#FFFFFF",
-    "theme_color": "#111111",
-    "description": "SHOP13 premium fashion and lifestyle e-commerce platform",
+    "theme_color": "#FFFFFF",
+    "description": "SHOP13 — men, women and kids fashion and lifestyle store",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

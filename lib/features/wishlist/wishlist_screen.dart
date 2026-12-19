@@ -102,6 +102,7 @@ class _WishlistTile extends ConsumerWidget {
   final Product product;
 
   Future<void> _addToBag(BuildContext context, WidgetRef ref) async {
+    if (!product.isActive || !product.inStock) return;
     // Audit P0-15: never silently pick a size. One size = no sheet.
     String? size = product.sizes.length == 1 ? product.sizes.first : null;
     if (size == null) {
@@ -195,16 +196,6 @@ class _WishlistTile extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  product.brand.toUpperCase(),
-                  style: const TextStyle(
-                    fontSize: 11,
-                    letterSpacing: 1.1,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.warmGrey,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                Text(
                   product.name,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
@@ -225,7 +216,9 @@ class _WishlistTile extends ConsumerWidget {
                 PriceText(product: product),
                 const SizedBox(height: 5),
                 Text(
-                  !product.inStock
+                  !product.isActive
+                      ? 'No longer available'
+                      : !product.inStock
                       ? 'Out of stock'
                       : product.stock <= 5
                       ? 'Only ${product.stock} left'
@@ -260,7 +253,7 @@ class _WishlistTile extends ConsumerWidget {
                 icon: const Icon(Icons.close),
               ),
               FilledButton(
-                onPressed: product.inStock
+                onPressed: product.isActive && product.inStock
                     ? () => _addToBag(context, ref)
                     : null,
                 style: FilledButton.styleFrom(
@@ -268,7 +261,13 @@ class _WishlistTile extends ConsumerWidget {
                   minimumSize: const Size(0, 48),
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                 ),
-                child: Text(product.inStock ? 'Add to bag' : 'Out of stock'),
+                child: Text(
+                  !product.isActive
+                      ? 'Unavailable'
+                      : product.inStock
+                      ? 'Add to bag'
+                      : 'Out of stock',
+                ),
               ),
             ],
           ),

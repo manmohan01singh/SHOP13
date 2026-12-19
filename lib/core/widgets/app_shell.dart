@@ -75,7 +75,7 @@ class _MobileNav extends StatelessWidget {
       child: Container(
         // Narrower side margins (was 46): labels like Profile/
         // Categories were truncating at the pill edge.
-        margin: const EdgeInsets.fromLTRB(14, 0, 14, 8),
+        margin: const EdgeInsets.fromLTRB(20, 0, 20, 10),
         child: Stack(
           clipBehavior: Clip.none,
           children: [
@@ -87,7 +87,7 @@ class _MobileNav extends StatelessWidget {
                   end: Alignment.bottomCenter,
                   colors: [
                     AppColors.white.withValues(alpha: 0.96),
-                    const Color(0xFFE5E1DC).withValues(alpha: 0.96),
+                    const Color(0xFFF2F2F2).withValues(alpha: 0.96),
                   ],
                 ),
                 borderRadius: BorderRadius.circular(28),
@@ -375,6 +375,7 @@ class ShopAppBar extends ConsumerWidget implements PreferredSizeWidget {
           CartIconButton(
             count: cartCount,
             pulse: cartPulse,
+            flyTarget: true,
             onTap: () => context.go('/cart'),
           ),
         const SizedBox(width: 6),

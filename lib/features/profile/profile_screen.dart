@@ -45,19 +45,15 @@ class ProfileScreen extends ConsumerWidget {
         Container(
           padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [Color(0xFF2B2B2B), AppColors.charcoal],
-            ),
+            color: AppColors.white,
             borderRadius: BorderRadius.circular(AppRadius.xl),
-            boxShadow: AppShadows.soft,
+            border: Border.all(color: AppColors.border),
           ),
           child: Row(
             children: [
               CircleAvatar(
                 radius: 34,
-                backgroundColor: AppColors.white,
+                backgroundColor: AppColors.peach,
                 child: Text(
                   (user?.name ?? 'G').characters.first.toUpperCase(),
                   style: const TextStyle(
@@ -77,7 +73,7 @@ class ProfileScreen extends ConsumerWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        color: AppColors.white,
+                        color: AppColors.charcoal,
                         fontSize: 21,
                         fontWeight: FontWeight.w800,
                       ),
@@ -88,8 +84,8 @@ class ProfileScreen extends ConsumerWidget {
                           ? 'Sign in for orders, tracking and saved addresses'
                           : '${user.phone}${user.email == null ? '' : ' · ${user.email}'}',
                       style: const TextStyle(
-                        color: AppColors.peach,
-                        fontSize: 13.5,
+                        color: AppColors.warmGrey,
+                        fontSize: 13,
                       ),
                     ),
                     if (user == null) ...[
@@ -97,7 +93,8 @@ class ProfileScreen extends ConsumerWidget {
                       FilledButton(
                         onPressed: () => context.go('/auth'),
                         style: FilledButton.styleFrom(
-                          backgroundColor: AppColors.terracotta,
+                          backgroundColor: AppColors.charcoal,
+                          foregroundColor: AppColors.white,
                           minimumSize: const Size(0, 46),
                         ),
                         child: const Text('Sign in'),

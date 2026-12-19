@@ -83,10 +83,25 @@ class OrdersScreen extends ConsumerWidget {
                         SizedBox(
                           width: 62,
                           height: 76,
-                          child: ShopImage(
-                            source: order.lines.first.imageAsset,
-                            borderRadius: BorderRadius.circular(AppRadius.md),
-                          ),
+                          child: order.lines.isEmpty
+                              ? Container(
+                                  decoration: BoxDecoration(
+                                    color: AppColors.peach,
+                                    borderRadius: BorderRadius.circular(
+                                      AppRadius.md,
+                                    ),
+                                  ),
+                                  child: const Icon(
+                                    Icons.receipt_long_outlined,
+                                    color: AppColors.warmGrey,
+                                  ),
+                                )
+                              : ShopImage(
+                                  source: order.lines.first.imageAsset,
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadius.md,
+                                  ),
+                                ),
                         ),
                         const SizedBox(width: 14),
                         Expanded(
@@ -140,7 +155,7 @@ class _StatusChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: delivered ? const Color(0xFFEAF3EC) : AppColors.peach,
+        color: delivered ? AppColors.peach : AppColors.peach,
         borderRadius: BorderRadius.circular(AppRadius.pill),
       ),
       child: Row(

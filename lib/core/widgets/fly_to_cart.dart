@@ -24,7 +24,9 @@ void flyToCart(
   final overlay = Overlay.maybeOf(context);
   if (overlay == null) return;
   final screen = MediaQuery.sizeOf(context);
-  var cartCenter = Offset(screen.width - 40, 96);
+  // Fallback = floating bag button position (collapsed home header
+  // translates its cart icon off-screen; flying there looked broken).
+  var cartCenter = Offset(screen.width - 36, 32);
   final cartContext = cartIconKey.currentContext;
   final cartBox = cartContext?.findRenderObject() as RenderBox?;
   if (cartBox != null && cartBox.hasSize) {
@@ -78,7 +80,7 @@ class _FlyingProductState extends State<_FlyingProduct>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
     vsync: this,
-    duration: AppMotion.flyToCart,
+    duration: const Duration(milliseconds: 900),
   )..forward().whenComplete(widget.onDone);
 
   @override
@@ -93,7 +95,7 @@ class _FlyingProductState extends State<_FlyingProduct>
     final end = widget.to;
     final control = Offset(
       (start.dx + end.dx) / 2,
-      math.min(start.dy, end.dy) - 220,
+      math.max(40.0, math.min(start.dy, end.dy) - 220),
     );
     const baseSize = 120.0;
     final startScale = (widget.from.shortestSide.clamp(96.0, 170.0)) / baseSize;

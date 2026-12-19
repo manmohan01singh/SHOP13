@@ -558,7 +558,7 @@ class _SectionTitle extends StatelessWidget {
               style: const TextStyle(
                 color: AppColors.white,
                 fontWeight: FontWeight.w800,
-                fontSize: 13.5,
+                fontSize: 14,
               ),
             ),
           ),
@@ -781,7 +781,7 @@ class _CheckoutSummary extends StatelessWidget {
             children: [
               const Text(
                 'Total to pay',
-                style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800),
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
               ),
               const Spacer(),
               Text(
@@ -817,7 +817,7 @@ class _CheckoutSummary extends StatelessWidget {
           const Text(
             'Cash on Delivery — pay when your order reaches you.',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 12.5, color: AppColors.warmGrey),
+            style: TextStyle(fontSize: 13, color: AppColors.warmGrey),
           ),
         ],
       ),

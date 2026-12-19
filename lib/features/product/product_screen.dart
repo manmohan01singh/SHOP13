@@ -480,7 +480,11 @@ class _Details extends ConsumerWidget {
           children: [
             Expanded(
               child: Text(
-                '${product.brand.toUpperCase()} · ${product.department.label.toUpperCase()}',
+                // Owner: no "SHOP13 Studio" text; own-brand products
+                // show just the department.
+                product.brand.toUpperCase().startsWith('SHOP13')
+                    ? product.department.label.toUpperCase()
+                    : '${product.brand.toUpperCase()} · ${product.department.label.toUpperCase()}',
                 style: const TextStyle(
                   fontSize: 12,
                   letterSpacing: 1.3,
@@ -526,7 +530,7 @@ class _Details extends ConsumerWidget {
                 await Clipboard.setData(
                   ClipboardData(
                     text:
-                        '${product.name} — ${formatRupees(product.pricePaise)} at SHOP13 https://shop13-two.vercel.app/#/product/${product.id}',
+                        '${product.name} — ${formatRupees(product.pricePaise)} at SHOP13 https://shop13-two.vercel.app/product/${product.id}',
                   ),
                 );
                 if (context.mounted) {
@@ -571,7 +575,7 @@ class _Details extends ConsumerWidget {
                           : 'In stock'
                     : 'Out of stock',
                 style: TextStyle(
-                  fontSize: 12.5,
+                  fontSize: 13,
                   fontWeight: FontWeight.w700,
                   color: product.inStock
                       ? (product.lowStock ? AppColors.error : AppColors.success)
@@ -598,14 +602,14 @@ class _Details extends ConsumerWidget {
               ),
             const Text(
               'Inclusive of all taxes',
-              style: TextStyle(fontSize: 12.5, color: AppColors.warmGrey),
+              style: TextStyle(fontSize: 13, color: AppColors.warmGrey),
             ),
           ],
         ),
         const SizedBox(height: AppSpacing.lg),
         Text(
           'Colour: $colour',
-          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5),
+          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
         ),
         if (product.colours.length > 1) ...[
           const SizedBox(height: 4),
@@ -688,10 +692,7 @@ class _Details extends ConsumerWidget {
           children: [
             Text(
               'Size: $size',
-              style: const TextStyle(
-                fontWeight: FontWeight.w800,
-                fontSize: 15.5,
-              ),
+              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
             ),
             const Spacer(),
             // The chest/waist guide only fits adult letter sizes; showing
@@ -731,7 +732,7 @@ class _Details extends ConsumerWidget {
           children: [
             const Text(
               'Quantity',
-              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5),
+              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
             ),
             const SizedBox(width: AppSpacing.md),
             Container(
@@ -837,7 +838,7 @@ class _Details extends ConsumerWidget {
         _InfoRow(
           icon: Icons.assignment_return_outlined,
           title: 'Returns & exchange',
-          text: 'Easy 7-day exchange at the store or by pickup',
+          text: '7-day size/colour exchange planned at launch',
         ),
         _InfoRow(
           icon: Icons.payments_outlined,

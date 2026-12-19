@@ -6,7 +6,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../features/catalog/domain/models.dart';
 import '../../features/shop/shop_state.dart';
 import '../theme/app_theme.dart';
-import 'aurora.dart';
 import 'common.dart';
 import 'fly_to_cart.dart';
 
@@ -37,7 +36,9 @@ class _ProductCardState extends ConsumerState<ProductCard> {
       shopProvider.select((s) => s.wishlist.contains(product.id)),
     );
     final card = Pressable(
-      semanticLabel: '${product.name}, ${formatRupees(product.pricePaise)}',
+      semanticLabel:
+          '${product.name}, ${formatRupees(product.pricePaise)}'
+          '${product.colours.isEmpty ? '' : ', colours ${product.colours.map((c) => c.name).join(', ')}'}',
       onTap: () {
         ref.read(shopProvider.notifier).markViewed(product.id);
         context.push('/product/${product.id}');
@@ -49,131 +50,141 @@ class _ProductCardState extends ConsumerState<ProductCard> {
           borderRadius: BorderRadius.circular(AppRadius.md),
           border: Border.all(color: const Color(0xFFE7E7E7)),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  Hero(
-                    tag: 'product-${product.id}${widget.heroSuffix}',
-                    child: ShopImage(
-                      key: _imageKey,
-                      source: product.imageAsset,
-                      borderRadius: const BorderRadius.vertical(
-                        top: Radius.circular(AppRadius.md),
-                      ),
-                    ),
-                  ),
-                  if (product.discountPercent > 0)
-                    Positioned(
-                      left: 12,
-                      top: 12,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.charcoal,
-                          borderRadius: BorderRadius.circular(AppRadius.pill),
-                        ),
-                        child: Text(
-                          '-${product.discountPercent}%',
-                          style: const TextStyle(
-                            color: AppColors.white,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800,
-                          ),
+        // Clip so photo + info strip follow the rounded card corners
+        // (strip's square corners used to poke past the radius).
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Hero(
+                      tag: 'product-${product.id}${widget.heroSuffix}',
+                      child: ShopImage(
+                        key: _imageKey,
+                        source: product.imageAsset,
+                        borderRadius: const BorderRadius.vertical(
+                          top: Radius.circular(AppRadius.md),
                         ),
                       ),
                     ),
-                  if (!product.inStock)
-                    Positioned.fill(
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: AppColors.white.withValues(alpha: 0.72),
-                          borderRadius: const BorderRadius.vertical(
-                            top: Radius.circular(AppRadius.md),
-                          ),
-                        ),
-                        alignment: Alignment.center,
+                    if (product.discountPercent > 0)
+                      Positioned(
+                        left: 12,
+                        top: 12,
                         child: Container(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 7,
+                            horizontal: 8,
+                            vertical: 4,
                           ),
                           decoration: BoxDecoration(
                             color: AppColors.charcoal,
                             borderRadius: BorderRadius.circular(AppRadius.pill),
                           ),
-                          child: const Text(
-                            'Out of stock',
-                            style: TextStyle(
+                          child: Text(
+                            '-${product.discountPercent}%',
+                            style: const TextStyle(
                               color: AppColors.white,
-                              fontWeight: FontWeight.w700,
-                              fontSize: 13,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
                             ),
                           ),
                         ),
                       ),
-                    ),
-                  Positioned(
-                    right: 4,
-                    top: 4,
-                    child: _WishlistButton(
-                      product: product,
-                      wishlisted: wishlisted,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            // Frosted blur strip at the photo bottom, text on it
-            // (owner reference: har photo thalle blur strip, os
-            // uper text). Translucent gradient, no BackdropFilter
-            // (stability on phone web).
-            // Info strip BELOW the photo (owner: photo poori dikhe,
-            // naam-price thalle strip ch).
-            Container(
-              padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
-              decoration: BoxDecoration(
-                // Near-solid strip: name/price contrast no longer
-                // depends on how dark the photo is underneath.
-                color: AppColors.white,
-                border: const Border(top: BorderSide(color: Color(0xFFE7E7E7))),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          product.name,
-                          // 2 lines (audit P1-6): names were cut
-                          // to "Oversized Clo…" on one line.
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 14.5,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.charcoal,
+                    if (!product.inStock)
+                      Positioned.fill(
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: AppColors.white.withValues(alpha: 0.72),
+                            borderRadius: const BorderRadius.vertical(
+                              top: Radius.circular(AppRadius.md),
+                            ),
+                          ),
+                          alignment: Alignment.center,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 7,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.charcoal,
+                              borderRadius: BorderRadius.circular(
+                                AppRadius.pill,
+                              ),
+                            ),
+                            child: const Text(
+                              'Out of stock',
+                              style: TextStyle(
+                                color: AppColors.white,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 13,
+                              ),
+                            ),
                           ),
                         ),
-                        const SizedBox(height: 2),
-                        PriceText(product: product),
-                      ],
+                      ),
+                    Positioned(
+                      right: 4,
+                      top: 4,
+                      child: _WishlistButton(
+                        product: product,
+                        wishlisted: wishlisted,
+                      ),
                     ),
-                  ),
-                  _AddButton(product: product, imageKey: _imageKey),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ],
+              // Reference card: photo full on top, then name + price +
+              // colour dots below it. No brand/studio text on the card.
+              Container(
+                padding: const EdgeInsets.fromLTRB(12, 10, 8, 12),
+                decoration: BoxDecoration(
+                  // Near-solid strip: name/price contrast no longer
+                  // depends on how dark the photo is underneath.
+                  color: AppColors.white,
+                  border: const Border(
+                    top: BorderSide(color: Color(0xFFE7E7E7)),
+                  ),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            product.name,
+                            // 2 lines (audit P1-6): names were cut
+                            // to "Oversized Clo…" on one line.
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              height: 1.25,
+                              color: AppColors.charcoal,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          _CardPrice(product: product),
+                          if (product.colours.isNotEmpty) ...[
+                            const SizedBox(height: 7),
+                            _ColourDots(colours: product.colours),
+                          ],
+                        ],
+                      ),
+                    ),
+                    _AddButton(product: product, imageKey: _imageKey),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -241,9 +252,11 @@ class _AddButton extends ConsumerWidget {
           ? 'Add ${product.name} to bag'
           : '${product.name} out of stock',
       child: Container(
+        width: 36,
+        height: 36,
+        margin: const EdgeInsets.all(4),
         decoration: BoxDecoration(
-          gradient: product.inStock ? AppGradients.primary : null,
-          color: product.inStock ? null : AppColors.border,
+          color: product.inStock ? AppColors.charcoal : AppColors.border,
           shape: BoxShape.circle,
         ),
         child: Material(
@@ -315,12 +328,78 @@ class _AddButton extends ConsumerWidget {
                     });
                   }
                 : null,
-            // 44dp touch target (audit P1-3): 20 icon + 12 padding x2.
-            child: const Padding(
-              padding: EdgeInsets.all(12),
-              child: Icon(Icons.add, size: 20, color: AppColors.white),
+            // Small + like the reference; 36 visual + margin = 44 hit.
+            child: const Icon(Icons.add, size: 20, color: AppColors.white),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CardPrice extends StatelessWidget {
+  const _CardPrice({required this.product});
+  final Product product;
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: 7,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Text(
+          formatRupees(product.pricePaise),
+          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+        ),
+        if (product.compareAtPaise != null &&
+            product.compareAtPaise! > product.pricePaise)
+          Text(
+            formatRupees(product.compareAtPaise!),
+            style: const TextStyle(
+              fontSize: 13,
+              color: AppColors.warmGrey,
+              decoration: TextDecoration.lineThrough,
             ),
           ),
+      ],
+    );
+  }
+}
+
+class _ColourDots extends StatelessWidget {
+  const _ColourDots({required this.colours});
+  final List<ProductColour> colours;
+
+  @override
+  Widget build(BuildContext context) {
+    final shown = colours.take(4).toList();
+    return Semantics(
+      label: 'Colours: ${colours.map((c) => c.name).join(', ')}',
+      child: ExcludeSemantics(
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final c in shown)
+              Container(
+                width: 14,
+                height: 14,
+                margin: const EdgeInsets.only(right: 5),
+                decoration: BoxDecoration(
+                  color: Color(c.hex),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: AppColors.warmGrey, width: 0.8),
+                ),
+              ),
+            if (colours.length > shown.length)
+              Text(
+                '+${colours.length - shown.length}',
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.warmGrey,
+                ),
+              ),
+          ],
         ),
       ),
     );
@@ -349,7 +428,7 @@ class ProductRail extends StatelessWidget {
     final textScale = (MediaQuery.textScalerOf(context).scale(14.5) / 14.5)
         .clamp(1.0, 1.6);
     return SizedBox(
-      height: 372 + (textScale - 1) * 72,
+      height: 390 + (textScale - 1) * 72,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         // ~half a card of lookahead instead of the 250px default:
@@ -363,7 +442,7 @@ class ProductRail extends StatelessWidget {
             index: index,
             child: ProductCard(
               product: products[index],
-              width: 188,
+              width: 182,
               heroSuffix: heroSuffix,
             ),
           ),
