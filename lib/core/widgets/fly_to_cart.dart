@@ -93,7 +93,7 @@ class _FlyingProductState extends State<_FlyingProduct>
     final end = widget.to;
     final control = Offset(
       (start.dx + end.dx) / 2,
-      math.min(start.dy, end.dy) - 160,
+      math.min(start.dy, end.dy) - 220,
     );
     const baseSize = 120.0;
     final startScale = (widget.from.shortestSide.clamp(96.0, 170.0)) / baseSize;
