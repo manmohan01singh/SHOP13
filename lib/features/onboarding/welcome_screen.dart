@@ -22,7 +22,7 @@ class WelcomeScreen extends StatelessWidget {
     final photo = Stack(
       fit: StackFit.expand,
       children: [
-        const ShopImage(source: 'assets/images/welcome.jpg'),
+        const ShopImage(source: 'assets/images/welcome-v2.jpg'),
         // Soft warm light treatment + bottom gradient into the glass panel.
         DecoratedBox(
           decoration: BoxDecoration(

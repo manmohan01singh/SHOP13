@@ -323,7 +323,7 @@ class ShopNotifier extends Notifier<ShopState> {
       OrderLine(
         productId: 'w2',
         name: 'Embroidered Festive Kurti',
-        imageAsset: 'assets/images/women-kurti.jpg',
+        imageAsset: 'assets/images/women-kurti-v2.jpg',
         size: 'M',
         colourName: 'Terracotta',
         quantity: 1,

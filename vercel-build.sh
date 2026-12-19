@@ -17,35 +17,39 @@ export PATH="$HOME/flutter/bin:$PATH"
 
 # Demo images are binary and not in the Git repo yet; fetch the exact
 # Pexels originals recorded in assets/images/PROVENANCE.md when missing.
+# Filenames carry a -v2 suffix (19 Dec 2026): phones had cached the old
+# people photos under the original names with long-lived cache headers,
+# so garment-only replacements never appeared. Bump the suffix again
+# whenever an image's content changes under the same product.
 fetch_image() {
   if [ ! -s "assets/images/$1" ]; then
     curl -fsSL --retry 3 -o "assets/images/$1" "$2"
   fi
 }
 mkdir -p assets/images
-  fetch_image "banner-kids.jpg" "https://images.pexels.com/photos/19869761/pexels-photo-19869761.jpeg?auto=compress&cs=tinysrgb&w=1000"
-  fetch_image "banner-men.jpg" "https://images.pexels.com/photos/9594667/pexels-photo-9594667.jpeg?auto=compress&cs=tinysrgb&w=1600"
-  fetch_image "banner-women.jpg" "https://images.pexels.com/photos/9603627/pexels-photo-9603627.jpeg?auto=compress&cs=tinysrgb&w=1600"
-  fetch_image "kids-hoodie.jpg" "https://images.pexels.com/photos/32233564/pexels-photo-32233564.jpeg?auto=compress&cs=tinysrgb&w=1000"
-  fetch_image "kids-jacket.jpg" "https://images.pexels.com/photos/19869761/pexels-photo-19869761.jpeg?auto=compress&cs=tinysrgb&w=1000"
-  fetch_image "kids-set.jpg" "https://images.pexels.com/photos/5693888/pexels-photo-5693888.jpeg?auto=compress&cs=tinysrgb&w=1000"
-  fetch_image "kids-tshirt.jpg" "https://images.pexels.com/photos/5693889/pexels-photo-5693889.jpeg?auto=compress&cs=tinysrgb&w=1000"
-  fetch_image "men-hoodie.jpg" "https://images.pexels.com/photos/9594667/pexels-photo-9594667.jpeg?auto=compress&cs=tinysrgb&w=1000"
-  fetch_image "men-jacket.jpg" "https://images.pexels.com/photos/8113002/pexels-photo-8113002.jpeg?auto=compress&cs=tinysrgb&w=1000"
-  fetch_image "men-jeans.jpg" "https://images.pexels.com/photos/4210866/pexels-photo-4210866.jpeg?auto=compress&cs=tinysrgb&w=1000"
-  fetch_image "men-kurta.jpg" "https://images.pexels.com/photos/11670774/pexels-photo-11670774.jpeg?auto=compress&cs=tinysrgb&w=1000"
-  fetch_image "men-shirt.jpg" "https://images.pexels.com/photos/3735641/pexels-photo-3735641.jpeg?auto=compress&cs=tinysrgb&w=1000"
-  fetch_image "men-tshirt.jpg" "https://images.pexels.com/photos/8532616/pexels-photo-8532616.jpeg?auto=compress&cs=tinysrgb&w=1000"
-  fetch_image "welcome.jpg" "https://images.pexels.com/photos/17734329/pexels-photo-17734329.jpeg?auto=compress&cs=tinysrgb&w=1200"
-  fetch_image "women-dress.jpg" "https://images.pexels.com/photos/19895956/pexels-photo-19895956.jpeg?auto=compress&cs=tinysrgb&w=1000"
-  fetch_image "women-handbag.jpg" "https://images.pexels.com/photos/22434773/pexels-photo-22434773.jpeg?auto=compress&cs=tinysrgb&w=1000"
-  fetch_image "women-jacket.jpg" "https://images.pexels.com/photos/16008693/pexels-photo-16008693.jpeg?auto=compress&cs=tinysrgb&w=1000"
-  fetch_image "women-kurti.jpg" "https://images.pexels.com/photos/17734329/pexels-photo-17734329.jpeg?auto=compress&cs=tinysrgb&w=1000"
-  fetch_image "women-makeup.jpg" "https://images.pexels.com/photos/3750640/pexels-photo-3750640.jpeg?auto=compress&cs=tinysrgb&w=1000"
-  fetch_image "women-saree.jpg" "https://images.pexels.com/photos/39070874/pexels-photo-39070874.jpeg?auto=compress&cs=tinysrgb&w=1000"
+  fetch_image "banner-kids-v2.jpg" "https://images.pexels.com/photos/19869761/pexels-photo-19869761.jpeg?auto=compress&cs=tinysrgb&w=1000"
+  fetch_image "banner-men-v2.jpg" "https://images.pexels.com/photos/9594667/pexels-photo-9594667.jpeg?auto=compress&cs=tinysrgb&w=1600"
+  fetch_image "banner-women-v2.jpg" "https://images.pexels.com/photos/9603627/pexels-photo-9603627.jpeg?auto=compress&cs=tinysrgb&w=1600"
+  fetch_image "kids-hoodie-v2.jpg" "https://images.pexels.com/photos/32233564/pexels-photo-32233564.jpeg?auto=compress&cs=tinysrgb&w=1000"
+  fetch_image "kids-jacket-v2.jpg" "https://images.pexels.com/photos/19869761/pexels-photo-19869761.jpeg?auto=compress&cs=tinysrgb&w=1000"
+  fetch_image "kids-set-v2.jpg" "https://images.pexels.com/photos/5693888/pexels-photo-5693888.jpeg?auto=compress&cs=tinysrgb&w=1000"
+  fetch_image "kids-tshirt-v2.jpg" "https://images.pexels.com/photos/5693889/pexels-photo-5693889.jpeg?auto=compress&cs=tinysrgb&w=1000"
+  fetch_image "men-hoodie-v2.jpg" "https://images.pexels.com/photos/9594667/pexels-photo-9594667.jpeg?auto=compress&cs=tinysrgb&w=1000"
+  fetch_image "men-jacket-v2.jpg" "https://images.pexels.com/photos/8113002/pexels-photo-8113002.jpeg?auto=compress&cs=tinysrgb&w=1000"
+  fetch_image "men-jeans-v2.jpg" "https://images.pexels.com/photos/4210866/pexels-photo-4210866.jpeg?auto=compress&cs=tinysrgb&w=1000"
+  fetch_image "men-kurta-v2.jpg" "https://images.pexels.com/photos/11670774/pexels-photo-11670774.jpeg?auto=compress&cs=tinysrgb&w=1000"
+  fetch_image "men-shirt-v2.jpg" "https://images.pexels.com/photos/3735641/pexels-photo-3735641.jpeg?auto=compress&cs=tinysrgb&w=1000"
+  fetch_image "men-tshirt-v2.jpg" "https://images.pexels.com/photos/8532616/pexels-photo-8532616.jpeg?auto=compress&cs=tinysrgb&w=1000"
+  fetch_image "welcome-v2.jpg" "https://images.pexels.com/photos/17734329/pexels-photo-17734329.jpeg?auto=compress&cs=tinysrgb&w=1200"
+  fetch_image "women-dress-v2.jpg" "https://images.pexels.com/photos/19895956/pexels-photo-19895956.jpeg?auto=compress&cs=tinysrgb&w=1000"
+  fetch_image "women-handbag-v2.jpg" "https://images.pexels.com/photos/22434773/pexels-photo-22434773.jpeg?auto=compress&cs=tinysrgb&w=1000"
+  fetch_image "women-jacket-v2.jpg" "https://images.pexels.com/photos/16008693/pexels-photo-16008693.jpeg?auto=compress&cs=tinysrgb&w=1000"
+  fetch_image "women-kurti-v2.jpg" "https://images.pexels.com/photos/17734329/pexels-photo-17734329.jpeg?auto=compress&cs=tinysrgb&w=1000"
+  fetch_image "women-makeup-v2.jpg" "https://images.pexels.com/photos/3750640/pexels-photo-3750640.jpeg?auto=compress&cs=tinysrgb&w=1000"
+  fetch_image "women-saree-v2.jpg" "https://images.pexels.com/photos/39070874/pexels-photo-39070874.jpeg?auto=compress&cs=tinysrgb&w=1000"
 
-  fetch_image "women-bag.jpg" "https://images.pexels.com/photos/22434773/pexels-photo-22434773.jpeg?auto=compress&cs=tinysrgb&w=1000"
-  fetch_image "women-hoodie.jpg" "https://images.pexels.com/photos/9603627/pexels-photo-9603627.jpeg?auto=compress&cs=tinysrgb&w=1000"
+  fetch_image "women-bag-v2.jpg" "https://images.pexels.com/photos/22434773/pexels-photo-22434773.jpeg?auto=compress&cs=tinysrgb&w=1000"
+  fetch_image "women-hoodie-v2.jpg" "https://images.pexels.com/photos/9603627/pexels-photo-9603627.jpeg?auto=compress&cs=tinysrgb&w=1000"
 
 flutter --version
 flutter config --no-analytics
