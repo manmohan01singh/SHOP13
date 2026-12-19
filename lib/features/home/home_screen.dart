@@ -14,6 +14,12 @@ import '../shop/shop_state.dart';
 
 /// Department palettes (owner): Men Warm Sand, Women Blush Pink,
 /// Kids Powder Blue. Black primary everywhere.
+Color deptBackground(Department d) => switch (d) {
+  Department.men => const Color(0xFFFBF6EE),
+  Department.women => const Color(0xFFFEF7F5),
+  Department.kids => const Color(0xFFF2F7FC),
+};
+
 Color deptSurface(Department d) => switch (d) {
   Department.men => const Color(0xFFEADBC8),
   Department.women => const Color(0xFFF9DDE0),
@@ -71,7 +77,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     // ASOS-flat: solid white page, no gradient (the old grey gradient
     // seamed against the header overlay and muddied white cards).
     return DecoratedBox(
-      decoration: const BoxDecoration(color: AppColors.white),
+      decoration: BoxDecoration(color: deptBackground(department)),
       child: Stack(
         children: [
           Positioned.fill(
@@ -1109,7 +1115,7 @@ class _TrustStrip extends StatelessWidget {
       (Icons.local_shipping_outlined, 'Free ship\n₹999+'),
       (Icons.assignment_return_outlined, 'Quality\nChecked'),
       (Icons.payments_outlined, 'Cash on\nDelivery'),
-      (Icons.call, 'Help\nSupport'),
+      (Icons.chat_bubble, 'Help\nSupport'),
     ];
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),

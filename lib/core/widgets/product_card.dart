@@ -173,41 +173,6 @@ class _ProductCardState extends ConsumerState<ProductCard> {
                 ],
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
-              child: Row(
-                children: [
-                  Expanded(
-                    // Brand never truncates (audit P1-6): it scales down
-                    // to fit instead of ellipsising to "SHOP13 K…".
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        product.brand.toUpperCase(),
-                        maxLines: 1,
-                        softWrap: false,
-                        style: const TextStyle(
-                          fontSize: 10.5,
-                          letterSpacing: 0.6,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.warmGrey,
-                        ),
-                      ),
-                    ),
-                  ),
-                  // No ratings yet = no rating UI (seed is 0/0; showing
-                  // "0.0 (0)" would be fake-looking, audit P0-17).
-                  if (product.ratingCount > 0) ...[
-                    const SizedBox(width: 8),
-                    RatingStars(
-                      rating: product.rating,
-                      count: product.ratingCount,
-                    ),
-                  ],
-                ],
-              ),
-            ),
           ],
         ),
       ),
@@ -384,7 +349,7 @@ class ProductRail extends StatelessWidget {
     final textScale = (MediaQuery.textScalerOf(context).scale(14.5) / 14.5)
         .clamp(1.0, 1.6);
     return SizedBox(
-      height: 408 + (textScale - 1) * 72,
+      height: 372 + (textScale - 1) * 72,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         // ~half a card of lookahead instead of the 250px default:

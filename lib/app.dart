@@ -55,11 +55,14 @@ final routerProvider = Provider<GoRouter>((ref) {
           final department = Department.fromSlug(
             state.pathParameters['department'] ?? 'men',
           );
-          return ListingScreen(
-            department: department,
-            categorySlug: state.pathParameters['category'] ?? 'all',
-            focusSearch: state.uri.queryParameters['focusSearch'] == '1',
-            dealsOnly: state.uri.queryParameters['deals'] == '1',
+          return AppShell(
+            index: 1,
+            child: ListingScreen(
+              department: department,
+              categorySlug: state.pathParameters['category'] ?? 'all',
+              focusSearch: state.uri.queryParameters['focusSearch'] == '1',
+              dealsOnly: state.uri.queryParameters['deals'] == '1',
+            ),
           );
         },
       ),
@@ -82,7 +85,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/checkout',
         pageBuilder: (_, state) => _fadePage(state, const CheckoutScreen()),
       ),
-      GoRoute(path: '/orders', builder: (_, _) => const OrdersScreen()),
+      GoRoute(
+        path: '/orders',
+        builder: (_, _) => const AppShell(index: 3, child: OrdersScreen()),
+      ),
       GoRoute(
         path: '/orders/:id',
         builder: (_, state) => OrderDetailScreen(
