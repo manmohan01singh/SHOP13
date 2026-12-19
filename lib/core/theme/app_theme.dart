@@ -4,13 +4,13 @@ import 'package:material_ui/material_ui.dart';
 /// palette (owner reference 19 Dec night), black kept for primary.
 /// Every screen must use these tokens instead of hard-coded values.
 abstract final class AppColors {
-  static const cream = Color(0xFFE5E1DC); // Soft Ash background
-  static const white = Color(0xFFFFFFFF);
+  static const cream = Color(0xFFD8CFD9); // Dusty Lavender tint background
+  static const white = Color(0xFFE5E1DC); // Soft Ash (was white)
   // Audit P1-5 contrast: softOrange #9E9E9E (2.7:1 on white) and
   // warmGrey #767676 (4.0:1 on peach) darkened; success darkened for
   // its light tint; border darkened so indicators are visible.
   static const softOrange = Color(0xFF8E7F92); // Dusty Lavender dark
-  static const peach = Color(0xFFE5E1DC); // Soft Ash surface
+  static const peach = Color(0xFFB7A9B8); // Dusty Lavender surface
   static const terracotta = Color(0xFF111111);
   static const terracottaDark = Color(0xFF000000);
   static const charcoal = Color(0xFF111111);
