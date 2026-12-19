@@ -1,6 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:go_router/go_router.dart';
+
+import 'dart:ui';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../features/catalog/domain/models.dart';
@@ -71,73 +74,81 @@ class _MobileNav extends StatelessWidget {
     return SafeArea(
       top: false,
       child: Container(
-        margin: const EdgeInsets.fromLTRB(16, 4, 16, 18),
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              AppColors.white.withValues(alpha: 0.92),
-              const Color(0xFFF2F2F2).withValues(alpha: 0.90),
-            ],
-          ),
+        margin: const EdgeInsets.fromLTRB(46, 2, 46, 14),
+        child: ClipRRect(
           borderRadius: BorderRadius.circular(30),
-          border: Border.all(
-            color: AppColors.white.withValues(alpha: 0.9),
-            width: 1.4,
-          ),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x26111111),
-              blurRadius: 20,
-              offset: Offset(0, 10),
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            for (var i = 0; i < items.length; i++)
-              Expanded(
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(AppRadius.md),
-                  onTap: () => context.go(AppShell._routes[i]),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 44,
-                        height: 44,
-                        decoration: BoxDecoration(
-                          color: index == i
-                              ? AppColors.charcoal
-                              : Colors.transparent,
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          index == i ? items[i].$2 : items[i].$1,
-                          size: 24,
-                          color: index == i
-                              ? AppColors.white
-                              : AppColors.charcoal,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        items[i].$3,
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: index == i
-                              ? FontWeight.w800
-                              : FontWeight.w500,
-                          color: AppColors.charcoal,
-                        ),
-                      ),
-                    ],
-                  ),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    AppColors.white.withValues(alpha: 0.62),
+                    const Color(0xFFF2F2F2).withValues(alpha: 0.55),
+                  ],
                 ),
+                borderRadius: BorderRadius.circular(30),
+                border: Border.all(
+                  color: AppColors.white.withValues(alpha: 0.9),
+                  width: 1.4,
+                ),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x26111111),
+                    blurRadius: 20,
+                    offset: Offset(0, 10),
+                  ),
+                ],
               ),
-          ],
+              child: Row(
+                children: [
+                  for (var i = 0; i < items.length; i++)
+                    Expanded(
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(AppRadius.md),
+                        onTap: () => context.go(AppShell._routes[i]),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 38,
+                              height: 38,
+                              decoration: BoxDecoration(
+                                color: index == i
+                                    ? AppColors.charcoal
+                                    : Colors.transparent,
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(
+                                index == i ? items[i].$2 : items[i].$1,
+                                size: 21,
+                                color: index == i
+                                    ? AppColors.white
+                                    : AppColors.charcoal,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              items[i].$3,
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: index == i
+                                    ? FontWeight.w800
+                                    : FontWeight.w500,
+                                color: AppColors.charcoal,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
         ),
       ),
     );
@@ -256,20 +267,25 @@ class ShopLogo extends StatelessWidget {
       ],
     );
     if (!showTagline) return name;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        name,
-        Text(
-          'Fashion Store',
-          style: TextStyle(
-            fontSize: fontSize * 0.52,
-            fontWeight: FontWeight.w500,
-            letterSpacing: 0.4,
-            color: light ? AppColors.peach : const Color(0xFF5C534C),
+    // One line, centred: SHOP13 · Fashion Store (owner fix).
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          name,
+          const SizedBox(width: 6),
+          Text(
+            '· Fashion Store',
+            style: TextStyle(
+              fontSize: fontSize * 0.52,
+              fontWeight: FontWeight.w500,
+              letterSpacing: 0.4,
+              color: light ? AppColors.peach : const Color(0xFF5C534C),
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -286,6 +302,17 @@ class ShopAppBar extends ConsumerWidget implements PreferredSizeWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final shop = ref.watch(shopProvider);
     return AppBar(
+      leading: IconButton(
+        tooltip: 'Back',
+        icon: const Icon(Icons.arrow_back),
+        onPressed: () {
+          if (context.canPop()) {
+            context.pop();
+          } else {
+            context.go('/home');
+          }
+        },
+      ),
       title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
       actions: [
         if (showCart)

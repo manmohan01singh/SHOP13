@@ -27,7 +27,7 @@ class ShopImage extends StatelessWidget {
       image = CachedNetworkImage(
         imageUrl: source,
         fit: fit,
-        memCacheWidth: 560,
+        memCacheWidth: 400,
         placeholder: (_, _) => const _ImagePlaceholder(),
         errorWidget: (_, _, _) => const _ImagePlaceholder(),
       );
@@ -37,7 +37,7 @@ class ShopImage extends StatelessWidget {
       image = Image.asset(
         source,
         fit: fit,
-        cacheWidth: 560,
+        cacheWidth: 400,
         frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
           if (wasSynchronouslyLoaded || frame != null) return child;
           return const _ImagePlaceholder();
@@ -97,26 +97,12 @@ class Pressable extends StatefulWidget {
 }
 
 class _PressableState extends State<Pressable> {
-  bool _down = false;
-
   @override
   Widget build(BuildContext context) {
-    final scale = _down && !reducedMotion(context) ? 0.975 : 1.0;
     return Semantics(
       button: true,
       label: widget.semanticLabel,
-      child: GestureDetector(
-        onTap: widget.onTap,
-        onTapDown: (_) => setState(() => _down = true),
-        onTapUp: (_) => setState(() => _down = false),
-        onTapCancel: () => setState(() => _down = false),
-        child: AnimatedScale(
-          scale: scale,
-          duration: AppMotion.fast,
-          curve: AppMotion.easeOut,
-          child: widget.child,
-        ),
-      ),
+      child: GestureDetector(onTap: widget.onTap, child: widget.child),
     );
   }
 }

@@ -19,13 +19,13 @@ fetch_image() {
   fi
 }
 mkdir -p assets/images
-  fetch_image "banner-kids.jpg" "https://images.pexels.com/photos/5693888/pexels-photo-5693888.jpeg?auto=compress&cs=tinysrgb&w=1600"
+  fetch_image "banner-kids.jpg" "https://images.pexels.com/photos/19869761/pexels-photo-19869761.jpeg?auto=compress&cs=tinysrgb&w=1000"
   fetch_image "banner-men.jpg" "https://images.pexels.com/photos/9594667/pexels-photo-9594667.jpeg?auto=compress&cs=tinysrgb&w=1600"
   fetch_image "banner-women.jpg" "https://images.pexels.com/photos/9603627/pexels-photo-9603627.jpeg?auto=compress&cs=tinysrgb&w=1600"
-  fetch_image "kids-hoodie.jpg" "https://images.pexels.com/photos/3932934/pexels-photo-3932934.jpeg?auto=compress&cs=tinysrgb&w=1000"
-  fetch_image "kids-jacket.jpg" "https://images.pexels.com/photos/15170532/pexels-photo-15170532.jpeg?auto=compress&cs=tinysrgb&w=1000"
+  fetch_image "kids-hoodie.jpg" "https://images.pexels.com/photos/32233564/pexels-photo-32233564.jpeg?auto=compress&cs=tinysrgb&w=1000"
+  fetch_image "kids-jacket.jpg" "https://images.pexels.com/photos/19869761/pexels-photo-19869761.jpeg?auto=compress&cs=tinysrgb&w=1000"
   fetch_image "kids-set.jpg" "https://images.pexels.com/photos/5693888/pexels-photo-5693888.jpeg?auto=compress&cs=tinysrgb&w=1000"
-  fetch_image "kids-tshirt.jpg" "https://images.pexels.com/photos/16681603/pexels-photo-16681603.jpeg?auto=compress&cs=tinysrgb&w=1000"
+  fetch_image "kids-tshirt.jpg" "https://images.pexels.com/photos/5693889/pexels-photo-5693889.jpeg?auto=compress&cs=tinysrgb&w=1000"
   fetch_image "men-hoodie.jpg" "https://images.pexels.com/photos/9594667/pexels-photo-9594667.jpeg?auto=compress&cs=tinysrgb&w=1000"
   fetch_image "men-jacket.jpg" "https://images.pexels.com/photos/8113002/pexels-photo-8113002.jpeg?auto=compress&cs=tinysrgb&w=1000"
   fetch_image "men-jeans.jpg" "https://images.pexels.com/photos/4210866/pexels-photo-4210866.jpeg?auto=compress&cs=tinysrgb&w=1000"

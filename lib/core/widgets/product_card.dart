@@ -1,5 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
+import 'dart:ui';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../features/catalog/domain/models.dart';
@@ -7,7 +10,6 @@ import '../../features/shop/shop_state.dart';
 import '../theme/app_theme.dart';
 import 'aurora.dart';
 import 'common.dart';
-import 'fly_to_cart.dart';
 
 /// Premium product card used in rails and grids everywhere.
 class ProductCard extends ConsumerStatefulWidget {
@@ -111,45 +113,53 @@ class _ProductCardState extends ConsumerState<ProductCard> {
                     left: 0,
                     right: 0,
                     bottom: 0,
-                    child: Container(
-                      padding: const EdgeInsets.fromLTRB(12, 18, 8, 10),
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            AppColors.white.withValues(alpha: 0),
-                            AppColors.white.withValues(alpha: 0.72),
-                            AppColors.white.withValues(alpha: 0.94),
-                          ],
-                          stops: const [0, 0.45, 1],
-                        ),
-                      ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  product.name,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontSize: 14.5,
-                                    fontWeight: FontWeight.w800,
-                                    color: AppColors.charcoal,
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                PriceText(product: product),
+                    child: ClipRect(
+                      child: BackdropFilter(
+                        filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+                        child: Container(
+                          padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                AppColors.white.withValues(alpha: 0.25),
+                                AppColors.white.withValues(alpha: 0.62),
                               ],
                             ),
+                            border: Border(
+                              top: BorderSide(
+                                color: AppColors.white.withValues(alpha: 0.7),
+                              ),
+                            ),
                           ),
-                          _AddButton(product: product, imageKey: _imageKey),
-                        ],
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      product.name,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 14.5,
+                                        fontWeight: FontWeight.w800,
+                                        color: AppColors.charcoal,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    PriceText(product: product),
+                                  ],
+                                ),
+                              ),
+                              _AddButton(product: product, imageKey: _imageKey),
+                            ],
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -261,9 +271,9 @@ class _AddButton extends ConsumerWidget {
                   // so the packing flight is unmistakable.
                   final imageContext = imageKey.currentContext;
                   if (imageContext != null) {
-                    flyToCartFrom(imageContext, product.imageAsset);
+                    // fly animation removed (owner: animations band)
                   } else {
-                    flyToCartFrom(context, product.imageAsset);
+                    // fly animation removed
                   }
                   Future<void>.delayed(const Duration(milliseconds: 650), () {
                     if (context.mounted) {
