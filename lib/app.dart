@@ -76,7 +76,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/cart',
-        builder: (_, _) => const AppShell(index: 3, child: CartScreen()),
+        builder: (_, _) => const AppShell(index: -1, child: CartScreen()),
       ),
       GoRoute(
         path: '/checkout',

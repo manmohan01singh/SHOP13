@@ -152,7 +152,7 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
   }
 }
 
-class _Gallery extends StatelessWidget {
+class _Gallery extends StatefulWidget {
   const _Gallery({
     super.key,
     required this.product,
@@ -164,7 +164,23 @@ class _Gallery extends StatelessWidget {
   final ValueChanged<int> onIndexChanged;
 
   @override
+  State<_Gallery> createState() => _GalleryState();
+}
+
+class _GalleryState extends State<_Gallery> {
+  final _controller = PageController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final product = widget.product;
+    final index = widget.index;
+    final onIndexChanged = widget.onIndexChanged;
     final images = product.allImages;
     return Column(
       children: [
@@ -174,6 +190,7 @@ class _Gallery extends StatelessWidget {
             fit: StackFit.expand,
             children: [
               PageView.builder(
+                controller: _controller,
                 itemCount: images.length,
                 onPageChanged: onIndexChanged,
                 itemBuilder: (context, i) => Hero(
@@ -236,7 +253,11 @@ class _Gallery extends StatelessWidget {
               itemCount: images.length,
               separatorBuilder: (_, _) => const SizedBox(width: 10),
               itemBuilder: (context, i) => Pressable(
-                onTap: () => onIndexChanged(i),
+                onTap: () => _controller.animateToPage(
+                  i,
+                  duration: const Duration(milliseconds: 280),
+                  curve: Curves.easeOut,
+                ),
                 child: Container(
                   width: 60,
                   decoration: BoxDecoration(

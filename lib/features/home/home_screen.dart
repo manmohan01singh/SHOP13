@@ -815,7 +815,7 @@ class _OccasionStrip extends StatelessWidget {
         ('Winter Warmth', 'jackets', Color(0xFF6B6B6B)),
         ('Play Sets', 'sets', Color(0xFF222222)),
         ('Festive Looks', 'seasonal', Color(0xFF8A8A8A)),
-        ('Daily Tees', 't-shirts', Color(0xFF000000)),
+        ('Daily Tees', 'shirts', Color(0xFF000000)),
       ],
     };
     return Column(

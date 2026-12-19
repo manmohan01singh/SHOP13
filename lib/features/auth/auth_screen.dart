@@ -329,6 +329,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                           onPressed: () => setState(() {
                             _otpSent = false;
                             _error = null;
+                            for (final c in _otpControllers) {
+                              c.clear();
+                            }
                           }),
                           child: const Text('Change number'),
                         ),

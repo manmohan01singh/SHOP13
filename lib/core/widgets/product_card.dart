@@ -266,8 +266,49 @@ class _AddButton extends ConsumerWidget {
         child: InkWell(
           customBorder: const CircleBorder(),
           onTap: product.inStock
-              ? () {
-                  ref.read(shopProvider.notifier).addToCart(product);
+              ? () async {
+                  // Size picker (audit P0-15): never silently pick S.
+                  String? chosenSize;
+                  if (product.sizes.length > 1) {
+                    chosenSize = await showModalBottomSheet<String>(
+                      context: context,
+                      builder: (sheetContext) => SafeArea(
+                        child: Padding(
+                          padding: const EdgeInsets.all(20),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Select size — ${product.name}',
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              const SizedBox(height: 14),
+                              Wrap(
+                                spacing: 10,
+                                children: [
+                                  for (final size in product.sizes)
+                                    ChoiceChip(
+                                      label: Text(size),
+                                      selected: false,
+                                      onSelected: (_) =>
+                                          Navigator.pop(sheetContext, size),
+                                    ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                    if (chosenSize == null || !context.mounted) return;
+                  }
+                  ref
+                      .read(shopProvider.notifier)
+                      .addToCart(product, size: chosenSize);
                   // Fly from the product photo itself, not the small button,
                   // so the packing flight is unmistakable.
                   final imageContext = imageKey.currentContext;
