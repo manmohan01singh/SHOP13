@@ -1115,7 +1115,7 @@ class _TrustStrip extends StatelessWidget {
       (Icons.local_shipping_outlined, 'Free ship\n₹999+'),
       (Icons.assignment_return_outlined, 'Quality\nChecked'),
       (Icons.payments_outlined, 'Cash on\nDelivery'),
-      (Icons.chat_bubble, 'Help\nSupport'),
+      (Icons.help, 'Help\nSupport'),
     ];
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
