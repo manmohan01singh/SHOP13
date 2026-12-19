@@ -110,9 +110,18 @@ class _FlyingProductState extends State<_FlyingProduct>
           final b = Offset.lerp(control, end, t)!;
           final pos = Offset.lerp(a, b, t)!;
           final scale = startScale * (1 - 0.88 * t);
+          // Packing fold: cloth folds in during first half, light transform.
+          final fold = 1 - 0.35 * math.sin((t / 0.5).clamp(0.0, 1.0) * math.pi);
           return Transform.translate(
             offset: Offset(pos.dx - baseSize / 2, pos.dy - baseSize / 2),
-            child: Transform.scale(scale: scale, child: child),
+            child: Transform.rotate(
+              angle: -0.12 * math.sin(t * math.pi),
+              child: Transform.scale(
+                scaleX: scale * fold,
+                scaleY: scale,
+                child: child,
+              ),
+            ),
           );
         },
         child: SizedBox(

@@ -540,12 +540,31 @@ void showShopToast(
     ..hideCurrentSnackBar()
     ..showSnackBar(
       SnackBar(
-        content: Text(message),
-        duration: const Duration(seconds: 3),
+        content: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.check_circle, color: AppColors.white, size: 18),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                message,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: AppColors.white,
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
+        duration: const Duration(milliseconds: 2200),
         behavior: SnackBarBehavior.floating,
-        margin: const EdgeInsets.fromLTRB(16, 0, 16, 70),
-        showCloseIcon: true,
-        closeIconColor: AppColors.white,
+        margin: const EdgeInsets.fromLTRB(20, 0, 20, 76),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+        backgroundColor: AppColors.charcoal,
         action: actionLabel == null
             ? null
             : SnackBarAction(

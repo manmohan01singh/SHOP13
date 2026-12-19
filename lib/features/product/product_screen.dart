@@ -303,7 +303,7 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
     }
     showShopToast(
       context,
-      '${product.name} added to bag',
+      'Added to bag',
       actionLabel: 'View bag',
       onAction: () => context.go('/cart'),
     );

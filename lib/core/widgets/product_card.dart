@@ -342,7 +342,7 @@ class _AddButton extends ConsumerWidget {
                       if (context.mounted) {
                         showShopToast(
                           context,
-                          '${product.name} added to bag',
+                          'Added to bag',
                           actionLabel: 'View bag',
                           onAction: () => context.go('/cart'),
                         );
