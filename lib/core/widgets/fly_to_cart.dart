@@ -87,7 +87,7 @@ class _FlyingProductState extends State<_FlyingProduct>
     final end = widget.to;
     final control = Offset(
       (start.dx + end.dx) / 2,
-      math.min(start.dy, end.dy) - 90,
+      math.min(start.dy, end.dy) - 160,
     );
     const baseSize = 120.0;
     final startScale = (widget.from.shortestSide.clamp(96.0, 170.0)) / baseSize;
@@ -103,7 +103,7 @@ class _FlyingProductState extends State<_FlyingProduct>
           final a = Offset.lerp(start, control, t)!;
           final b = Offset.lerp(control, end, t)!;
           final pos = Offset.lerp(a, b, t)!;
-          final scale = startScale * (1 - 0.82 * t);
+          final scale = startScale * (1 - 0.88 * t);
           return Transform.translate(
             offset: Offset(pos.dx - baseSize / 2, pos.dy - baseSize / 2),
             child: Transform.scale(scale: scale, child: child),

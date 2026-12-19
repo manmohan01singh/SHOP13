@@ -62,7 +62,7 @@ abstract final class AppMotion {
   static const fast = Duration(milliseconds: 180);
   static const normal = Duration(milliseconds: 320);
   static const slow = Duration(milliseconds: 560);
-  static const flyToCart = Duration(milliseconds: 650);
+  static const flyToCart = Duration(milliseconds: 900);
   static const easeOut = Curves.easeOutCubic;
   static const easeInOut = Curves.easeInOutCubic;
   static const spring = Curves.easeOutBack;
