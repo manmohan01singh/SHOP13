@@ -103,6 +103,56 @@ class _ProductCardState extends ConsumerState<ProductCard> {
                         ),
                       ),
                     ),
+                  // Frosted blur strip at the photo bottom, text on it
+                  // (owner reference: har photo thalle blur strip, os
+                  // uper text). Translucent gradient, no BackdropFilter
+                  // (stability on phone web).
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    child: Container(
+                      padding: const EdgeInsets.fromLTRB(12, 18, 8, 10),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            AppColors.white.withValues(alpha: 0),
+                            AppColors.white.withValues(alpha: 0.72),
+                            AppColors.white.withValues(alpha: 0.94),
+                          ],
+                          stops: const [0, 0.45, 1],
+                        ),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  product.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 14.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: AppColors.charcoal,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                PriceText(product: product),
+                              ],
+                            ),
+                          ),
+                          _AddButton(product: product, imageKey: _imageKey),
+                        ],
+                      ),
+                    ),
+                  ),
                   Positioned(
                     right: 8,
                     top: 8,
@@ -115,40 +165,25 @@ class _ProductCardState extends ConsumerState<ProductCard> {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              padding: const EdgeInsets.fromLTRB(14, 9, 14, 12),
+              child: Row(
                 children: [
-                  Text(
-                    product.brand.toUpperCase(),
-                    style: const TextStyle(
-                      fontSize: 10.5,
-                      letterSpacing: 1.1,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.warmGrey,
+                  Expanded(
+                    child: Text(
+                      product.brand.toUpperCase(),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 10.5,
+                        letterSpacing: 1.1,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.warmGrey,
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 3),
-                  Text(
-                    product.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 5),
                   RatingStars(
                     rating: product.rating,
                     count: product.ratingCount,
-                  ),
-                  const SizedBox(height: 7),
-                  Row(
-                    children: [
-                      Expanded(child: PriceText(product: product)),
-                      _AddButton(product: product, imageKey: _imageKey),
-                    ],
                   ),
                 ],
               ),

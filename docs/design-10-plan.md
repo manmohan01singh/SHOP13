@@ -55,3 +55,12 @@ overall design must reach 10/10.
    once Supabase Storage is live.
 7. **Live backend** — Supabase project (pending owner's pause/reuse
    decision), real auth/orders/admin, then Razorpay/UPI.
+
+## Owner notes 19 Dec evening (4/10 round)
+- Icons: generated icon images only, hand-drawn icons rejected.
+- Stability is priority: no per-item entry animations, light shadows.
+- Nav bar: floating (not connected to bottom edge), blur-like glass
+  background. Use translucent gradient glass look, NOT BackdropFilter
+  (that caused sticky scroll/black tiles on his phone).
+- Header: must be stable — no jitter when collapsing on scroll;
+  hysteresis on collapse threshold, content must not jump.

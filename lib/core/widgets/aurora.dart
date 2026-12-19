@@ -12,12 +12,12 @@ abstract final class AppGradients {
   static const primary = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFFF2A477), Color(0xFFD9774E), Color(0xFFB85A35)],
+    colors: [Color(0xFF3A3A3A), Color(0xFF111111), Color(0xFF000000)],
   );
   static const sunset = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFFFFD9A0), Color(0xFFF2A477), Color(0xFFE2703A)],
+    colors: [Color(0xFFBDBDBD), Color(0xFF3A3A3A), Color(0xFF111111)],
   );
   static const dark = LinearGradient(
     begin: Alignment.topLeft,
@@ -38,10 +38,10 @@ abstract final class AppGradients {
 
 abstract final class AppGlow {
   static const terracotta = [
-    BoxShadow(color: Color(0x40D9774E), blurRadius: 14, offset: Offset(0, 6)),
+    BoxShadow(color: Color(0x33111111), blurRadius: 14, offset: Offset(0, 6)),
   ];
   static const soft = [
-    BoxShadow(color: Color(0x26F2A477), blurRadius: 16, offset: Offset(0, 7)),
+    BoxShadow(color: Color(0x1A111111), blurRadius: 16, offset: Offset(0, 7)),
   ];
 }
 
@@ -117,13 +117,13 @@ class _AuroraPainter extends CustomPainter {
       canvas,
       Offset(size.width * (0.85 + 0.06 * drift), size.height * 0.02),
       size.width * 0.75,
-      const Color(0xFFF2A477).withValues(alpha: 0.34 * intensity),
+      const Color(0xFF3A3A3A).withValues(alpha: 0.34 * intensity),
     );
     _orb(
       canvas,
       Offset(size.width * (0.05 - 0.04 * drift), size.height * 0.22),
       size.width * 0.6,
-      const Color(0xFFF8D5BE).withValues(alpha: 0.55 * intensity),
+      const Color(0xFFEDEDED).withValues(alpha: 0.55 * intensity),
     );
     _orb(
       canvas,

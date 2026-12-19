@@ -64,22 +64,34 @@ class _MobileNav extends StatelessWidget {
       (Icons.inventory_2_outlined, Icons.inventory_2, 'Orders'),
       (Icons.person_outline, Icons.person, 'Profile'),
     ];
-    // Floating rounded bar like the reference. Solid white — no backdrop
-    // blur over scrolling content (that was the sticky-scroll cause).
+    // Floating glass bar: detached from the bottom edge, blur-look
+    // translucent gradient. NOT a real BackdropFilter — that caused
+    // sticky scroll and black tiles on the owner's phone; this gives
+    // the same frosted look with zero per-frame cost.
     return SafeArea(
       top: false,
       child: Container(
-        margin: const EdgeInsets.fromLTRB(14, 6, 14, 12),
+        margin: const EdgeInsets.fromLTRB(16, 4, 16, 18),
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
         decoration: BoxDecoration(
-          color: AppColors.white,
-          borderRadius: BorderRadius.circular(28),
-          border: Border.all(color: AppColors.border),
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              AppColors.white.withValues(alpha: 0.92),
+              const Color(0xFFF2F2F2).withValues(alpha: 0.90),
+            ],
+          ),
+          borderRadius: BorderRadius.circular(30),
+          border: Border.all(
+            color: AppColors.white.withValues(alpha: 0.9),
+            width: 1.4,
+          ),
           boxShadow: const [
             BoxShadow(
-              color: Color(0x1F8A5A3B),
-              blurRadius: 24,
-              offset: Offset(0, 8),
+              color: Color(0x26111111),
+              blurRadius: 20,
+              offset: Offset(0, 10),
             ),
           ],
         ),
@@ -93,12 +105,22 @@ class _MobileNav extends StatelessWidget {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
-                        index == i ? items[i].$2 : items[i].$1,
-                        size: 26,
-                        color: index == i
-                            ? AppColors.terracotta
-                            : AppColors.charcoal,
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: index == i
+                              ? AppColors.charcoal
+                              : Colors.transparent,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          index == i ? items[i].$2 : items[i].$1,
+                          size: 24,
+                          color: index == i
+                              ? AppColors.white
+                              : AppColors.charcoal,
+                        ),
                       ),
                       const SizedBox(height: 3),
                       Text(
@@ -108,9 +130,7 @@ class _MobileNav extends StatelessWidget {
                           fontWeight: index == i
                               ? FontWeight.w800
                               : FontWeight.w500,
-                          color: index == i
-                              ? AppColors.terracotta
-                              : AppColors.charcoal,
+                          color: AppColors.charcoal,
                         ),
                       ),
                     ],

@@ -1,17 +1,18 @@
 import 'package:material_ui/material_ui.dart';
 
-/// SHOP13 design tokens — warm, premium, minimal fashion palette.
+/// SHOP13 design tokens — ASOS-style white/grey/black minimal palette
+/// (owner reference 19 Dec evening: bilkul exact es varga, white grey).
 /// Every screen must use these tokens instead of hard-coded values.
 abstract final class AppColors {
-  static const cream = Color(0xFFFFF8F1);
+  static const cream = Color(0xFFFFFFFF);
   static const white = Color(0xFFFFFFFF);
-  static const softOrange = Color(0xFFF2A477);
-  static const peach = Color(0xFFF8D5BE);
-  static const terracotta = Color(0xFFD9774E);
-  static const terracottaDark = Color(0xFFB85A35);
-  static const charcoal = Color(0xFF292522);
-  static const warmGrey = Color(0xFF8A817A);
-  static const border = Color(0xFFEFE4DA);
+  static const softOrange = Color(0xFF9E9E9E);
+  static const peach = Color(0xFFF1F1F1);
+  static const terracotta = Color(0xFF111111);
+  static const terracottaDark = Color(0xFF000000);
+  static const charcoal = Color(0xFF111111);
+  static const warmGrey = Color(0xFF767676);
+  static const border = Color(0xFFE7E7E7);
   static const success = Color(0xFF3E7C4F);
   static const error = Color(0xFFB3261E);
 }

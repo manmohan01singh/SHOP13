@@ -27,7 +27,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   void initState() {
     super.initState();
     _scroll.addListener(() {
-      final collapsed = _scroll.offset > 110;
+      // Hysteresis so the header never flickers at the threshold.
+      final offset = _scroll.offset;
+      final collapsed = _collapsed ? offset > 60 : offset > 140;
       if (collapsed != _collapsed) {
         setState(() => _collapsed = collapsed);
       }
@@ -57,7 +59,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFFFFE9D2), Color(0xFFFFF3E6), Color(0xFFFFF8F1)],
+          colors: [Color(0xFFF4F4F4), Color(0xFFFAFAFA), Color(0xFFFFFFFF)],
           stops: [0.0, 0.35, 1.0],
         ),
       ),
@@ -589,20 +591,8 @@ class _GradientPill extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: selected
-              ? (clay
-                    ? const [
-                        Color(0xFFFFB877),
-                        Color(0xFFF28C4B),
-                        Color(0xFFE2703A),
-                      ]
-                    : const [Color(0xFFF6A15C), Color(0xFFE2703A)])
-              : (clay
-                    ? const [
-                        Color(0xFFFFFFFF),
-                        Color(0xFFFFEFE0),
-                        Color(0xFFFBE0C4),
-                      ]
-                    : const [Color(0xFFFFFFFF), Color(0xFFFFF6EC)]),
+              ? const [Color(0xFF2B2B2B), Color(0xFF000000)]
+              : const [Color(0xFFF0F0F0), Color(0xFFE9E9E9)],
         ),
         borderRadius: BorderRadius.circular(AppRadius.pill),
         border: Border.all(
@@ -615,8 +605,8 @@ class _GradientPill extends StatelessWidget {
             ? [
                 BoxShadow(
                   color: selected
-                      ? const Color(0x59E2703A)
-                      : const Color(0x2AF2A477),
+                      ? const Color(0x33111111)
+                      : const Color(0x14111111),
                   blurRadius: 20,
                   offset: const Offset(0, 9),
                 ),
@@ -629,7 +619,7 @@ class _GradientPill extends StatelessWidget {
             : (selected
                   ? const [
                       BoxShadow(
-                        color: Color(0x40E2703A),
+                        color: Color(0x33111111),
                         blurRadius: 14,
                         offset: Offset(0, 6),
                       ),
@@ -803,22 +793,22 @@ class _OccasionStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     final items = switch (department) {
       Department.men => const [
-        ('Winter Layers', 'jackets', Color(0xFFF2A477)),
-        ('Festive Kurtas', 'traditional', Color(0xFFD9774E)),
-        ('Everyday Tees', 't-shirts', Color(0xFFF8D5BE)),
-        ('Denim Days', 'jeans', Color(0xFFB85A35)),
+        ('Winter Layers', 'jackets', Color(0xFF6B6B6B)),
+        ('Festive Kurtas', 'traditional', Color(0xFF222222)),
+        ('Everyday Tees', 't-shirts', Color(0xFFBDBDBD)),
+        ('Denim Days', 'jeans', Color(0xFF000000)),
       ],
       Department.women => const [
-        ('Festive Edit', 'kurtis', Color(0xFFD9774E)),
-        ('Saree Stories', 'sarees', Color(0xFFF2A477)),
-        ('Glow & Beauty', 'makeup', Color(0xFFF8D5BE)),
-        ('Dress Up', 'dresses', Color(0xFFB85A35)),
+        ('Festive Edit', 'kurtis', Color(0xFF222222)),
+        ('Saree Stories', 'sarees', Color(0xFF6B6B6B)),
+        ('Glow & Beauty', 'makeup', Color(0xFFBDBDBD)),
+        ('Dress Up', 'dresses', Color(0xFF000000)),
       ],
       Department.kids => const [
-        ('Winter Warmth', 'jackets', Color(0xFFF2A477)),
-        ('Play Sets', 'sets', Color(0xFFD9774E)),
-        ('Festive Looks', 'seasonal', Color(0xFFF8D5BE)),
-        ('Daily Tees', 't-shirts', Color(0xFFB85A35)),
+        ('Winter Warmth', 'jackets', Color(0xFF6B6B6B)),
+        ('Play Sets', 'sets', Color(0xFF222222)),
+        ('Festive Looks', 'seasonal', Color(0xFFBDBDBD)),
+        ('Daily Tees', 't-shirts', Color(0xFF000000)),
       ],
     };
     return Column(
