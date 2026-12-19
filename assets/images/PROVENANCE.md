@@ -80,3 +80,18 @@ currently references `women-handbag.jpg`; no Dart code changed).
 | kids-jacket.jpg | 1000x1498 | 210615 | images.pexels.com | https://www.pexels.com/photo/interior-of-store-with-clothes-15170532/ | https://images.pexels.com/photos/15170532/pexels-photo-15170532.jpeg?auto=compress&cs=tinysrgb&w=1000 | kids clothing store display pexels |
 | kids-set.jpg | 1000x1000 | 172676 | images.pexels.com | https://www.pexels.com/photo/stylish-clothes-for-boy-near-ball-of-thread-5693888/ | https://images.pexels.com/photos/5693888/pexels-photo-5693888.jpeg?auto=compress&cs=tinysrgb&w=1000 | kids clothing set flat lay pexels |
 | kids-tshirt.jpg | 1000x1333 | 326714 | images.pexels.com | https://www.pexels.com/photo/close-up-of-baby-clothes-in-neutral-colors-16681603/ | https://images.pexels.com/photos/16681603/pexels-photo-16681603.jpeg?auto=compress&cs=tinysrgb&w=1000 | baby clothes neutral flat lay pexels |
+
+## Banner + welcome garment-only (19 Dec 2026 evening)
+Owner rule "no person, only clothes" also covers banners and the welcome
+screen (all four still showed people). Replaced locally with centre-cropped
+versions of already-provenanced Pexels garment shots, visually verified —
+no people in any frame:
+- banner-men.jpg 1200x799 ← photo 9594667 (hoodies on rack), w=1600
+- banner-women.jpg 1200x799 ← photo 9603627 (knitwear flat lay), w=1600
+- banner-kids.jpg 1200x799 ← photo 5693888 (kids set flat lay), w=1600
+- welcome.jpg 900x1350 ← photo 17734329 (dresses on rail), w=1200
+
+IMPORTANT: vercel-build.sh was still fetching the OLD people photos for
+every image (binaries are not in the repo), so the live site did not match
+the local garment-only QA. All fetch_image URLs updated to the garment-only
+Pexels IDs above/in the table; needs push + redeploy to take effect live.
