@@ -1,21 +1,21 @@
 import 'package:material_ui/material_ui.dart';
 
-/// SHOP13 design tokens — Dusty Lavender #B7A9B8 + Soft Ash #E5E1DC
+/// SHOP13 design tokens — Soft Ivory + Dusty Rose
 /// palette (owner reference 19 Dec night), black kept for primary.
 /// Every screen must use these tokens instead of hard-coded values.
 abstract final class AppColors {
-  static const cream = Color(0xFFD8CFD9); // Dusty Lavender tint background
-  static const white = Color(0xFFE5E1DC); // Soft Ash (was white)
+  static const cream = Color(0xFFF3EDE4); // Ivory background
+  static const white = Color(0xFFFBF8F2); // Ivory white
   // Audit P1-5 contrast: softOrange #9E9E9E (2.7:1 on white) and
   // warmGrey #767676 (4.0:1 on peach) darkened; success darkened for
   // its light tint; border darkened so indicators are visible.
-  static const softOrange = Color(0xFF8E7F92); // Dusty Lavender dark
-  static const peach = Color(0xFFB7A9B8); // Dusty Lavender surface
+  static const softOrange = Color(0xFFB08968); // Dusty Rose dark
+  static const peach = Color(0xFFE8D5C4); // Dusty Rose surface
   static const terracotta = Color(0xFF111111);
   static const terracottaDark = Color(0xFF000000);
   static const charcoal = Color(0xFF111111);
-  static const warmGrey = Color(0xFF6B6170); // lavender-grey text
-  static const border = Color(0xFFB7A9B8); // Dusty Lavender border
+  static const warmGrey = Color(0xFF7A6A5F); // warm taupe text
+  static const border = Color(0xFFE8D5C4); // Rose border
   static const success = Color(0xFF2F6B3E);
   static const error = Color(0xFFB3261E);
 
@@ -28,7 +28,7 @@ abstract final class AppColors {
 
   /// Form/control outlines: >=3:1 on white so fields, chips and radio
   /// borders read as interactive (audit P1-5).
-  static const indicator = Color(0xFF8E7F92);
+  static const indicator = Color(0xFFB08968);
 }
 
 abstract final class AppSpacing {
