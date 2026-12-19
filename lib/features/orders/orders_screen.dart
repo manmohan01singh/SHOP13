@@ -14,7 +14,7 @@ class OrdersScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final orders = ref.watch(shopProvider).orders;
+    final orders = ref.watch(shopProvider.select((s) => s.orders));
     return Scaffold(
       appBar: const ShopAppBar(title: 'My Orders', showCart: false),
       body: orders.isEmpty
@@ -68,7 +68,7 @@ class OrdersScreen extends ConsumerWidget {
                                   ),
                                   const SizedBox(height: 3),
                                   Text(
-                                    '${orders[i].lines.length} item(s) · ${formatRupees(orders[i].totalPaise)}',
+                                    '${orders[i].lines.length} ${orders[i].lines.length == 1 ? 'item' : 'items'} · ${formatRupees(orders[i].totalPaise)}',
                                     style: Theme.of(context)
                                         .textTheme
                                         .bodySmall,

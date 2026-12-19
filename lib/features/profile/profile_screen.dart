@@ -179,7 +179,25 @@ class ProfileScreen extends ConsumerWidget {
         if (user != null) ...[
           const SizedBox(height: AppSpacing.lg),
           OutlinedButton.icon(
-            onPressed: () {
+            onPressed: () async {
+              final ok = await showDialog<bool>(
+                context: context,
+                builder: (dialogContext) => AlertDialog(
+                  title: const Text('Log out?'),
+                  content: const Text('You can sign in again anytime.'),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(dialogContext, false),
+                      child: const Text('Cancel'),
+                    ),
+                    FilledButton(
+                      onPressed: () => Navigator.pop(dialogContext, true),
+                      child: const Text('Log out'),
+                    ),
+                  ],
+                ),
+              );
+              if (ok != true || !context.mounted) return;
               ref.read(shopProvider.notifier).signOut();
               showShopToast(context, 'Signed out. See you soon!');
               context.go('/');

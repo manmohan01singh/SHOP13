@@ -353,7 +353,7 @@ class _Details extends ConsumerWidget {
                 await Clipboard.setData(
                   ClipboardData(
                     text:
-                        '${product.name} — ${formatRupees(product.pricePaise)} at SHOP13 (/product/${product.id})',
+                        '${product.name} — ${formatRupees(product.pricePaise)} at SHOP13 https://shop13-two.vercel.app/#/product/${product.id}',
                   ),
                 );
                 if (context.mounted) {
@@ -533,7 +533,7 @@ class _Details extends ConsumerWidget {
             const SizedBox(width: 12),
             Expanded(
               child: GradientButton(
-                label: 'Buy Now',
+                label: 'Add & checkout',
                 icon: Icons.bolt,
                 onPressed: product.inStock ? onBuyNow : null,
               ),
@@ -585,7 +585,7 @@ class _Details extends ConsumerWidget {
               children: [
                 RatingStars(rating: product.rating, size: 18),
                 Text(
-                  '${product.ratingCount} verified reviews',
+                  '${product.ratingCount} sample reviews (demo)',
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ],

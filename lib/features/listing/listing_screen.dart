@@ -166,10 +166,12 @@ class _ListingScreenState extends ConsumerState<ListingScreen> {
           ),
           child: productsAsync.when(
             loading: () => const Center(child: CircularProgressIndicator()),
-            error: (_, _) => const EmptyState(
+            error: (_, _) => EmptyState(
               icon: Icons.cloud_off_outlined,
               title: 'Could not load products',
               message: 'Please check your connection and try again.',
+              actionLabel: 'Retry',
+              onAction: () => ref.invalidate(productsProvider),
             ),
             data: (allProducts) {
               final products = _apply(allProducts, category, {
@@ -254,7 +256,9 @@ class _ListingScreenState extends ConsumerState<ListingScreen> {
                           Row(
                             children: [
                               Text(
-                                '${products.length} products',
+                                products.length == 1
+                                    ? '1 product'
+                                    : '${products.length} products',
                                 style: const TextStyle(
                                   fontWeight: FontWeight.w700,
                                   color: Color(0xFF5C534C),

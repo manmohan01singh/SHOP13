@@ -702,7 +702,12 @@ class _DepartmentContent extends StatelessWidget {
             .where((p) => p.department == department && p.isActive)
             .toList();
         final categories = (categoriesAsync.value ?? const <Category>[])
-            .where((c) => c.department == department && c.isActive)
+            .where(
+              (c) =>
+                  c.department == department &&
+                  c.isActive &&
+                  products.any((p) => p.categoryId == c.id),
+            )
             .toList();
         final banner = (bannersAsync.value ?? const <BannerItem>[])
             .where((b) => b.department == department)
@@ -971,25 +976,6 @@ class _PromoBanner extends StatelessWidget {
                         ],
                       ),
                     ),
-                    const SizedBox(height: 16),
-                    Row(
-                      children: [
-                        for (var i = 0; i < 3; i++)
-                          Container(
-                            width: i == 0 ? 18 : 7,
-                            height: 7,
-                            margin: const EdgeInsets.only(right: 5),
-                            decoration: BoxDecoration(
-                              color: i == 0
-                                  ? AppColors.terracotta
-                                  : AppColors.white.withValues(alpha: 0.85),
-                              borderRadius: BorderRadius.circular(
-                                AppRadius.pill,
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
                   ],
                 ),
               ),
@@ -1073,10 +1059,10 @@ class _TrustStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const items = [
-      (Icons.local_shipping_outlined, 'Free\nShipping'),
-      (Icons.assignment_return_outlined, 'Easy\nReturns'),
-      (Icons.verified_user_outlined, 'Secure\nPayment'),
-      (Icons.headset_mic_outlined, '24/7\nSupport'),
+      (Icons.local_shipping_outlined, 'Free ship\n₹999+'),
+      (Icons.assignment_return_outlined, 'Quality\nChecked'),
+      (Icons.payments_outlined, 'Cash on\nDelivery'),
+      (Icons.headset_mic_outlined, 'Help\nSupport'),
     ];
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),

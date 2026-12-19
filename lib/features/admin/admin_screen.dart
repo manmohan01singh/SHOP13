@@ -140,7 +140,7 @@ class _OverviewTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final admin = ref.watch(adminProvider);
-    final orders = ref.watch(shopProvider).orders;
+    final orders = ref.watch(shopProvider.select((s) => s.orders));
     final sales = orders.fold(0, (sum, o) => sum + o.totalPaise);
     final pending = orders
         .where((o) => o.status.index < OrderStatus.shipped.index)
@@ -586,7 +586,7 @@ class _OrdersTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final orders = ref.watch(shopProvider).orders;
+    final orders = ref.watch(shopProvider.select((s) => s.orders));
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.page),
       children: [
@@ -639,7 +639,7 @@ class _AdminOrderTile extends ConsumerWidget {
                       style: const TextStyle(fontWeight: FontWeight.w800),
                     ),
                     Text(
-                      '${order.lines.length} item(s) · ${formatRupees(order.totalPaise)} · ${order.paymentMethod}',
+                      '${order.lines.length} ${order.lines.length == 1 ? 'item' : 'items'} · ${formatRupees(order.totalPaise)} · ${order.paymentMethod}',
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                     if (!compact)

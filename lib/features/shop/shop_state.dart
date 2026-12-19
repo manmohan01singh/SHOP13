@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../catalog/data/catalog_repository.dart';
 import '../catalog/data/mock_catalog_repository.dart';
@@ -87,31 +90,85 @@ class ShopState {
 }
 
 class ShopNotifier extends Notifier<ShopState> {
+  // Persistence (audit P0-8): cart/wishlist/location survive refresh.
+  Future<void> _save() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(
+        'shop13_cart',
+        jsonEncode([
+          for (final c in state.cart)
+            {
+              'id': c.productId,
+              'size': c.size,
+              'colour': c.colourName,
+              'qty': c.quantity,
+            },
+        ]),
+      );
+      await prefs.setStringList('shop13_wishlist', state.wishlist.toList());
+      await prefs.setString('shop13_location', state.location);
+    } catch (_) {
+      // Persistence is best-effort in demo mode.
+    }
+  }
+
+  Future<void> _restore() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final cartJson = prefs.getString('shop13_cart');
+      final cart = <CartItem>[];
+      if (cartJson != null) {
+        for (final raw in jsonDecode(cartJson) as List) {
+          final m = raw as Map<String, dynamic>;
+          cart.add(
+            CartItem(
+              productId: m['id'] as String,
+              size: m['size'] as String,
+              colourName: m['colour'] as String,
+              quantity: m['qty'] as int,
+            ),
+          );
+        }
+      }
+      state = state.copyWith(
+        cart: cart.isEmpty ? state.cart : cart,
+        wishlist: (prefs.getStringList('shop13_wishlist') ?? []).toSet(),
+        location: prefs.getString('shop13_location') ?? state.location,
+      );
+    } catch (_) {}
+  }
+
   @override
-  ShopState build() => ShopState(
-    orders: [_sampleOrder()],
-    addresses: const [
-      SavedAddress(
-        id: 'addr-home',
-        label: 'Home',
-        name: 'Demo Customer',
-        phone: '98765 43210',
-        line: 'House 13, Mall Road',
-        city: 'Firozpur',
-        pinCode: '152002',
-      ),
-    ],
-  );
+  ShopState build() {
+    Future.microtask(_restore);
+    return ShopState(
+      orders: [_sampleOrder()],
+      addresses: const [
+        SavedAddress(
+          id: 'addr-home',
+          label: 'Home (sample)',
+          name: 'Demo Customer',
+          phone: '98765 43210',
+          line: 'House 13, Mall Road',
+          city: 'Firozpur',
+          pinCode: '152002',
+        ),
+      ],
+    );
+  }
 
   void setDepartment(Department department) =>
       state = state.copyWith(department: department);
 
-  void setLocation(String location) =>
-      state = state.copyWith(location: location);
+  void setLocation(String location) {
+    state = state.copyWith(location: location);
+    _save();
+  }
 
   void signIn(ShopUser user) => state = state.copyWith(user: user);
 
-  void signOut() => state = state.copyWith(clearUser: true);
+  void signOut() => state = state.copyWith(clearUser: true, wishlist: const {});
 
   void setNotifications(bool on) => state = state.copyWith(notificationsOn: on);
 
@@ -138,6 +195,7 @@ class ShopNotifier extends Notifier<ShopState> {
       cart.add(item.copyWith(quantity: quantity > cap ? cap : quantity));
     }
     state = state.copyWith(cart: cart, cartPulse: state.cartPulse + 1);
+    _save();
   }
 
   void updateQuantity(String key, int quantity) {
@@ -165,6 +223,7 @@ class ShopNotifier extends Notifier<ShopState> {
       wishlist.remove(productId);
     }
     state = state.copyWith(wishlist: wishlist);
+    _save();
     return added;
   }
 

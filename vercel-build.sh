@@ -53,3 +53,5 @@ if [ -n "${SUPABASE_URL:-}" ] && [ -n "${SUPABASE_PUBLISHABLE_KEY:-}" ]; then
 fi
 
 flutter build web --release "${DEFINES[@]}"
+# Do not deploy debug symbols (audit P0-6)
+find build/web -name "*.symbols" -delete

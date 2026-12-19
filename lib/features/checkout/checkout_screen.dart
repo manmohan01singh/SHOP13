@@ -233,45 +233,48 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       onPlaceOrder: () => _placeOrder(totals),
     );
 
-    return Scaffold(
-      appBar: const ShopAppBar(title: 'Checkout', showCart: false),
-      body: Stack(
-        children: [
-          SingleChildScrollView(
-            padding: const EdgeInsets.all(AppSpacing.page),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  maxWidth: AppSpacing.maxContentWidth,
+    return PopScope(
+      canPop: !_placing,
+      child: Scaffold(
+        appBar: const ShopAppBar(title: 'Checkout', showCart: false),
+        body: Stack(
+          children: [
+            SingleChildScrollView(
+              padding: const EdgeInsets.all(AppSpacing.page),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    maxWidth: AppSpacing.maxContentWidth,
+                  ),
+                  child: desktop
+                      ? Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(flex: 7, child: form),
+                            const SizedBox(width: AppSpacing.xl),
+                            Expanded(flex: 5, child: summary),
+                          ],
+                        )
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            form,
+                            const SizedBox(height: AppSpacing.xl),
+                            summary,
+                          ],
+                        ),
                 ),
-                child: desktop
-                    ? Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(flex: 7, child: form),
-                          const SizedBox(width: AppSpacing.xl),
-                          Expanded(flex: 5, child: summary),
-                        ],
-                      )
-                    : Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          form,
-                          const SizedBox(height: AppSpacing.xl),
-                          summary,
-                        ],
-                      ),
               ),
             ),
-          ),
-          if (_placing)
-            Positioned.fill(
-              child: Container(
-                color: AppColors.cream.withValues(alpha: 0.96),
-                child: Center(child: PackingAnimation(stage: _stage)),
+            if (_placing)
+              Positioned.fill(
+                child: Container(
+                  color: AppColors.cream.withValues(alpha: 0.96),
+                  child: Center(child: PackingAnimation(stage: _stage)),
+                ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -310,6 +313,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
 
     // 2) Authorize payment (COD collects nothing now; other methods throw
     //    until a real provider is configured — never faked).
+    if (!mounted) return;
     setState(() => _stage = PackingStage.folding);
     await Future<void>.delayed(const Duration(milliseconds: 650));
     try {
@@ -327,6 +331,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
 
     // 3) Create the order (mock: local state; production: place_order RPC
     //    which recomputes totals and decrements stock server-side).
+    if (!mounted) return;
     setState(() => _stage = PackingStage.packing);
     await Future<void>.delayed(const Duration(milliseconds: 700));
     final now = DateTime.now();
@@ -358,12 +363,15 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       paymentMethod: _payment.label,
     );
 
+    if (!mounted) return;
     setState(() => _stage = PackingStage.sealing);
     await Future<void>.delayed(const Duration(milliseconds: 650));
     ref.read(shopProvider.notifier).placeOrder(order);
 
+    if (!mounted) return;
     setState(() => _stage = PackingStage.labelling);
     await Future<void>.delayed(const Duration(milliseconds: 600));
+    if (!mounted) return;
     setState(() => _stage = PackingStage.done);
     await Future<void>.delayed(const Duration(milliseconds: 550));
 

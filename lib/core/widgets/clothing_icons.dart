@@ -34,37 +34,14 @@ class ClothingIcon extends StatelessWidget {
   Widget build(BuildContext context) {
     return ClipRRect(
       borderRadius: BorderRadius.circular(size * 0.22),
-      child: ColorFiltered(
-        colorFilter: const ColorFilter.matrix([
-          0.55,
-          0.35,
-          0.10,
-          0,
-          28,
-          0.55,
-          0.35,
-          0.10,
-          0,
-          28,
-          0.55,
-          0.35,
-          0.10,
-          0,
-          28,
-          0,
-          0,
-          0,
-          1,
-          0,
-        ]),
-        child: Image.memory(
-          _bytes(kind),
-          width: size,
-          height: size,
-          fit: BoxFit.cover,
-          gaplessPlayback: true,
-          filterQuality: FilterQuality.medium,
-        ),
+      child: Image.memory(
+        _bytes(kind),
+        width: size,
+        height: size,
+        cacheWidth: (size * 2).round(),
+        fit: BoxFit.cover,
+        gaplessPlayback: true,
+        filterQuality: FilterQuality.medium,
       ),
     );
   }

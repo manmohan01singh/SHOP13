@@ -210,7 +210,7 @@ class CartIconButton extends StatelessWidget {
     return IconButton(
       key: cartIconKey,
       onPressed: onTap,
-      tooltip: 'Cart',
+      tooltip: 'Bag',
       icon: Stack(
         clipBehavior: Clip.none,
         children: [

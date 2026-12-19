@@ -48,5 +48,5 @@ class PaymentNotConfiguredException implements Exception {
   @override
   String toString() =>
       '${method.label} is not configured yet. Add the provider keys and '
-      'webhook verification described in docs/backend-setup.md.';
+      'online payment is not available yet.';
 }

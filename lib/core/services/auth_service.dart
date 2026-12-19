@@ -42,7 +42,7 @@ class MockAuthService implements AuthService {
   Future<void> signInWithGoogle() async {
     throw const AuthServiceException(
       'Google sign-in needs a configured Supabase project. '
-      'See docs/backend-setup.md, or continue in demo mode.',
+      'Continue in demo mode for now.',
     );
   }
 
