@@ -75,12 +75,12 @@ class _MobileNav extends StatelessWidget {
       child: Container(
         // Narrower side margins (was 46): labels like Profile/
         // Categories were truncating at the pill edge.
-        margin: const EdgeInsets.fromLTRB(24, 2, 24, 14),
+        margin: const EdgeInsets.fromLTRB(14, 0, 14, 8),
         child: Stack(
           clipBehavior: Clip.none,
           children: [
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
@@ -111,8 +111,8 @@ class _MobileNav extends StatelessWidget {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Container(
-                              width: 38,
-                              height: 38,
+                              width: 34,
+                              height: 34,
                               decoration: BoxDecoration(
                                 color: index == i
                                     ? AppColors.charcoal
