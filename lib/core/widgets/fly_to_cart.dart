@@ -85,109 +85,40 @@ class _FlyingProductState extends State<_FlyingProduct>
   Widget build(BuildContext context) {
     final start = widget.from.center;
     final end = widget.to;
-    // Control point lifts the arc above both endpoints.
     final control = Offset(
       (start.dx + end.dx) / 2,
-      math.min(start.dy, end.dy) - 140,
+      math.min(start.dy, end.dy) - 90,
     );
-    final startSize = widget.from.shortestSide.clamp(96.0, 190.0);
+    const baseSize = 120.0;
+    final startScale = (widget.from.shortestSide.clamp(96.0, 170.0)) / baseSize;
 
+    // Lightweight flight: one fixed-size image, transform-only per frame
+    // (translate + scale). No trail, ring, shadow or fold oscillation —
+    // those caused hang/lag on phone web.
     return IgnorePointer(
       child: AnimatedBuilder(
         animation: _controller,
-        builder: (context, _) {
-          final raw = _controller.value;
-          final t = Curves.easeInOutCubic.transform(raw);
-          // Quadratic bezier position.
+        builder: (context, child) {
+          final t = Curves.easeInOut.transform(_controller.value);
           final a = Offset.lerp(start, control, t)!;
           final b = Offset.lerp(control, end, t)!;
           final pos = Offset.lerp(a, b, t)!;
-
-          // Fold: cloth folds in half twice during the first 55% of flight.
-          final foldPhase = (raw / 0.55).clamp(0.0, 1.0);
-          final fold = 1 - 0.45 * math.sin(foldPhase * math.pi * 2).abs();
-          final size = startSize * (1 - 0.78 * t);
-          final radius = 18 + 60 * t;
-          final rotation = -0.18 * math.sin(raw * math.pi);
-          final opacity = raw > 0.88 ? (1 - (raw - 0.88) / 0.12) : 1.0;
-
-          return Stack(
-            children: [
-              // Soft trail of fading dots behind the flying garment.
-              for (var i = 1; i <= 5; i++)
-                Builder(
-                  builder: (context) {
-                    final tt = Curves.easeInOutCubic.transform(
-                      (raw - i * 0.045).clamp(0.0, 1.0),
-                    );
-                    final aa = Offset.lerp(start, control, tt)!;
-                    final bb = Offset.lerp(control, end, tt)!;
-                    final pp = Offset.lerp(aa, bb, tt)!;
-                    final dotSize = 14.0 - i * 2;
-                    return Positioned(
-                      left: pp.dx - dotSize / 2,
-                      top: pp.dy - dotSize / 2,
-                      child: Container(
-                        width: dotSize,
-                        height: dotSize,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: AppColors.softOrange.withValues(
-                            alpha: (0.5 - i * 0.08).clamp(0.0, 1.0),
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              // Landing ring pulse around the bag icon.
-              if (raw > 0.82)
-                Positioned(
-                  left: end.dx - 26 - (raw - 0.82) * 90,
-                  top: end.dy - 26 - (raw - 0.82) * 90,
-                  child: Container(
-                    width: 52 + (raw - 0.82) * 180,
-                    height: 52 + (raw - 0.82) * 180,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: AppColors.terracotta.withValues(
-                          alpha: ((1 - raw) / 0.18).clamp(0.0, 1.0) * 0.8,
-                        ),
-                        width: 3,
-                      ),
-                    ),
-                  ),
-                ),
-              Positioned(
-                left: pos.dx - size / 2,
-                top: pos.dy - size / 2,
-                width: size,
-                height: size * 1.18,
-                child: Opacity(
-                  opacity: opacity.clamp(0.0, 1.0),
-                  child: Transform.rotate(
-                    angle: rotation,
-                    child: Transform.scale(
-                      scaleX: fold,
-                      child: Container(
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(radius),
-                          boxShadow: AppShadows.soft,
-                          border: Border.all(color: AppColors.white, width: 3),
-                        ),
-                        child: ShopImage(
-                          source: widget.imageSource,
-                          borderRadius: BorderRadius.circular(radius),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
+          final scale = startScale * (1 - 0.82 * t);
+          return Transform.translate(
+            offset: Offset(pos.dx - baseSize / 2, pos.dy - baseSize / 2),
+            child: Transform.scale(scale: scale, child: child),
           );
         },
+        child: SizedBox(
+          width: baseSize,
+          height: baseSize,
+          child: RepaintBoundary(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(18),
+              child: ShopImage(source: widget.imageSource),
+            ),
+          ),
+        ),
       ),
     );
   }
