@@ -91,7 +91,7 @@ class _MobileNav extends StatelessWidget {
                   ],
                 ),
                 borderRadius: BorderRadius.circular(28),
-                border: Border.all(color: const Color(0xFFD3DCC8)),
+                border: Border.all(color: const Color(0xFFEADBC8)),
                 boxShadow: const [
                   BoxShadow(
                     color: Color(0x26111111),
