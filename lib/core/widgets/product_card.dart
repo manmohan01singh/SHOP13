@@ -8,6 +8,7 @@ import '../../features/shop/shop_state.dart';
 import '../theme/app_theme.dart';
 import 'aurora.dart';
 import 'common.dart';
+import 'fly_to_cart.dart';
 
 /// Premium product card used in rails and grids everywhere.
 class ProductCard extends ConsumerStatefulWidget {
@@ -252,7 +253,6 @@ class _AddButton extends ConsumerWidget {
         gradient: product.inStock ? AppGradients.primary : null,
         color: product.inStock ? null : AppColors.border,
         shape: BoxShape.circle,
-        boxShadow: product.inStock ? AppGlow.terracotta : null,
       ),
       child: Material(
         color: Colors.transparent,
@@ -266,9 +266,9 @@ class _AddButton extends ConsumerWidget {
                   // so the packing flight is unmistakable.
                   final imageContext = imageKey.currentContext;
                   if (imageContext != null) {
-                    // fly animation removed (owner: animations band)
+                    flyToCartFrom(imageContext, product.imageAsset);
                   } else {
-                    // fly animation removed
+                    flyToCartFrom(context, product.imageAsset);
                   }
                   Future<void>.delayed(const Duration(milliseconds: 650), () {
                     if (context.mounted) {

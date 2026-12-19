@@ -2,8 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:go_router/go_router.dart';
 
-import 'dart:ui';
-
 import 'package:material_ui/material_ui.dart';
 
 import '../../features/catalog/domain/models.dart';
@@ -77,79 +75,73 @@ class _MobileNav extends StatelessWidget {
       top: false,
       child: Container(
         margin: const EdgeInsets.fromLTRB(46, 2, 46, 14),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(30),
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    AppColors.white.withValues(alpha: 0.62),
-                    const Color(0xFFF2F2F2).withValues(alpha: 0.55),
-                  ],
-                ),
-                borderRadius: BorderRadius.circular(30),
-                border: Border.all(
-                  color: AppColors.white.withValues(alpha: 0.9),
-                  width: 1.4,
-                ),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x26111111),
-                    blurRadius: 20,
-                    offset: Offset(0, 10),
-                  ),
-                ],
-              ),
-              child: Row(
-                children: [
-                  for (var i = 0; i < items.length; i++)
-                    Expanded(
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(AppRadius.md),
-                        onTap: () => context.go(AppShell._routes[i]),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Container(
-                              width: 38,
-                              height: 38,
-                              decoration: BoxDecoration(
-                                color: index == i
-                                    ? AppColors.charcoal
-                                    : Colors.transparent,
-                                shape: BoxShape.circle,
-                              ),
-                              child: Icon(
-                                index == i ? items[i].$2 : items[i].$1,
-                                size: 21,
-                                color: index == i
-                                    ? AppColors.white
-                                    : AppColors.charcoal,
-                              ),
-                            ),
-                            const SizedBox(height: 3),
-                            Text(
-                              items[i].$3,
-                              style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: index == i
-                                    ? FontWeight.w800
-                                    : FontWeight.w500,
-                                color: AppColors.charcoal,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                ],
-              ),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                AppColors.white.withValues(alpha: 0.96),
+                const Color(0xFFF2F2F2).withValues(alpha: 0.96),
+              ],
             ),
+            borderRadius: BorderRadius.circular(30),
+            border: Border.all(
+              color: AppColors.white.withValues(alpha: 0.9),
+              width: 1.4,
+            ),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x26111111),
+                blurRadius: 20,
+                offset: Offset(0, 10),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              for (var i = 0; i < items.length; i++)
+                Expanded(
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                    onTap: () => context.go(AppShell._routes[i]),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 38,
+                          height: 38,
+                          decoration: BoxDecoration(
+                            color: index == i
+                                ? AppColors.charcoal
+                                : Colors.transparent,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            index == i ? items[i].$2 : items[i].$1,
+                            size: 21,
+                            color: index == i
+                                ? AppColors.white
+                                : AppColors.charcoal,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          items[i].$3,
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: index == i
+                                ? FontWeight.w800
+                                : FontWeight.w500,
+                            color: AppColors.charcoal,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
           ),
         ),
       ),
