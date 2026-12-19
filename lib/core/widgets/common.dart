@@ -543,7 +543,7 @@ void showShopToast(
         content: Text(message),
         duration: const Duration(seconds: 3),
         behavior: SnackBarBehavior.floating,
-        margin: const EdgeInsets.fromLTRB(16, 0, 16, 84),
+        margin: const EdgeInsets.fromLTRB(16, 0, 16, 70),
         showCloseIcon: true,
         closeIconColor: AppColors.white,
         action: actionLabel == null

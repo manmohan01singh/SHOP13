@@ -321,6 +321,7 @@ class _MobileHeader extends ConsumerWidget {
                 CartIconButton(
                   count: cartCount,
                   pulse: cartPulse,
+                  flyTarget: true,
                   onTap: () => context.go('/cart'),
                 ),
               ],

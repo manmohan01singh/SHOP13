@@ -21,12 +21,18 @@ void flyToCart(
   required Rect fromRect,
 }) {
   if (reducedMotion(context)) return;
-  final cartContext = cartIconKey.currentContext;
   final overlay = Overlay.maybeOf(context);
-  if (cartContext == null || overlay == null) return;
-  final cartBox = cartContext.findRenderObject() as RenderBox?;
-  if (cartBox == null || !cartBox.hasSize) return;
-  final cartCenter = cartBox.localToGlobal(cartBox.size.center(Offset.zero));
+  if (overlay == null) return;
+  final screen = MediaQuery.sizeOf(context);
+  var cartCenter = Offset(screen.width - 40, 96);
+  final cartContext = cartIconKey.currentContext;
+  final cartBox = cartContext?.findRenderObject() as RenderBox?;
+  if (cartBox != null && cartBox.hasSize) {
+    final c = cartBox.localToGlobal(cartBox.size.center(Offset.zero));
+    if (c.dx > 0 && c.dx < screen.width && c.dy > 0 && c.dy < screen.height) {
+      cartCenter = c;
+    }
+  }
 
   late OverlayEntry entry;
   entry = OverlayEntry(
@@ -131,15 +137,17 @@ class CartIconButton extends StatelessWidget {
     required this.count,
     required this.pulse,
     required this.onTap,
+    this.flyTarget = false,
   });
   final int count;
   final int pulse;
   final VoidCallback onTap;
+  final bool flyTarget;
 
   @override
   Widget build(BuildContext context) {
     return IconButton(
-      key: cartIconKey,
+      key: flyTarget ? cartIconKey : null,
       onPressed: onTap,
       tooltip: 'Bag',
       icon: Stack(
