@@ -27,11 +27,27 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
     (Icons.inventory_2_outlined, 'Products'),
     (Icons.receipt_long_outlined, 'Orders'),
     (Icons.category_outlined, 'Categories'),
-    (Icons.local_offer_outlined, 'Promotions'),
+    (Icons.local_offer_outlined, 'Offers'),
   ];
 
   @override
   Widget build(BuildContext context) {
+    // Audit P0-9 defence-in-depth (route guard lives in app.dart): in a
+    // live build a guest never sees the dashboard. Demo mode is allowed
+    // only because it is labelled sample data everywhere below.
+    final signedIn = ref.watch(shopProvider.select((s) => s.user)) != null;
+    if (!AppConfig.mockMode && !signedIn) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Owner Dashboard')),
+        body: EmptyState(
+          icon: Icons.lock_outline,
+          title: 'Admin sign-in required',
+          message: 'Sign in with the store owner account to manage SHOP13.',
+          actionLabel: 'Sign in',
+          onAction: () => context.go('/auth'),
+        ),
+      );
+    }
     final desktop = MediaQuery.sizeOf(context).width >= 900;
     final content = switch (_tab) {
       0 => const _OverviewTab(),
@@ -44,6 +60,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
+          tooltip: 'Back to profile',
           icon: const Icon(Icons.arrow_back),
           onPressed: () => context.go('/profile'),
         ),
@@ -51,9 +68,13 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
           children: [
             ShopLogo(fontSize: 19),
             SizedBox(width: 12),
-            Text(
-              'Owner Dashboard',
-              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17),
+            Expanded(
+              child: Text(
+                'Owner Dashboard',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17),
+              ),
             ),
           ],
         ),
@@ -65,10 +86,20 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
               color: AppColors.peach,
-              child: const Text(
-                'Demo admin: changes stay on this device. Connect Supabase and '
-                'sign in with an admin account for live store management.',
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+              child: const Row(
+                children: [
+                  Icon(Icons.info_outline, size: 18),
+                  SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Demo admin: sample data, changes show in this device\'s storefront only.',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           Expanded(
@@ -146,14 +177,22 @@ class _OverviewTab extends ConsumerWidget {
         .where((o) => o.status.index < OrderStatus.shipped.index)
         .length;
     final inStock = admin.products.where((p) => p.inStock && p.isActive).length;
-    final lowStock = admin.products.where((p) => p.lowStock).toList();
+    // Include sold-out (stock 0): lowStock getter excludes it, so a
+    // sold-out product got no alert at all (audit P2-12).
+    final lowStock = admin.products
+        .where((p) => p.isActive && p.stock <= 5)
+        .toList();
 
     final stats = [
       (Icons.receipt_long_outlined, '${orders.length}', 'Total orders'),
       (Icons.payments_outlined, formatRupees(sales), 'Total sales'),
       (Icons.pending_actions_outlined, '$pending', 'Pending orders'),
-      (Icons.inventory_2_outlined, '$inStock', 'Products in stock'),
-      (Icons.warning_amber_outlined, '${lowStock.length}', 'Low stock'),
+      (Icons.inventory_2_outlined, '$inStock', 'Live, in stock'),
+      (
+        Icons.warning_amber_outlined,
+        '${lowStock.length}',
+        'Low / out of stock',
+      ),
     ];
 
     return ListView(
@@ -164,8 +203,10 @@ class _OverviewTab extends ConsumerWidget {
           style: Theme.of(context).textTheme.headlineLarge,
         ),
         const SizedBox(height: 4),
-        const Text(
-          'Today at SHOP13 — orders, sales and stock at a glance.',
+        Text(
+          AppConfig.mockMode
+              ? 'All-time demo figures, including the sample order.'
+              : 'All-time orders, sales and stock at a glance.',
           style: TextStyle(color: AppColors.warmGrey),
         ),
         const SizedBox(height: AppSpacing.lg),
@@ -202,15 +243,22 @@ class _OverviewTab extends ConsumerWidget {
                     children: [
                       Icon(stats[i].$1, color: AppColors.terracotta, size: 27),
                       const SizedBox(height: 10),
-                      Text(
-                        stats[i].$2,
-                        style: const TextStyle(
-                          fontSize: 23,
-                          fontWeight: FontWeight.w900,
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          stats[i].$2,
+                          maxLines: 1,
+                          style: const TextStyle(
+                            fontSize: 23,
+                            fontWeight: FontWeight.w900,
+                          ),
                         ),
                       ),
                       Text(
                         stats[i].$3,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                     ],
@@ -221,30 +269,33 @@ class _OverviewTab extends ConsumerWidget {
           },
         ),
         const SizedBox(height: AppSpacing.xl),
-        Text('Sales overview', style: Theme.of(context).textTheme.titleLarge),
+        Text(
+          'Sales — last 7 days',
+          style: Theme.of(context).textTheme.titleLarge,
+        ),
         const SizedBox(height: AppSpacing.md),
-        const _SalesChart(),
+        _SalesChart(orders: orders),
         const SizedBox(height: AppSpacing.xl),
         Text('Recent orders', style: Theme.of(context).textTheme.titleLarge),
         const SizedBox(height: AppSpacing.md),
         if (orders.isEmpty)
-          const Text('No orders yet.')
+          const Text(
+            'No orders yet. New orders will appear here.',
+            style: TextStyle(color: AppColors.warmGrey),
+          )
         else
           for (final order in orders.take(5))
             _AdminOrderTile(order: order, compact: true),
         if (lowStock.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.xl),
-          Text(
-            'Low-stock alerts',
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
+          Text('Stock alerts', style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: AppSpacing.md),
           for (final product in lowStock)
             Container(
               margin: const EdgeInsets.only(bottom: 10),
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: const Color(0xFFFFF3E2),
+                color: AppColors.peach,
                 borderRadius: BorderRadius.circular(AppRadius.md),
                 border: Border.all(color: AppColors.peach),
               ),
@@ -255,9 +306,17 @@ class _OverviewTab extends ConsumerWidget {
                     color: AppColors.terracottaDark,
                   ),
                   const SizedBox(width: 12),
-                  Expanded(child: Text(product.name)),
+                  Expanded(
+                    child: Text(
+                      product.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
                   Text(
-                    '${product.stock} left',
+                    product.stock == 0
+                        ? 'Out of stock'
+                        : '${product.stock} left',
                     style: const TextStyle(
                       fontWeight: FontWeight.w800,
                       color: AppColors.terracottaDark,
@@ -272,14 +331,33 @@ class _OverviewTab extends ConsumerWidget {
   }
 }
 
-/// Simple animated bar chart of the last 7 days (demo figures in mock mode).
+/// Bar chart computed from real orders in state (audit P0-17) — no
+/// hard-coded demo figures. In mock mode the sample order is included
+/// and the overview copy says so.
 class _SalesChart extends StatelessWidget {
-  const _SalesChart();
+  const _SalesChart({required this.orders});
+  final List<ShopOrder> orders;
 
   @override
   Widget build(BuildContext context) {
-    const values = [0.42, 0.58, 0.5, 0.72, 0.66, 0.9, 0.8];
-    const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    final today = DateTime.now();
+    final days = [
+      for (var i = 6; i >= 0; i--)
+        DateTime(today.year, today.month, today.day - i),
+    ];
+    const weekday = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    final totals = [
+      for (final day in days)
+        orders
+            .where(
+              (o) =>
+                  o.placedAt.year == day.year &&
+                  o.placedAt.month == day.month &&
+                  o.placedAt.day == day.day,
+            )
+            .fold(0, (sum, o) => sum + o.totalPaise),
+    ];
+    final maxTotal = totals.fold(0, (a, b) => a > b ? a : b);
     return Container(
       height: 220,
       padding: const EdgeInsets.all(20),
@@ -288,52 +366,100 @@ class _SalesChart extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadius.xl),
         border: Border.all(color: AppColors.border),
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          for (var i = 0; i < values.length; i++)
-            Expanded(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  TweenAnimationBuilder<double>(
-                    tween: Tween(begin: 0, end: values[i]),
-                    duration: reducedMotion(context)
-                        ? Duration.zero
-                        : Duration(milliseconds: 700 + i * 90),
-                    curve: AppMotion.easeOut,
-                    builder: (context, t, _) => Container(
-                      width: 34,
-                      height: 140 * t,
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          begin: Alignment.bottomCenter,
-                          end: Alignment.topCenter,
-                          colors: [AppColors.terracotta, AppColors.softOrange],
+      child: maxTotal == 0
+          ? const Center(
+              child: Text(
+                'No orders in the last 7 days yet.',
+                style: TextStyle(color: AppColors.warmGrey),
+              ),
+            )
+          : Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                for (var i = 0; i < days.length; i++)
+                  Expanded(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            totals[i] == 0 ? '' : formatRupees(totals[i]),
+                            maxLines: 1,
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
                         ),
-                        borderRadius: const BorderRadius.vertical(
-                          top: Radius.circular(9),
+                        const SizedBox(height: 6),
+                        TweenAnimationBuilder<double>(
+                          tween: Tween(begin: 0, end: totals[i] / maxTotal),
+                          duration: reducedMotion(context)
+                              ? Duration.zero
+                              : Duration(milliseconds: 700 + i * 90),
+                          curve: AppMotion.easeOut,
+                          builder: (context, t, _) => Container(
+                            width: 34,
+                            height: 120 * t,
+                            decoration: BoxDecoration(
+                              gradient: const LinearGradient(
+                                begin: Alignment.bottomCenter,
+                                end: Alignment.topCenter,
+                                colors: [
+                                  AppColors.terracotta,
+                                  AppColors.softOrange,
+                                ],
+                              ),
+                              borderRadius: const BorderRadius.vertical(
+                                top: Radius.circular(9),
+                              ),
+                            ),
+                          ),
                         ),
-                      ),
+                        const SizedBox(height: 9),
+                        Text(
+                          weekday[days[i].weekday - 1],
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 9),
-                  Text(days[i], style: Theme.of(context).textTheme.bodySmall),
-                ],
-              ),
+              ],
             ),
-        ],
-      ),
     );
   }
 }
 
-class _ProductsTab extends ConsumerWidget {
+class _ProductsTab extends ConsumerStatefulWidget {
   const _ProductsTab();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_ProductsTab> createState() => _ProductsTabState();
+}
+
+class _ProductsTabState extends ConsumerState<_ProductsTab> {
+  final _search = TextEditingController();
+  String _query = '';
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final admin = ref.watch(adminProvider);
+    final live = admin.products.where((p) => p.isActive).length;
+    final q = _query.trim().toLowerCase();
+    final visible = q.isEmpty
+        ? admin.products
+        : admin.products
+              .where(
+                (p) =>
+                    p.name.toLowerCase().contains(q) ||
+                    p.sku.toLowerCase().contains(q) ||
+                    p.department.label.toLowerCase().contains(q),
+              )
+              .toList();
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.page),
       children: [
@@ -356,14 +482,40 @@ class _ProductsTab extends ConsumerWidget {
             ),
           ],
         ),
-        const SizedBox(height: AppSpacing.lg),
-        if (admin.products.isEmpty)
-          const EmptyState(
-            icon: Icons.inventory_2_outlined,
-            title: 'No products yet',
-            message: 'Add your first product to start selling.',
+        const SizedBox(height: 4),
+        Text(
+          '$live live · ${admin.products.length - live} archived',
+          style: const TextStyle(color: AppColors.warmGrey),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        TextField(
+          controller: _search,
+          onChanged: (v) => setState(() => _query = v),
+          decoration: InputDecoration(
+            hintText: 'Search name, SKU or department',
+            prefixIcon: const Icon(Icons.search),
+            suffixIcon: _query.isEmpty
+                ? null
+                : IconButton(
+                    tooltip: 'Clear search',
+                    icon: const Icon(Icons.clear),
+                    onPressed: () => setState(() {
+                      _search.clear();
+                      _query = '';
+                    }),
+                  ),
           ),
-        for (final product in admin.products)
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        if (visible.isEmpty)
+          EmptyState(
+            icon: Icons.inventory_2_outlined,
+            title: q.isEmpty ? 'No products yet' : 'No matches',
+            message: q.isEmpty
+                ? 'Add your first product to start selling.'
+                : 'Nothing matches "$_query". Try another search.',
+          ),
+        for (final product in visible)
           Container(
             margin: const EdgeInsets.only(bottom: 12),
             padding: const EdgeInsets.all(12),
@@ -389,13 +541,29 @@ class _ProductsTab extends ConsumerWidget {
                     children: [
                       Text(
                         product.name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                       Text(
-                        '${product.department.label} · ${product.sku} · '
-                        '${formatRupees(product.pricePaise)} · Stock ${product.stock}'
-                        '${product.isActive ? '' : ' · Archived'}',
+                        '${product.department.label} · ${product.sku}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          _MiniChip(formatRupees(product.pricePaise)),
+                          _MiniChip(
+                            product.stock == 0
+                                ? 'Out of stock'
+                                : 'Stock ${product.stock}',
+                          ),
+                          if (!product.isActive) const _MiniChip('Archived'),
+                        ],
                       ),
                     ],
                   ),
@@ -408,7 +576,29 @@ class _ProductsTab extends ConsumerWidget {
                 if (product.isActive)
                   IconButton(
                     tooltip: 'Archive product',
-                    onPressed: () {
+                    onPressed: () async {
+                      final ok = await showDialog<bool>(
+                        context: context,
+                        builder: (dialogContext) => AlertDialog(
+                          title: const Text('Archive product?'),
+                          content: Text(
+                            '${product.name} will stop showing in the store.',
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () =>
+                                  Navigator.pop(dialogContext, false),
+                              child: const Text('Cancel'),
+                            ),
+                            FilledButton(
+                              onPressed: () =>
+                                  Navigator.pop(dialogContext, true),
+                              child: const Text('Archive'),
+                            ),
+                          ],
+                        ),
+                      );
+                      if (ok != true || !context.mounted) return;
                       ref
                           .read(adminProvider.notifier)
                           .archiveProduct(product.id);
@@ -458,8 +648,12 @@ class _ProductsTab extends ConsumerWidget {
                 children: [
                   TextField(
                     controller: name,
+                    autofocus: existing == null,
+                    textInputAction: TextInputAction.next,
+                    maxLength: 80,
                     decoration: const InputDecoration(
                       labelText: 'Product name',
+                      counterText: '',
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -471,6 +665,7 @@ class _ProductsTab extends ConsumerWidget {
                           keyboardType: TextInputType.number,
                           decoration: const InputDecoration(
                             labelText: 'Price (₹)',
+                            helperText: 'Whole rupees',
                           ),
                         ),
                       ),
@@ -479,7 +674,10 @@ class _ProductsTab extends ConsumerWidget {
                         child: TextField(
                           controller: stock,
                           keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(labelText: 'Stock'),
+                          decoration: const InputDecoration(
+                            labelText: 'Stock',
+                            helperText: '0 = sold out',
+                          ),
                         ),
                       ),
                     ],
@@ -508,8 +706,7 @@ class _ProductsTab extends ConsumerWidget {
                   ),
                   const SizedBox(height: 12),
                   const Text(
-                    'Sizes, colours and multiple images are managed per variant '
-                    'in the full catalogue editor / Supabase storage.',
+                    'Demo editor: name, price, stock, department and category only.',
                     style: TextStyle(fontSize: 12.5, color: AppColors.warmGrey),
                   ),
                 ],
@@ -526,11 +723,13 @@ class _ProductsTab extends ConsumerWidget {
                   final stockValue = int.tryParse(stock.text.trim());
                   if (name.text.trim().isEmpty ||
                       priceValue == null ||
+                      priceValue <= 0 ||
                       stockValue == null ||
+                      stockValue < 0 ||
                       categoryId == null) {
                     showShopToast(
                       context,
-                      'Fill name, price, stock and category',
+                      'Fill name, a price above ₹0, stock (0 or more) and category',
                     );
                     return;
                   }
@@ -544,7 +743,7 @@ class _ProductsTab extends ConsumerWidget {
                         stock: stockValue,
                         department: department,
                         categoryId: categoryId,
-                        isActive: true,
+                        isActive: existing.isActive,
                       ) ??
                       Product(
                         id: 'p-${DateTime.now().millisecondsSinceEpoch}',
@@ -577,16 +776,50 @@ class _ProductsTab extends ConsumerWidget {
           );
         },
       ),
+    ).then((_) {
+      for (final c in [name, price, stock]) {
+        c.dispose();
+      }
+    });
+  }
+}
+
+class _MiniChip extends StatelessWidget {
+  const _MiniChip(this.label);
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: AppColors.peach,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        label,
+        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
+      ),
     );
   }
 }
 
-class _OrdersTab extends ConsumerWidget {
+class _OrdersTab extends ConsumerStatefulWidget {
   const _OrdersTab();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_OrdersTab> createState() => _OrdersTabState();
+}
+
+class _OrdersTabState extends ConsumerState<_OrdersTab> {
+  OrderStatus? _filter;
+
+  @override
+  Widget build(BuildContext context) {
     final orders = ref.watch(shopProvider.select((s) => s.orders));
+    final visible = _filter == null
+        ? orders
+        : orders.where((o) => o.status == _filter).toList();
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.page),
       children: [
@@ -597,14 +830,39 @@ class _OrdersTab extends ConsumerWidget {
           'on their tracking screen.',
           style: TextStyle(color: AppColors.warmGrey),
         ),
-        const SizedBox(height: AppSpacing.lg),
-        if (orders.isEmpty)
-          const EmptyState(
-            icon: Icons.receipt_long_outlined,
-            title: 'No orders yet',
-            message: 'New customer orders will appear here.',
+        const SizedBox(height: AppSpacing.md),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              ChoiceChip(
+                label: Text('All (${orders.length})'),
+                selected: _filter == null,
+                onSelected: (_) => setState(() => _filter = null),
+              ),
+              for (final status in OrderStatus.values) ...[
+                const SizedBox(width: 8),
+                ChoiceChip(
+                  label: Text(
+                    '${status.label} (${orders.where((o) => o.status == status).length})',
+                  ),
+                  selected: _filter == status,
+                  onSelected: (_) => setState(() => _filter = status),
+                ),
+              ],
+            ],
           ),
-        for (final order in orders) _AdminOrderTile(order: order),
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        if (visible.isEmpty)
+          EmptyState(
+            icon: Icons.receipt_long_outlined,
+            title: orders.isEmpty ? 'No orders yet' : 'No orders here',
+            message: orders.isEmpty
+                ? 'New customer orders will appear here.'
+                : 'No orders with this status right now.',
+          ),
+        for (final order in visible) _AdminOrderTile(order: order),
       ],
     );
   }
@@ -635,7 +893,10 @@ class _AdminOrderTile extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Order ${order.number} · ${order.customerName}',
+                      'Order ${order.number} · ${order.customerName}'
+                      '${order.id == 'order-sample' ? ' (sample)' : ''}',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontWeight: FontWeight.w800),
                     ),
                     Text(
@@ -656,26 +917,56 @@ class _AdminOrderTile extends ConsumerWidget {
                   backgroundColor: AppColors.peach,
                 )
               else
-                DropdownButton<OrderStatus>(
-                  value: order.status,
-                  underline: const SizedBox.shrink(),
-                  items: [
-                    for (final status in OrderStatus.values)
-                      DropdownMenuItem(
-                        value: status,
-                        child: Text(status.label),
-                      ),
-                  ],
-                  onChanged: (status) {
-                    if (status == null) return;
-                    ref
-                        .read(shopProvider.notifier)
-                        .updateOrderStatus(order.id, status);
-                    showShopToast(
-                      context,
-                      'Order ${order.number} marked ${status.label}',
-                    );
-                  },
+                Semantics(
+                  label: 'Order status',
+                  child: DropdownButton<OrderStatus>(
+                    value: order.status,
+                    underline: const SizedBox.shrink(),
+                    items: [
+                      for (final status in OrderStatus.values)
+                        DropdownMenuItem(
+                          value: status,
+                          child: Text(status.label),
+                        ),
+                    ],
+                    onChanged: (status) async {
+                      if (status == null || status == order.status) return;
+                      if (status.index < order.status.index) {
+                        final ok = await showDialog<bool>(
+                          context: context,
+                          builder: (dialogContext) => AlertDialog(
+                            title: const Text('Move order backwards?'),
+                            content: Text(
+                              'Order ${order.number} will go from '
+                              '${order.status.label} back to ${status.label}.',
+                            ),
+                            actions: [
+                              TextButton(
+                                onPressed: () =>
+                                    Navigator.pop(dialogContext, false),
+                                child: const Text('Cancel'),
+                              ),
+                              FilledButton(
+                                onPressed: () =>
+                                    Navigator.pop(dialogContext, true),
+                                child: const Text('Move back'),
+                              ),
+                            ],
+                          ),
+                        );
+                        if (ok != true || !context.mounted) return;
+                      }
+                      ref
+                          .read(shopProvider.notifier)
+                          .updateOrderStatus(order.id, status);
+                      if (context.mounted) {
+                        showShopToast(
+                          context,
+                          'Order ${order.number} marked ${status.label}',
+                        );
+                      }
+                    },
+                  ),
                 ),
             ],
           ),
@@ -721,6 +1012,11 @@ class _CategoriesTab extends ConsumerWidget {
             ),
           ],
         ),
+        const SizedBox(height: 4),
+        const Text(
+          'Hidden categories do not show in the store.',
+          style: TextStyle(color: AppColors.warmGrey),
+        ),
         const SizedBox(height: AppSpacing.lg),
         for (final department in Department.values) ...[
           Text(
@@ -755,13 +1051,26 @@ class _CategoriesTab extends ConsumerWidget {
                   category.name,
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
-                subtitle: Text('/${department.name}/${category.slug}'),
-                trailing: Switch(
-                  value: category.isActive,
-                  activeThumbColor: AppColors.terracotta,
-                  onChanged: (_) => ref
-                      .read(adminProvider.notifier)
-                      .toggleCategory(category.id),
+                subtitle: Text(
+                  '${admin.products.where((p) => p.categoryId == category.id && p.isActive).length} live products · '
+                  '${category.isActive ? 'Shown in store' : 'Hidden'}',
+                ),
+                trailing: Semantics(
+                  label: 'Show ${category.name} in store',
+                  toggled: category.isActive,
+                  child: Switch(
+                    value: category.isActive,
+                    activeThumbColor: AppColors.terracotta,
+                    onChanged: (value) {
+                      ref
+                          .read(adminProvider.notifier)
+                          .toggleCategory(category.id);
+                      showShopToast(
+                        context,
+                        '${category.name} ${value ? 'shown in store' : 'hidden'}',
+                      );
+                    },
+                  ),
                 ),
               ),
             ),
@@ -784,7 +1093,12 @@ class _CategoriesTab extends ConsumerWidget {
             children: [
               TextField(
                 controller: name,
-                decoration: const InputDecoration(labelText: 'Category name'),
+                autofocus: true,
+                maxLength: 40,
+                decoration: const InputDecoration(
+                  labelText: 'Category name',
+                  counterText: '',
+                ),
               ),
               const SizedBox(height: 12),
               DropdownButtonFormField<Department>(
@@ -815,6 +1129,16 @@ class _CategoriesTab extends ConsumerWidget {
                     .toLowerCase()
                     .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
                     .replaceAll(RegExp(r'^-|-$'), '');
+                if (slug.isEmpty ||
+                    ref
+                        .read(adminProvider)
+                        .categories
+                        .any(
+                          (c) => c.department == department && c.slug == slug,
+                        )) {
+                  showShopToast(context, 'That category already exists');
+                  return;
+                }
                 ref
                     .read(adminProvider.notifier)
                     .addCategory(
@@ -852,7 +1176,7 @@ class _PromotionsTab extends ConsumerWidget {
           children: [
             Expanded(
               child: Text(
-                'Promotions',
+                'Offers',
                 style: Theme.of(context).textTheme.headlineLarge,
               ),
             ),
@@ -866,6 +1190,11 @@ class _PromotionsTab extends ConsumerWidget {
               ),
             ),
           ],
+        ),
+        const SizedBox(height: 4),
+        const Text(
+          'Coupons customers can apply in their bag, and home banners.',
+          style: TextStyle(color: AppColors.warmGrey),
         ),
         const SizedBox(height: AppSpacing.lg),
         Text('Coupons', style: Theme.of(context).textTheme.titleLarge),
@@ -899,7 +1228,7 @@ class _PromotionsTab extends ConsumerWidget {
                         ),
                       ),
                       Text(
-                        coupon.description,
+                        '${coupon.description} · min ${formatRupees(coupon.minSubtotalPaise)} · max off ${formatRupees(coupon.maxDiscountPaise)}',
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                     ],
@@ -917,7 +1246,7 @@ class _PromotionsTab extends ConsumerWidget {
           children: [
             Expanded(
               child: Text(
-                'Home banners',
+                'Home banners (newest first — shown on home)',
                 style: Theme.of(context).textTheme.titleLarge,
               ),
             ),
@@ -931,50 +1260,64 @@ class _PromotionsTab extends ConsumerWidget {
         ),
         const SizedBox(height: AppSpacing.md),
         for (final banner in admin.banners)
-          Container(
-            margin: const EdgeInsets.only(bottom: 12),
-            height: 104,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(AppRadius.lg),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                ShopImage(source: banner.imageAsset),
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        AppColors.charcoal.withValues(alpha: 0.65),
-                        Colors.transparent,
-                      ],
-                    ),
-                  ),
+          Builder(
+            builder: (context) {
+              final shown =
+                  admin.banners
+                      .where((b) => b.department == banner.department)
+                      .firstOrNull
+                      ?.id ==
+                  banner.id;
+              return Container(
+                margin: const EdgeInsets.only(bottom: 12),
+                height: 104,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
                 ),
-                Padding(
-                  padding: const EdgeInsets.all(18),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        banner.title.replaceAll('\n', ' '),
-                        style: const TextStyle(
-                          color: AppColors.white,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 17,
+                clipBehavior: Clip.antiAlias,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    ShopImage(source: banner.imageAsset),
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            AppColors.charcoal.withValues(alpha: 0.65),
+                            Colors.transparent,
+                          ],
                         ),
                       ),
-                      Text(
-                        '${banner.department.label} · links to ${banner.categorySlug}',
-                        style: const TextStyle(color: AppColors.peach),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.all(18),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            banner.title.replaceAll('\n', ' '),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: AppColors.white,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 17,
+                            ),
+                          ),
+                          Text(
+                            '${banner.department.label} · ${shown ? 'Shown on home now' : 'Waiting — newer banner is showing'}',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(color: AppColors.peach),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              );
+            },
           ),
       ],
     );
@@ -996,15 +1339,21 @@ class _PromotionsTab extends ConsumerWidget {
               TextField(
                 controller: code,
                 textCapitalization: TextCapitalization.characters,
+                autofocus: true,
+                maxLength: 24,
                 decoration: const InputDecoration(
                   labelText: 'Code (e.g. DIWALI20)',
+                  counterText: '',
                 ),
               ),
               const SizedBox(height: 12),
               TextField(
                 controller: percent,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Percent off'),
+                decoration: const InputDecoration(
+                  labelText: 'Percent off',
+                  helperText: '1 to 100',
+                ),
               ),
               const SizedBox(height: 12),
               TextField(
@@ -1038,9 +1387,20 @@ class _PromotionsTab extends ConsumerWidget {
               final minValue = int.tryParse(minSubtotal.text.trim());
               if (codeValue.isEmpty ||
                   percentValue == null ||
+                  percentValue < 1 ||
+                  percentValue > 100 ||
                   maxValue == null ||
-                  minValue == null) {
-                showShopToast(context, 'Fill every coupon field');
+                  maxValue <= 0 ||
+                  minValue == null ||
+                  minValue < 0 ||
+                  ref
+                      .read(adminProvider)
+                      .coupons
+                      .any((c) => c.code == codeValue)) {
+                showShopToast(
+                  context,
+                  'Use a new code, 1–100% off, and valid amounts',
+                );
                 return;
               }
               ref
@@ -1062,7 +1422,11 @@ class _PromotionsTab extends ConsumerWidget {
           ),
         ],
       ),
-    );
+    ).then((_) {
+      for (final c in [code, percent, maxDiscount, minSubtotal]) {
+        c.dispose();
+      }
+    });
   }
 
   void _addBanner(BuildContext context, WidgetRef ref) {
@@ -1079,7 +1443,13 @@ class _PromotionsTab extends ConsumerWidget {
             children: [
               TextField(
                 controller: title,
-                decoration: const InputDecoration(labelText: 'Headline'),
+                autofocus: true,
+                maxLength: 60,
+                decoration: const InputDecoration(
+                  labelText: 'Headline',
+                  helperText: 'Shows first on home for its department',
+                  counterText: '',
+                ),
               ),
               const SizedBox(height: 12),
               TextField(
@@ -1131,6 +1501,9 @@ class _PromotionsTab extends ConsumerWidget {
           ],
         ),
       ),
-    );
+    ).then((_) {
+      title.dispose();
+      subtitle.dispose();
+    });
   }
 }

@@ -46,8 +46,8 @@ class _ProductCardState extends ConsumerState<ProductCard> {
         width: width,
         decoration: BoxDecoration(
           color: AppColors.white,
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-          border: Border.all(color: AppColors.border),
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          border: Border.all(color: const Color(0xFFE5E5E5)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -62,29 +62,28 @@ class _ProductCardState extends ConsumerState<ProductCard> {
                       key: _imageKey,
                       source: product.imageAsset,
                       borderRadius: const BorderRadius.vertical(
-                        top: Radius.circular(AppRadius.lg),
+                        top: Radius.circular(AppRadius.md),
                       ),
                     ),
                   ),
                   if (product.discountPercent > 0)
                     Positioned(
-                      left: 10,
-                      top: 10,
+                      left: 12,
+                      top: 12,
                       child: Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 8,
                           vertical: 4,
                         ),
                         decoration: BoxDecoration(
-                          gradient: AppGradients.primary,
+                          color: AppColors.charcoal,
                           borderRadius: BorderRadius.circular(AppRadius.pill),
-                          boxShadow: AppGlow.terracotta,
                         ),
                         child: Text(
                           '-${product.discountPercent}%',
                           style: const TextStyle(
                             color: AppColors.white,
-                            fontSize: 11.5,
+                            fontSize: 11,
                             fontWeight: FontWeight.w800,
                           ),
                         ),
@@ -94,17 +93,28 @@ class _ProductCardState extends ConsumerState<ProductCard> {
                     Positioned.fill(
                       child: Container(
                         decoration: BoxDecoration(
-                          color: AppColors.cream.withValues(alpha: 0.72),
+                          color: AppColors.white.withValues(alpha: 0.72),
                           borderRadius: const BorderRadius.vertical(
-                            top: Radius.circular(AppRadius.lg),
+                            top: Radius.circular(AppRadius.md),
                           ),
                         ),
                         alignment: Alignment.center,
-                        child: const Text(
-                          'Out of stock',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 15,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 7,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.charcoal,
+                            borderRadius: BorderRadius.circular(AppRadius.pill),
+                          ),
+                          child: const Text(
+                            'Out of stock',
+                            style: TextStyle(
+                              color: AppColors.white,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13,
+                            ),
                           ),
                         ),
                       ),
@@ -121,20 +131,13 @@ class _ProductCardState extends ConsumerState<ProductCard> {
                     // on every card killed scroll FPS on the owner's
                     // phone (2/10). Nav keeps the one real blur.
                     child: Container(
-                      padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+                      padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
                       decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            AppColors.white.withValues(alpha: 0.45),
-                            AppColors.white.withValues(alpha: 0.88),
-                          ],
-                        ),
-                        border: Border(
-                          top: BorderSide(
-                            color: AppColors.white.withValues(alpha: 0.7),
-                          ),
+                        // Near-solid strip: name/price contrast no longer
+                        // depends on how dark the photo is underneath.
+                        color: AppColors.white.withValues(alpha: 0.94),
+                        border: const Border(
+                          top: BorderSide(color: Color(0xFFE5E5E5)),
                         ),
                       ),
                       child: Row(
@@ -147,7 +150,9 @@ class _ProductCardState extends ConsumerState<ProductCard> {
                               children: [
                                 Text(
                                   product.name,
-                                  maxLines: 1,
+                                  // 2 lines (audit P1-6): names were cut
+                                  // to "Oversized Clo…" on one line.
+                                  maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
                                     fontSize: 14.5,
@@ -166,8 +171,8 @@ class _ProductCardState extends ConsumerState<ProductCard> {
                     ),
                   ),
                   Positioned(
-                    right: 8,
-                    top: 8,
+                    right: 4,
+                    top: 4,
                     child: _WishlistButton(
                       product: product,
                       wishlisted: wishlisted,
@@ -181,22 +186,33 @@ class _ProductCardState extends ConsumerState<ProductCard> {
               child: Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      product.brand.toUpperCase(),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 9.5,
-                        letterSpacing: 0.6,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.warmGrey,
+                    // Brand never truncates (audit P1-6): it scales down
+                    // to fit instead of ellipsising to "SHOP13 K…".
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        product.brand.toUpperCase(),
+                        maxLines: 1,
+                        softWrap: false,
+                        style: const TextStyle(
+                          fontSize: 10.5,
+                          letterSpacing: 0.6,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.warmGrey,
+                        ),
                       ),
                     ),
                   ),
-                  RatingStars(
-                    rating: product.rating,
-                    count: product.ratingCount,
-                  ),
+                  // No ratings yet = no rating UI (seed is 0/0; showing
+                  // "0.0 (0)" would be fake-looking, audit P0-17).
+                  if (product.ratingCount > 0) ...[
+                    const SizedBox(width: 8),
+                    RatingStars(
+                      rating: product.rating,
+                      count: product.ratingCount,
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -215,30 +231,37 @@ class _WishlistButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return Material(
-      color: AppColors.white.withValues(alpha: 0.92),
-      shape: const CircleBorder(),
-      child: InkWell(
-        customBorder: const CircleBorder(),
-        onTap: () {
-          final added = ref
-              .read(shopProvider.notifier)
-              .toggleWishlist(product.id);
-          showShopToast(
-            context,
-            added ? 'Saved to your wishlist' : 'Removed from wishlist',
-          );
-        },
-        child: Padding(
-          padding: const EdgeInsets.all(8),
-          child: AnimatedScale(
-            scale: wishlisted ? 1.18 : 1,
-            duration: AppMotion.normal,
-            curve: Curves.easeOutBack,
-            child: Icon(
-              wishlisted ? Icons.favorite : Icons.favorite_border,
-              size: 20,
-              color: wishlisted ? AppColors.terracotta : AppColors.charcoal,
+    return Semantics(
+      button: true,
+      label: wishlisted
+          ? 'Remove ${product.name} from wishlist'
+          : 'Save ${product.name} to wishlist',
+      child: Material(
+        color: AppColors.white.withValues(alpha: 0.92),
+        shape: const CircleBorder(),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: () {
+            final added = ref
+                .read(shopProvider.notifier)
+                .toggleWishlist(product.id);
+            showShopToast(
+              context,
+              added ? 'Saved to your wishlist' : 'Removed from wishlist',
+            );
+          },
+          // 44dp touch target (audit P1-3): 20 icon + 12 padding x2.
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: AnimatedScale(
+              scale: wishlisted ? 1.18 : 1,
+              duration: AppMotion.normal,
+              curve: Curves.easeOutBack,
+              child: Icon(
+                wishlisted ? Icons.favorite : Icons.favorite_border,
+                size: 20,
+                color: wishlisted ? AppColors.terracotta : AppColors.charcoal,
+              ),
             ),
           ),
         ),
@@ -254,84 +277,92 @@ class _AddButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return Container(
-      decoration: BoxDecoration(
-        gradient: product.inStock ? AppGradients.primary : null,
-        color: product.inStock ? null : AppColors.border,
-        shape: BoxShape.circle,
-      ),
-      child: Material(
-        color: Colors.transparent,
-        shape: const CircleBorder(),
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: product.inStock
-              ? () async {
-                  // Size picker (audit P0-15): never silently pick S.
-                  String? chosenSize;
-                  if (product.sizes.length > 1) {
-                    chosenSize = await showModalBottomSheet<String>(
-                      context: context,
-                      builder: (sheetContext) => SafeArea(
-                        child: Padding(
-                          padding: const EdgeInsets.all(20),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Select size — ${product.name}',
-                                style: const TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w800,
+    return Semantics(
+      button: true,
+      enabled: product.inStock,
+      label: product.inStock
+          ? 'Add ${product.name} to bag'
+          : '${product.name} out of stock',
+      child: Container(
+        decoration: BoxDecoration(
+          gradient: product.inStock ? AppGradients.primary : null,
+          color: product.inStock ? null : AppColors.border,
+          shape: BoxShape.circle,
+        ),
+        child: Material(
+          color: Colors.transparent,
+          shape: const CircleBorder(),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: product.inStock
+                ? () async {
+                    // Size picker (audit P0-15): never silently pick S.
+                    String? chosenSize;
+                    if (product.sizes.length > 1) {
+                      chosenSize = await showModalBottomSheet<String>(
+                        context: context,
+                        builder: (sheetContext) => SafeArea(
+                          child: Padding(
+                            padding: const EdgeInsets.all(20),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Select size — ${product.name}',
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w800,
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(height: 14),
-                              Wrap(
-                                spacing: 10,
-                                children: [
-                                  for (final size in product.sizes)
-                                    ChoiceChip(
-                                      label: Text(size),
-                                      selected: false,
-                                      onSelected: (_) =>
-                                          Navigator.pop(sheetContext, size),
-                                    ),
-                                ],
-                              ),
-                            ],
+                                const SizedBox(height: 14),
+                                Wrap(
+                                  spacing: 10,
+                                  children: [
+                                    for (final size in product.sizes)
+                                      ChoiceChip(
+                                        label: Text(size),
+                                        selected: false,
+                                        onSelected: (_) =>
+                                            Navigator.pop(sheetContext, size),
+                                      ),
+                                  ],
+                                ),
+                              ],
+                            ),
                           ),
                         ),
-                      ),
-                    );
-                    if (chosenSize == null || !context.mounted) return;
-                  }
-                  ref
-                      .read(shopProvider.notifier)
-                      .addToCart(product, size: chosenSize);
-                  // Fly from the product photo itself, not the small button,
-                  // so the packing flight is unmistakable.
-                  final imageContext = imageKey.currentContext;
-                  if (imageContext != null) {
-                    flyToCartFrom(imageContext, product.imageAsset);
-                  } else {
-                    flyToCartFrom(context, product.imageAsset);
-                  }
-                  Future<void>.delayed(const Duration(milliseconds: 650), () {
-                    if (context.mounted) {
-                      showShopToast(
-                        context,
-                        '${product.name} added to bag',
-                        actionLabel: 'View bag',
-                        onAction: () => context.go('/cart'),
                       );
+                      if (chosenSize == null || !context.mounted) return;
                     }
-                  });
-                }
-              : null,
-          child: const Padding(
-            padding: EdgeInsets.all(9),
-            child: Icon(Icons.add, size: 20, color: AppColors.white),
+                    ref
+                        .read(shopProvider.notifier)
+                        .addToCart(product, size: chosenSize);
+                    // Fly from the product photo itself, not the small button,
+                    // so the packing flight is unmistakable.
+                    final imageContext = imageKey.currentContext;
+                    if (imageContext != null) {
+                      flyToCartFrom(imageContext, product.imageAsset);
+                    } else {
+                      flyToCartFrom(context, product.imageAsset);
+                    }
+                    Future<void>.delayed(const Duration(milliseconds: 650), () {
+                      if (context.mounted) {
+                        showShopToast(
+                          context,
+                          '${product.name} added to bag',
+                          actionLabel: 'View bag',
+                          onAction: () => context.go('/cart'),
+                        );
+                      }
+                    });
+                  }
+                : null,
+            // 44dp touch target (audit P1-3): 20 icon + 12 padding x2.
+            child: const Padding(
+              padding: EdgeInsets.all(12),
+              child: Icon(Icons.add, size: 20, color: AppColors.white),
+            ),
           ),
         ),
       ),
@@ -356,10 +387,17 @@ class ProductRail extends StatelessWidget {
         child: Text('Nothing here yet — check back soon.'),
       );
     }
+    // Flexible rail height (audit P1-4): grows with text scaling so
+    // the 2-line name + price strip never clips at 1.3x/2x fonts.
+    final textScale = (MediaQuery.textScalerOf(context).scale(14.5) / 14.5)
+        .clamp(1.0, 1.6);
     return SizedBox(
-      height: 342,
+      height: 348 + (textScale - 1) * 72,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
+        // ~half a card of lookahead instead of the 250px default:
+        // fewer off-screen cards/images built per rail (audit P0-1).
+        scrollCacheExtent: const ScrollCacheExtent.pixels(120),
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
         itemCount: products.length,
         separatorBuilder: (_, _) => const SizedBox(width: 14),
@@ -368,7 +406,7 @@ class ProductRail extends StatelessWidget {
             index: index,
             child: ProductCard(
               product: products[index],
-              width: 196,
+              width: 188,
               heroSuffix: heroSuffix,
             ),
           ),

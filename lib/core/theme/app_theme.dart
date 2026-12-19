@@ -6,15 +6,29 @@ import 'package:material_ui/material_ui.dart';
 abstract final class AppColors {
   static const cream = Color(0xFFFFFFFF);
   static const white = Color(0xFFFFFFFF);
-  static const softOrange = Color(0xFF9E9E9E);
+  // Audit P1-5 contrast: softOrange #9E9E9E (2.7:1 on white) and
+  // warmGrey #767676 (4.0:1 on peach) darkened; success darkened for
+  // its light tint; border darkened so indicators are visible.
+  static const softOrange = Color(0xFF616161);
   static const peach = Color(0xFFF1F1F1);
   static const terracotta = Color(0xFF111111);
   static const terracottaDark = Color(0xFF000000);
   static const charcoal = Color(0xFF111111);
-  static const warmGrey = Color(0xFF767676);
-  static const border = Color(0xFFE7E7E7);
-  static const success = Color(0xFF3E7C4F);
+  static const warmGrey = Color(0xFF595959);
+  static const border = Color(0xFFC9C9C9);
+  static const success = Color(0xFF2F6B3E);
   static const error = Color(0xFFB3261E);
+
+  // Audit P1-18: semantic aliases for new code. The legacy names above
+  // stay (many call sites); prefer these in anything new.
+  static const ink = charcoal;
+  static const surface = white;
+  static const surfaceMuted = peach;
+  static const muted = warmGrey;
+
+  /// Form/control outlines: >=3:1 on white so fields, chips and radio
+  /// borders read as interactive (audit P1-5).
+  static const indicator = Color(0xFF767676);
 }
 
 abstract final class AppSpacing {
@@ -26,13 +40,21 @@ abstract final class AppSpacing {
   static const xxl = 48.0;
   static const page = 20.0;
   static const maxContentWidth = 1240.0;
+
+  /// Bottom padding for scroll screens so the floating nav
+  /// (~82dp + safe area) never covers the last row (audit P0-14).
+  static const bottomNavClearance = 112.0;
+
+  /// One primary-button height everywhere (was 48/52/54/56/58).
+  static const buttonHeight = 54.0;
 }
 
 abstract final class AppRadius {
-  static const sm = 12.0;
-  static const md = 18.0;
-  static const lg = 26.0;
-  static const xl = 34.0;
+  // ASOS-sharp corners; the old 26/34 radii read soft/bubbly.
+  static const sm = 10.0;
+  static const md = 14.0;
+  static const lg = 20.0;
+  static const xl = 26.0;
   static const pill = 999.0;
 }
 
@@ -48,10 +70,10 @@ abstract final class AppMotion {
 
 abstract final class AppShadows {
   static const soft = [
-    BoxShadow(color: Color(0x12292522), blurRadius: 12, offset: Offset(0, 5)),
+    BoxShadow(color: Color(0x14111111), blurRadius: 12, offset: Offset(0, 5)),
   ];
   static const card = [
-    BoxShadow(color: Color(0x0D292522), blurRadius: 8, offset: Offset(0, 3)),
+    BoxShadow(color: Color(0x0F111111), blurRadius: 8, offset: Offset(0, 3)),
   ];
 }
 
@@ -66,9 +88,9 @@ ThemeData buildAppTheme() {
     surface: AppColors.cream,
     onSurface: AppColors.charcoal,
     surfaceContainerLowest: AppColors.white,
-    surfaceContainerLow: Color(0xFFFFF1E6),
+    surfaceContainerLow: AppColors.peach,
     surfaceContainer: AppColors.peach,
-    outline: AppColors.border,
+    outline: AppColors.indicator,
     outlineVariant: AppColors.border,
     error: AppColors.error,
   );
@@ -78,13 +100,15 @@ ThemeData buildAppTheme() {
     colorScheme: scheme,
     scaffoldBackgroundColor: AppColors.cream,
     splashFactory: InkSparkle.splashFactory,
+    focusColor: const Color(0x26111111),
+    hoverColor: const Color(0x0F111111),
   );
 
+  // ASOS-style sans display (Georgia serif read editorial, not retail).
   const display = TextStyle(
-    fontFamilyFallback: ['Georgia', 'Times New Roman', 'serif'],
-    fontWeight: FontWeight.w600,
+    fontWeight: FontWeight.w800,
     color: AppColors.charcoal,
-    letterSpacing: -0.4,
+    letterSpacing: -0.5,
     height: 1.08,
   );
 
@@ -111,7 +135,7 @@ ThemeData buildAppTheme() {
         height: 1.45,
       ),
       bodyMedium: const TextStyle(
-        fontSize: 14.5,
+        fontSize: 14,
         color: AppColors.charcoal,
         height: 1.45,
       ),
@@ -121,6 +145,17 @@ ThemeData buildAppTheme() {
         height: 1.4,
       ),
       labelLarge: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+      labelMedium: const TextStyle(
+        fontSize: 13,
+        fontWeight: FontWeight.w600,
+        color: AppColors.charcoal,
+      ),
+      // 11px is the readable floor (audit P1-5); nothing smaller.
+      labelSmall: const TextStyle(
+        fontSize: 11,
+        fontWeight: FontWeight.w600,
+        color: AppColors.warmGrey,
+      ),
     ),
     appBarTheme: const AppBarTheme(
       backgroundColor: AppColors.cream,
@@ -128,6 +163,12 @@ ThemeData buildAppTheme() {
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: false,
+      titleTextStyle: TextStyle(
+        fontSize: 17,
+        fontWeight: FontWeight.w800,
+        color: AppColors.charcoal,
+        letterSpacing: -0.2,
+      ),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
@@ -138,33 +179,41 @@ ThemeData buildAppTheme() {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.pill),
         ),
-        textStyle: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
+        textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         foregroundColor: AppColors.charcoal,
-        side: const BorderSide(color: AppColors.border),
+        side: const BorderSide(color: AppColors.indicator),
         minimumSize: const Size(48, 54),
         padding: const EdgeInsets.symmetric(horizontal: 24),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.pill),
         ),
-        textStyle: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600),
+        textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: AppColors.white,
       hintStyle: const TextStyle(color: AppColors.warmGrey),
+      labelStyle: const TextStyle(
+        color: AppColors.warmGrey,
+        fontWeight: FontWeight.w600,
+      ),
+      floatingLabelStyle: const TextStyle(
+        color: AppColors.charcoal,
+        fontWeight: FontWeight.w700,
+      ),
       contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(AppRadius.md),
-        borderSide: const BorderSide(color: AppColors.border),
+        borderSide: const BorderSide(color: AppColors.indicator),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(AppRadius.md),
-        borderSide: const BorderSide(color: AppColors.border),
+        borderSide: const BorderSide(color: AppColors.indicator),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(AppRadius.md),
@@ -178,12 +227,20 @@ ThemeData buildAppTheme() {
     chipTheme: base.chipTheme.copyWith(
       backgroundColor: AppColors.white,
       selectedColor: AppColors.charcoal,
-      side: const BorderSide(color: AppColors.border),
+      side: const BorderSide(color: AppColors.indicator),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.pill),
       ),
-      labelStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      // No colour here: a fixed charcoal label was invisible on the
+      // selected (black) chip. Selected label is white below.
+      labelStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+      secondaryLabelStyle: const TextStyle(
+        fontWeight: FontWeight.w700,
+        fontSize: 14,
+        color: AppColors.white,
+      ),
+      // Taller chips: closer to the 44dp touch target (audit P1-3).
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
     ),
     cardTheme: CardThemeData(
       color: AppColors.white,
@@ -196,10 +253,31 @@ ThemeData buildAppTheme() {
     dividerTheme: const DividerThemeData(color: AppColors.border, thickness: 1),
     snackBarTheme: SnackBarThemeData(
       backgroundColor: AppColors.charcoal,
-      contentTextStyle: const TextStyle(color: AppColors.white, fontSize: 14.5),
+      contentTextStyle: const TextStyle(color: AppColors.white, fontSize: 14),
+      actionTextColor: AppColors.white,
+      closeIconColor: AppColors.white,
+      showCloseIcon: true,
       behavior: SnackBarBehavior.floating,
+      // Float above the bottom nav / sticky CTAs (audit P1-34).
+      insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.md),
+      ),
+    ),
+    // Audit P1-3: every text/icon button gets a 44dp minimum target.
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(
+        minimumSize: const Size(44, 44),
+        tapTargetSize: MaterialTapTargetSize.padded,
+        foregroundColor: AppColors.charcoal,
+        textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+      ),
+    ),
+    iconButtonTheme: IconButtonThemeData(
+      style: IconButton.styleFrom(
+        minimumSize: const Size(44, 44),
+        tapTargetSize: MaterialTapTargetSize.padded,
+        foregroundColor: AppColors.charcoal,
       ),
     ),
     bottomSheetTheme: const BottomSheetThemeData(

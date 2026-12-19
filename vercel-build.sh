@@ -5,8 +5,12 @@
 # SUPABASE_PUBLISHABLE_KEY); without them the app runs in demo mode.
 set -euo pipefail
 
+# Pinned Flutter version (audit P2-18): an unpinned "stable" clone let
+# a Flutter release break or silently change the deploy. Bump this tag
+# deliberately, matching the SDK the app was tested with.
+FLUTTER_VERSION="3.50.3"
 if [ ! -x "$HOME/flutter/bin/flutter" ]; then
-  git clone --depth 1 -b stable https://github.com/flutter/flutter.git "$HOME/flutter"
+  git clone --depth 1 -b "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$HOME/flutter"
 fi
 export PATH="$HOME/flutter/bin:$PATH"
 
@@ -43,6 +47,7 @@ mkdir -p assets/images
   fetch_image "women-bag.jpg" "https://images.pexels.com/photos/22434773/pexels-photo-22434773.jpeg?auto=compress&cs=tinysrgb&w=1000"
   fetch_image "women-hoodie.jpg" "https://images.pexels.com/photos/9603627/pexels-photo-9603627.jpeg?auto=compress&cs=tinysrgb&w=1000"
 
+flutter --version
 flutter config --no-analytics
 flutter pub get
 
@@ -52,6 +57,11 @@ if [ -n "${SUPABASE_URL:-}" ] && [ -n "${SUPABASE_PUBLISHABLE_KEY:-}" ]; then
   DEFINES+=(--dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY")
 fi
 
-flutter build web --release "${DEFINES[@]}"
-# Do not deploy debug symbols (audit P0-6)
+# Audit P0-6: --no-source-maps keeps maps out of the deploy;
+# --pwa-strategy=none drops the offline service worker that kept
+# serving stale bundles to phones (freshness over offline for this
+# storefront; re-enable deliberately if offline support is wanted).
+flutter build web --release --no-source-maps --pwa-strategy=none "${DEFINES[@]}"
+# Do not deploy debug symbols or source maps (audit P0-6)
 find build/web -name "*.symbols" -delete
+find build/web -name "*.js.map" -delete

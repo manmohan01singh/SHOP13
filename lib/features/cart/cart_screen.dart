@@ -27,47 +27,112 @@ class _CartScreenState extends ConsumerState<CartScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final shop = ref.watch(shopProvider);
-    final products = ref.watch(productsProvider).value ?? const <Product>[];
-    final byId = {for (final p in products) p.id: p};
-    final totals = cartTotals(shop.cart, products, shop.appliedCoupon);
+    // Audit P0-4: watch only what this screen renders.
+    final (cart, cartCount, location, appliedCoupon) = ref.watch(
+      shopProvider.select(
+        (s) => (s.cart, s.cartCount, s.location, s.appliedCoupon),
+      ),
+    );
+    final productsAsync = ref.watch(productsProvider);
     final desktop = MediaQuery.sizeOf(context).width >= 900;
 
-    if (shop.cart.isEmpty) {
-      return EmptyState(
-        icon: Icons.shopping_bag_outlined,
-        title: 'Your bag is empty',
-        message: 'Beautiful things are waiting. Add something you love.',
-        actionLabel: 'Browse the store',
-        onAction: () => context.go('/home'),
+    // Audit P0-20: loading/error are not an empty bag; error retries.
+    return productsAsync.when(
+      loading: () => const LoadingState(message: 'Loading your bag…'),
+      error: (_, _) => LoadErrorState(
+        message: 'Your bag could not be loaded. Please try again.',
+        onRetry: () => ref.invalidate(productsProvider),
+      ),
+      data: (products) => _buildBag(
+        context,
+        products,
+        cart,
+        cartCount,
+        location,
+        appliedCoupon,
+        desktop,
+      ),
+    );
+  }
+
+  Widget _buildBag(
+    BuildContext context,
+    List<Product> products,
+    List<CartItem> cart,
+    int cartCount,
+    String location,
+    Coupon? appliedCoupon,
+    bool desktop,
+  ) {
+    final byId = {for (final p in products) p.id: p};
+    final totals = cartTotals(cart, products, appliedCoupon);
+
+    if (cart.isEmpty) {
+      // Audit P1-10: empty bag keeps its header.
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.page,
+              AppSpacing.page,
+              AppSpacing.page,
+              0,
+            ),
+            child: Semantics(
+              header: true,
+              child: Text(
+                'Your Bag',
+                style: Theme.of(context).textTheme.headlineLarge,
+              ),
+            ),
+          ),
+          Expanded(
+            child: EmptyState(
+              icon: Icons.shopping_bag_outlined,
+              title: 'Your bag is empty',
+              message: 'Beautiful things are waiting. Add something you love.',
+              actionLabel: 'Browse the store',
+              onAction: () => context.go('/home'),
+            ),
+          ),
+        ],
       );
     }
 
     final items = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Your Bag', style: Theme.of(context).textTheme.headlineLarge),
+        Semantics(
+          header: true,
+          child: Text(
+            'Your Bag',
+            style: Theme.of(context).textTheme.headlineLarge,
+          ),
+        ),
         const SizedBox(height: 4),
         Text(
-          '${shop.cartCount} ${shop.cartCount == 1 ? 'item' : 'items'} · ${shop.location}',
+          '$cartCount ${cartCount == 1 ? 'item' : 'items'} · $location',
           style: Theme.of(context).textTheme.bodySmall,
         ),
         const SizedBox(height: AppSpacing.lg),
-        for (var i = 0; i < shop.cart.length; i++)
-          if (byId[shop.cart[i].productId] != null)
-            FadeSlideIn(
-              index: i,
-              child: _CartTile(
-                item: shop.cart[i],
-                product: byId[shop.cart[i].productId]!,
-              ),
-            ),
+        for (var i = 0; i < cart.length; i++)
+          if (byId[cart[i].productId] != null)
+            _CartTile(
+              key: ValueKey(cart[i].key),
+              item: cart[i],
+              product: byId[cart[i].productId]!,
+            )
+          else
+            // Archived/removed product: say so instead of silently
+            // dropping the line while it stays in the bag.
+            _UnavailableTile(key: ValueKey(cart[i].key), item: cart[i]),
       ],
     );
 
     final summary = _SummaryCard(
       totals: totals,
-      coupon: shop.appliedCoupon,
+      coupon: appliedCoupon,
       couponController: _couponController,
       couponError: _couponError,
       onApplyCoupon: () => _applyCoupon(totals.subtotal),
@@ -78,7 +143,13 @@ class _CartScreenState extends ConsumerState<CartScreen> {
     );
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(AppSpacing.page),
+      // Audit P0-14: last row clears the floating nav.
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.page,
+        AppSpacing.page,
+        AppSpacing.page,
+        AppSpacing.bottomNavClearance,
+      ),
       child: desktop
           ? Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -105,11 +176,22 @@ class _CartScreenState extends ConsumerState<CartScreen> {
       setState(() => _couponError = 'Enter a coupon code.');
       return;
     }
-    final coupons = await ref.read(couponsProvider.future);
+    final List<Coupon> coupons;
+    try {
+      coupons = await ref.read(couponsProvider.future);
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => _couponError = 'Coupons could not be loaded. Try again.',
+        );
+      }
+      return;
+    }
     final coupon = coupons.where((c) => c.code == code).firstOrNull;
     if (!mounted) return;
     if (coupon == null) {
-      setState(() => _couponError = 'That code is not valid. Try WELCOME10.');
+      // Audit P1-10: do not give the working code away in the error.
+      setState(() => _couponError = 'That code is not valid.');
       return;
     }
     if (subtotal < coupon.minSubtotalPaise) {
@@ -120,6 +202,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
       return;
     }
     ref.read(shopProvider.notifier).applyCoupon(coupon);
+    _couponController.clear();
     setState(() => _couponError = null);
     showShopToast(
       context,
@@ -129,7 +212,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
 }
 
 class _CartTile extends ConsumerWidget {
-  const _CartTile({required this.item, required this.product});
+  const _CartTile({super.key, required this.item, required this.product});
   final CartItem item;
   final Product product;
 
@@ -142,12 +225,12 @@ class _CartTile extends ConsumerWidget {
         color: AppColors.white,
         borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.border),
-        boxShadow: AppShadows.card,
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Pressable(
+            semanticLabel: 'View ${product.name}',
             onTap: () => context.push('/product/${product.id}'),
             child: SizedBox(
               width: 88,
@@ -165,8 +248,10 @@ class _CartTile extends ConsumerWidget {
               children: [
                 Text(
                   product.name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 15.5,
+                    fontSize: 16,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -189,25 +274,44 @@ class _CartTile extends ConsumerWidget {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
+                          // Audit P1-3/P1-1: 44dp steppers with labels;
+                          // minus at 1 removes with Undo, never silently.
                           IconButton(
-                            visualDensity: VisualDensity.compact,
-                            onPressed: () => ref
-                                .read(shopProvider.notifier)
-                                .updateQuantity(item.key, item.quantity - 1),
+                            tooltip: item.quantity == 1
+                                ? 'Remove ${product.name}'
+                                : 'Decrease quantity of ${product.name}',
+                            onPressed: () {
+                              if (item.quantity == 1) {
+                                _removeWithUndo(context, ref);
+                              } else {
+                                ref
+                                    .read(shopProvider.notifier)
+                                    .updateQuantity(
+                                      item.key,
+                                      item.quantity - 1,
+                                    );
+                              }
+                            },
                             icon: const Icon(Icons.remove, size: 19),
                           ),
-                          SizedBox(
-                            width: 28,
-                            child: Text(
-                              '${item.quantity}',
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w800,
+                          Semantics(
+                            liveRegion: true,
+                            label: 'Quantity ${item.quantity}',
+                            child: ExcludeSemantics(
+                              child: SizedBox(
+                                width: 28,
+                                child: Text(
+                                  '${item.quantity}',
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
                               ),
                             ),
                           ),
                           IconButton(
-                            visualDensity: VisualDensity.compact,
+                            tooltip: 'Increase quantity of ${product.name}',
                             onPressed: item.quantity < product.stock
                                 ? () => ref
                                       .read(shopProvider.notifier)
@@ -231,16 +335,79 @@ class _CartTile extends ConsumerWidget {
                     ),
                   ],
                 ),
+                if (item.quantity >= product.stock)
+                  const Padding(
+                    padding: EdgeInsets.only(top: 6),
+                    child: Text(
+                      'Maximum available quantity in bag',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.warmGrey,
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),
           IconButton(
-            tooltip: 'Remove item',
-            onPressed: () {
-              ref.read(shopProvider.notifier).removeFromCart(item.key);
-              showShopToast(context, '${product.name} removed');
-            },
+            tooltip: 'Remove ${product.name} from bag',
+            onPressed: () => _removeWithUndo(context, ref),
             icon: const Icon(Icons.delete_outline, color: AppColors.warmGrey),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+extension on _CartTile {
+  void _removeWithUndo(BuildContext context, WidgetRef ref) {
+    ref.read(shopProvider.notifier).removeFromCart(item.key);
+    showShopToast(
+      context,
+      '${product.name} removed',
+      actionLabel: 'Undo',
+      onAction: () => ref
+          .read(shopProvider.notifier)
+          .addToCart(
+            product,
+            size: item.size,
+            colourName: item.colourName,
+            quantity: item.quantity,
+          ),
+    );
+  }
+}
+
+class _UnavailableTile extends ConsumerWidget {
+  const _UnavailableTile({super.key, required this.item});
+  final CartItem item;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.peach,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.info_outline, color: AppColors.warmGrey),
+          const SizedBox(width: 12),
+          const Expanded(
+            child: Text(
+              'An item in your bag is no longer available and will not be charged.',
+              style: TextStyle(fontWeight: FontWeight.w600),
+            ),
+          ),
+          TextButton(
+            onPressed: () =>
+                ref.read(shopProvider.notifier).removeFromCart(item.key),
+            child: const Text('Remove'),
           ),
         ],
       ),
@@ -269,12 +436,11 @@ class _SummaryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final toFreeDelivery = 99900 - (totals.subtotal - totals.discount);
     return Container(
-      padding: const EdgeInsets.all(22),
+      padding: const EdgeInsets.all(AppSpacing.page),
       decoration: BoxDecoration(
         color: AppColors.white,
         borderRadius: BorderRadius.circular(AppRadius.xl),
         border: Border.all(color: AppColors.border),
-        boxShadow: AppShadows.soft,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -288,8 +454,10 @@ class _SummaryCard extends StatelessWidget {
                   child: TextField(
                     controller: couponController,
                     textCapitalization: TextCapitalization.characters,
+                    textInputAction: TextInputAction.done,
+                    autocorrect: false,
                     decoration: const InputDecoration(
-                      hintText: 'Coupon code (try WELCOME10)',
+                      hintText: 'Coupon code',
                       prefixIcon: Icon(Icons.local_offer_outlined),
                     ),
                     onSubmitted: (_) => onApplyCoupon(),
@@ -305,9 +473,12 @@ class _SummaryCard extends StatelessWidget {
             ),
             if (couponError != null) ...[
               const SizedBox(height: 8),
-              Text(
-                couponError!,
-                style: const TextStyle(color: AppColors.error, fontSize: 13.5),
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  couponError!,
+                  style: const TextStyle(color: AppColors.error, fontSize: 14),
+                ),
               ),
             ],
           ] else
@@ -333,6 +504,17 @@ class _SummaryCard extends StatelessWidget {
                           coupon!.description,
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
+                        // Audit P1-10: applied coupon that no longer
+                        // discounts (below minimum) must say so.
+                        if (totals.discount == 0)
+                          Text(
+                            'Add ${formatRupees(coupon!.minSubtotalPaise - totals.subtotal)} more to use this coupon',
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.error,
+                            ),
+                          ),
                       ],
                     ),
                   ),
@@ -369,16 +551,21 @@ class _SummaryCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 8),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(AppRadius.pill),
-              child: LinearProgressIndicator(
-                value: ((totals.subtotal - totals.discount) / 99900).clamp(
-                  0,
-                  1,
+            Semantics(
+              label: '${formatRupees(toFreeDelivery)} away from free delivery',
+              child: ExcludeSemantics(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                  child: LinearProgressIndicator(
+                    value: ((totals.subtotal - totals.discount) / 99900).clamp(
+                      0,
+                      1,
+                    ),
+                    minHeight: 7,
+                    backgroundColor: AppColors.border,
+                    color: AppColors.terracotta,
+                  ),
                 ),
-                minHeight: 7,
-                backgroundColor: AppColors.peach,
-                color: AppColors.terracotta,
               ),
             ),
           ],
@@ -397,14 +584,14 @@ class _SummaryCard extends StatelessWidget {
                 formatRupees(totals.total),
                 style: const TextStyle(
                   fontSize: 21,
-                  fontWeight: FontWeight.w900,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
             ],
           ),
           const SizedBox(height: AppSpacing.lg),
           GradientButton(
-            label: 'Proceed to Checkout',
+            label: 'Proceed to checkout',
             icon: Icons.arrow_forward,
             onPressed: () => context.go('/checkout'),
           ),

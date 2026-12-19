@@ -13,21 +13,50 @@ final catalogRepositoryProvider = Provider<CatalogRepository>(
   (ref) => const MockCatalogRepository(),
 );
 
-final categoriesProvider = FutureProvider<List<Category>>(
+// Seed fetches from the repository. These are private: the public
+// catalogue providers below derive from admin state once seeded, so an
+// admin edit (price, archive, new banner/coupon/category) is what the
+// storefront reads — one source of truth (audit P0-9). Before seeding
+// completes they await the seed, preserving loading/error states.
+final _seedCategoriesProvider = FutureProvider<List<Category>>(
   (ref) => ref.watch(catalogRepositoryProvider).fetchCategories(),
 );
 
-final productsProvider = FutureProvider<List<Product>>(
+final _seedProductsProvider = FutureProvider<List<Product>>(
   (ref) => ref.watch(catalogRepositoryProvider).fetchProducts(),
 );
 
-final bannersProvider = FutureProvider<List<BannerItem>>(
+final _seedBannersProvider = FutureProvider<List<BannerItem>>(
   (ref) => ref.watch(catalogRepositoryProvider).fetchBanners(),
 );
 
-final couponsProvider = FutureProvider<List<Coupon>>(
+final _seedCouponsProvider = FutureProvider<List<Coupon>>(
   (ref) => ref.watch(catalogRepositoryProvider).fetchCoupons(),
 );
+
+final categoriesProvider = FutureProvider<List<Category>>((ref) async {
+  final admin = ref.watch(adminProvider);
+  if (admin.categoriesSeeded) return admin.categories;
+  return ref.watch(_seedCategoriesProvider.future);
+});
+
+final productsProvider = FutureProvider<List<Product>>((ref) async {
+  final admin = ref.watch(adminProvider);
+  if (admin.productsSeeded) return admin.products;
+  return ref.watch(_seedProductsProvider.future);
+});
+
+final bannersProvider = FutureProvider<List<BannerItem>>((ref) async {
+  final admin = ref.watch(adminProvider);
+  if (admin.bannersSeeded) return admin.banners;
+  return ref.watch(_seedBannersProvider.future);
+});
+
+final couponsProvider = FutureProvider<List<Coupon>>((ref) async {
+  final admin = ref.watch(adminProvider);
+  if (admin.couponsSeeded) return admin.coupons;
+  return ref.watch(_seedCouponsProvider.future);
+});
 
 class ShopState {
   const ShopState({
@@ -90,6 +119,10 @@ class ShopState {
 }
 
 class ShopNotifier extends Notifier<ShopState> {
+  /// Set on sign-out so a late persistence restore cannot resurrect the
+  /// previous account's bag/wishlist (audit P0-21).
+  bool _sessionCleared = false;
+
   // Persistence (audit P0-8): cart/wishlist/location survive refresh.
   Future<void> _save() async {
     try {
@@ -131,6 +164,7 @@ class ShopNotifier extends Notifier<ShopState> {
           );
         }
       }
+      if (_sessionCleared) return;
       state = state.copyWith(
         cart: cart.isEmpty ? state.cart : cart,
         wishlist: (prefs.getStringList('shop13_wishlist') ?? []).toSet(),
@@ -168,7 +202,24 @@ class ShopNotifier extends Notifier<ShopState> {
 
   void signIn(ShopUser user) => state = state.copyWith(user: user);
 
-  void signOut() => state = state.copyWith(clearUser: true, wishlist: const {});
+  /// Clears every account-scoped slice (audit P0-21): bag, wishlist,
+  /// orders (including the sample), addresses, coupon and recently
+  /// viewed — then persists the empty bag/wishlist so a refresh cannot
+  /// bring them back. Device preferences (location, notifications,
+  /// department) intentionally stay.
+  void signOut() {
+    _sessionCleared = true;
+    state = state.copyWith(
+      clearUser: true,
+      cart: const [],
+      wishlist: const {},
+      orders: const [],
+      addresses: const [],
+      recentlyViewed: const [],
+      clearCoupon: true,
+    );
+    _save();
+  }
 
   void setNotifications(bool on) => state = state.copyWith(notificationsOn: on);
 
@@ -208,11 +259,15 @@ class ShopNotifier extends Notifier<ShopState> {
       }
     }
     state = state.copyWith(cart: cart);
+    _save();
   }
 
-  void removeFromCart(String key) => state = state.copyWith(
-    cart: state.cart.where((c) => c.key != key).toList(),
-  );
+  void removeFromCart(String key) {
+    state = state.copyWith(
+      cart: state.cart.where((c) => c.key != key).toList(),
+    );
+    _save();
+  }
 
   bool toggleWishlist(String productId) {
     final wishlist = {...state.wishlist};
@@ -242,11 +297,15 @@ class ShopNotifier extends Notifier<ShopState> {
   void addAddress(SavedAddress address) =>
       state = state.copyWith(addresses: [...state.addresses, address]);
 
-  void placeOrder(ShopOrder order) => state = state.copyWith(
-    orders: [order, ...state.orders],
-    cart: const [],
-    clearCoupon: true,
-  );
+  void placeOrder(ShopOrder order) {
+    state = state.copyWith(
+      orders: [order, ...state.orders],
+      cart: const [],
+      clearCoupon: true,
+    );
+    // Persist the emptied bag, or a refresh resurrects ordered items.
+    _save();
+  }
 
   void updateOrderStatus(String orderId, OrderStatus status) {
     state = state.copyWith(
@@ -288,49 +347,112 @@ final shopProvider = NotifierProvider<ShopNotifier, ShopState>(
   ShopNotifier.new,
 );
 
-/// Admin catalogue state (mock mode): a mutable copy the dashboard manages.
-/// In production these writes go to Supabase behind admin RLS policies.
+/// Admin catalogue state: the single source of truth for the storefront
+/// once seeded from the repository (audit P0-9). In production these
+/// writes go to Supabase behind admin RLS policies; locally they are
+/// what products/categories/banners/coupons providers return.
 class AdminState {
   const AdminState({
     required this.products,
     required this.categories,
     required this.coupons,
     required this.banners,
+    this.productsSeeded = false,
+    this.categoriesSeeded = false,
+    this.couponsSeeded = false,
+    this.bannersSeeded = false,
   });
   final List<Product> products;
   final List<Category> categories;
   final List<Coupon> coupons;
   final List<BannerItem> banners;
 
+  /// Per-collection: true once the repository seed has been adopted.
+  /// Until then the public providers await the seed (loading/error),
+  /// and admin mutations are merged with the seed when it lands.
+  final bool productsSeeded;
+  final bool categoriesSeeded;
+  final bool couponsSeeded;
+  final bool bannersSeeded;
+
   AdminState copyWith({
     List<Product>? products,
     List<Category>? categories,
     List<Coupon>? coupons,
     List<BannerItem>? banners,
+    bool? productsSeeded,
+    bool? categoriesSeeded,
+    bool? couponsSeeded,
+    bool? bannersSeeded,
   }) => AdminState(
     products: products ?? this.products,
     categories: categories ?? this.categories,
     coupons: coupons ?? this.coupons,
     banners: banners ?? this.banners,
+    productsSeeded: productsSeeded ?? this.productsSeeded,
+    categoriesSeeded: categoriesSeeded ?? this.categoriesSeeded,
+    couponsSeeded: couponsSeeded ?? this.couponsSeeded,
+    bannersSeeded: bannersSeeded ?? this.bannersSeeded,
   );
 }
 
 class AdminNotifier extends Notifier<AdminState> {
+  /// Survives build() reruns (seed resolving/invalidating) so admin
+  /// edits are never wiped by a catalogue refresh.
+  AdminState? _current;
+
   @override
   AdminState build() {
-    // Seeded lazily from the catalogue futures once they resolve; until then
-    // empty lists render skeleton/empty states in the dashboard.
-    final products = ref.watch(productsProvider).value ?? const <Product>[];
-    final categories =
-        ref.watch(categoriesProvider).value ?? const <Category>[];
-    final coupons = ref.watch(couponsProvider).value ?? const <Coupon>[];
-    final banners = ref.watch(bannersProvider).value ?? const <BannerItem>[];
-    return AdminState(
-      products: [...products],
-      categories: [...categories],
-      coupons: [...coupons],
-      banners: [...banners],
-    );
+    var next =
+        _current ??
+        const AdminState(
+          products: [],
+          categories: [],
+          coupons: [],
+          banners: [],
+        );
+    final seedProducts = ref.watch(_seedProductsProvider).value;
+    if (!next.productsSeeded && seedProducts != null) {
+      next = next.copyWith(
+        products: _merge(next.products, seedProducts, (p) => p.id),
+        productsSeeded: true,
+      );
+    }
+    final seedCategories = ref.watch(_seedCategoriesProvider).value;
+    if (!next.categoriesSeeded && seedCategories != null) {
+      next = next.copyWith(
+        categories: _merge(next.categories, seedCategories, (c) => c.id),
+        categoriesSeeded: true,
+      );
+    }
+    final seedCoupons = ref.watch(_seedCouponsProvider).value;
+    if (!next.couponsSeeded && seedCoupons != null) {
+      next = next.copyWith(
+        coupons: _merge(next.coupons, seedCoupons, (c) => c.code),
+        couponsSeeded: true,
+      );
+    }
+    final seedBanners = ref.watch(_seedBannersProvider).value;
+    if (!next.bannersSeeded && seedBanners != null) {
+      next = next.copyWith(
+        banners: _merge(next.banners, seedBanners, (b) => b.id),
+        bannersSeeded: true,
+      );
+    }
+    _current = next;
+    return next;
+  }
+
+  /// Admin items added before the seed landed stay first; seed items
+  /// with the same key are not duplicated.
+  List<T> _merge<T>(List<T> admin, List<T> seed, String Function(T) key) {
+    final adminKeys = admin.map(key).toSet();
+    return [...admin, ...seed.where((item) => !adminKeys.contains(key(item)))];
+  }
+
+  void _set(AdminState next) {
+    _current = next;
+    state = next;
   }
 
   void upsertProduct(Product product) {
@@ -341,31 +463,38 @@ class AdminNotifier extends Notifier<AdminState> {
     } else {
       products.insert(0, product);
     }
-    state = state.copyWith(products: products);
+    _set(state.copyWith(products: products));
   }
 
-  void archiveProduct(String id) => state = state.copyWith(
-    products: [
-      for (final p in state.products)
-        if (p.id == id) p.copyWith(isActive: false) else p,
-    ],
+  void archiveProduct(String id) => _set(
+    state.copyWith(
+      products: [
+        for (final p in state.products)
+          if (p.id == id) p.copyWith(isActive: false) else p,
+      ],
+    ),
   );
 
-  void toggleCategory(String id) => state = state.copyWith(
-    categories: [
-      for (final c in state.categories)
-        if (c.id == id) c.copyWith(isActive: !c.isActive) else c,
-    ],
+  void toggleCategory(String id) => _set(
+    state.copyWith(
+      categories: [
+        for (final c in state.categories)
+          if (c.id == id) c.copyWith(isActive: !c.isActive) else c,
+      ],
+    ),
   );
 
   void addCategory(Category category) =>
-      state = state.copyWith(categories: [...state.categories, category]);
+      _set(state.copyWith(categories: [...state.categories, category]));
 
   void addCoupon(Coupon coupon) =>
-      state = state.copyWith(coupons: [...state.coupons, coupon]);
+      _set(state.copyWith(coupons: [...state.coupons, coupon]));
 
+  /// Banner priority is list order: home shows the first banner per
+  /// department, so a new banner goes first and shows immediately
+  /// (audit P0-9). No priority field exists on BannerItem yet.
   void addBanner(BannerItem banner) =>
-      state = state.copyWith(banners: [...state.banners, banner]);
+      _set(state.copyWith(banners: [banner, ...state.banners]));
 }
 
 final adminProvider = NotifierProvider<AdminNotifier, AdminState>(

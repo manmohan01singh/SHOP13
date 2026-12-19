@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -6,82 +9,118 @@ import '../theme/app_theme.dart';
 import 'aurora.dart';
 
 /// Product/category image: bundled asset in mock mode, cached network
-/// image (Supabase Storage URL) in production. Always has a graceful
-/// placeholder + error fallback with the same aspect ratio.
+/// image (Supabase Storage URL) in production.
+///
+/// Audit P1-20: decode width is size-aware (layout width x device pixel
+/// ratio, clamped) instead of a fixed 320px for every surface, so
+/// banners/gallery stay sharp and thumbnails stop wasting memory.
+/// Audit P1-1/P2-6: loading / error / empty placeholders are visually
+/// distinct, and the image is decorative for screen readers unless a
+/// [semanticLabel] is given.
 class ShopImage extends StatelessWidget {
   const ShopImage({
     super.key,
     required this.source,
     this.fit = BoxFit.cover,
     this.borderRadius,
+    this.semanticLabel,
   });
 
   final String source;
   final BoxFit fit;
   final BorderRadius? borderRadius;
+  final String? semanticLabel;
 
   @override
   Widget build(BuildContext context) {
-    final Widget image;
-    if (source.startsWith('http')) {
-      image = CachedNetworkImage(
-        imageUrl: source,
-        fit: fit,
-        memCacheWidth: 320,
-        placeholder: (_, _) => const _ImagePlaceholder(),
-        errorWidget: (_, _, _) => const _ImagePlaceholder(),
-      );
-    } else if (source.isEmpty) {
-      image = const _ImagePlaceholder();
-    } else {
-      image = Image.asset(
-        source,
-        fit: fit,
-        cacheWidth: 320,
-        frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
-          if (wasSynchronouslyLoaded || frame != null) return child;
-          return const _ImagePlaceholder();
-        },
-        errorBuilder: (_, _, _) => const _ImagePlaceholder(),
-      );
-    }
-    if (borderRadius == null) return image;
-    return ClipRRect(borderRadius: borderRadius!, child: image);
+    final Widget image = LayoutBuilder(
+      builder: (context, constraints) {
+        final dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 2;
+        final cacheWidth = constraints.hasBoundedWidth
+            ? (constraints.maxWidth * dpr).round().clamp(160, 1200)
+            : 640;
+        if (source.startsWith('http')) {
+          return CachedNetworkImage(
+            imageUrl: source,
+            fit: fit,
+            memCacheWidth: cacheWidth,
+            placeholder: (_, _) =>
+                const _ImagePlaceholder(_PlaceholderKind.loading),
+            errorWidget: (_, _, _) =>
+                const _ImagePlaceholder(_PlaceholderKind.error),
+          );
+        }
+        if (source.isEmpty) {
+          return const _ImagePlaceholder(_PlaceholderKind.empty);
+        }
+        return Image.asset(
+          source,
+          fit: fit,
+          cacheWidth: cacheWidth,
+          frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+            if (wasSynchronouslyLoaded || frame != null) return child;
+            return const _ImagePlaceholder(_PlaceholderKind.loading);
+          },
+          errorBuilder: (_, _, _) =>
+              const _ImagePlaceholder(_PlaceholderKind.error),
+        );
+      },
+    );
+    final clipped = borderRadius == null
+        ? image
+        : ClipRRect(borderRadius: borderRadius!, child: image);
+    if (semanticLabel == null) return ExcludeSemantics(child: clipped);
+    return Semantics(image: true, label: semanticLabel, child: clipped);
   }
 }
 
+enum _PlaceholderKind { loading, error, empty }
+
 class _ImagePlaceholder extends StatelessWidget {
-  const _ImagePlaceholder();
+  const _ImagePlaceholder(this.kind);
+  final _PlaceholderKind kind;
+
   @override
-  Widget build(BuildContext context) => Container(
-    color: AppColors.peach,
-    alignment: Alignment.center,
-    child: const Icon(
-      Icons.checkroom_outlined,
-      color: AppColors.terracotta,
-      size: 40,
-    ),
-  );
+  Widget build(BuildContext context) {
+    final (icon, label) = switch (kind) {
+      _PlaceholderKind.loading => (Icons.image_outlined, 'Loading image'),
+      _PlaceholderKind.error => (
+        Icons.broken_image_outlined,
+        'Image unavailable',
+      ),
+      _PlaceholderKind.empty => (Icons.checkroom_outlined, 'No image'),
+    };
+    return Semantics(
+      label: label,
+      child: Container(
+        color: AppColors.peach,
+        alignment: Alignment.center,
+        child: Icon(icon, color: AppColors.warmGrey, size: 40),
+      ),
+    );
+  }
 }
 
-/// Gentle entrance: fade + rise, staggered by [index]. Disabled entirely
-/// when the user prefers reduced motion.
+/// Instant-render wrapper kept so existing call sites stay unchanged:
+/// per-item entry animations made scrolling feel unstable on phone web
+/// (owner review 19 Dec, audit P2-15). Do not re-add animation here.
 class FadeSlideIn extends StatelessWidget {
   const FadeSlideIn({super.key, required this.child, this.index = 0});
   final Widget child;
   final int index;
 
   @override
-  Widget build(BuildContext context) {
-    // Instant render: per-item entry animations made scrolling feel
-    // unstable on phone web (owner review 19 Dec). Kept as a wrapper
-    // so call sites stay unchanged.
-    return child;
-  }
+  Widget build(BuildContext context) => child;
 }
 
-/// Tactile press feedback for cards and custom buttons.
-class Pressable extends StatefulWidget {
+/// Accessible tap target for cards and custom buttons.
+///
+/// Audit P1-1/P1-2/P1-3: real button semantics (with the tap action),
+/// keyboard focus + Enter/Space activation on web, pointer cursor, and
+/// a minimum 44x44dp hit area even when the visual child is smaller.
+/// Nested controls (e.g. wishlist/add inside a card) keep their own
+/// semantics nodes via [Semantics.explicitChildNodes].
+class Pressable extends StatelessWidget {
   const Pressable({
     super.key,
     required this.child,
@@ -93,16 +132,36 @@ class Pressable extends StatefulWidget {
   final String? semanticLabel;
 
   @override
-  State<Pressable> createState() => _PressableState();
-}
-
-class _PressableState extends State<Pressable> {
-  @override
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: widget.semanticLabel,
-      child: GestureDetector(onTap: widget.onTap, child: widget.child),
+      label: semanticLabel,
+      onTap: onTap,
+      explicitChildNodes: true,
+      child: FocusableActionDetector(
+        mouseCursor: SystemMouseCursors.click,
+        actions: {
+          ActivateIntent: CallbackAction<ActivateIntent>(
+            onInvoke: (_) {
+              onTap();
+              return null;
+            },
+          ),
+        },
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+            child: Align(
+              alignment: Alignment.center,
+              widthFactor: 1,
+              heightFactor: 1,
+              child: child,
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -138,19 +197,24 @@ class SectionHeader extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Container(
-                      width: 5,
-                      height: 24,
-                      decoration: BoxDecoration(
-                        gradient: AppGradients.primary,
-                        borderRadius: BorderRadius.circular(AppRadius.pill),
+                    ExcludeSemantics(
+                      child: Container(
+                        width: 5,
+                        height: 24,
+                        decoration: BoxDecoration(
+                          gradient: AppGradients.primary,
+                          borderRadius: BorderRadius.circular(AppRadius.pill),
+                        ),
                       ),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: Text(
-                        title,
-                        style: Theme.of(context).textTheme.headlineSmall,
+                      child: Semantics(
+                        header: true,
+                        child: Text(
+                          title,
+                          style: Theme.of(context).textTheme.headlineSmall,
+                        ),
                       ),
                     ),
                   ],
@@ -165,6 +229,10 @@ class SectionHeader extends StatelessWidget {
           if (actionLabel != null && onAction != null)
             TextButton(
               onPressed: onAction,
+              style: TextButton.styleFrom(
+                minimumSize: const Size(44, 44),
+                tapTargetSize: MaterialTapTargetSize.padded,
+              ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -180,6 +248,9 @@ class SectionHeader extends StatelessWidget {
   }
 }
 
+/// Single-star rating summary. Audit P1-5/P2-5: darker star for
+/// contrast, 11px text floor, and one clear screen-reader label
+/// ("Rated 4.8 out of 5, 256 ratings") instead of loose fragments.
 class RatingStars extends StatelessWidget {
   const RatingStars({
     super.key,
@@ -193,26 +264,34 @@ class RatingStars extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(
-          Icons.star_rounded,
-          size: size + 2,
-          color: const Color(0xFFF2A93B),
+    final label = count == null
+        ? 'Rated ${rating.toStringAsFixed(1)} out of 5'
+        : 'Rated ${rating.toStringAsFixed(1)} out of 5, $count ratings';
+    return Semantics(
+      label: label,
+      child: ExcludeSemantics(
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.star_rounded,
+              size: size + 2,
+              color: const Color(0xFF8A5A00),
+            ),
+            const SizedBox(width: 3),
+            Text(
+              count == null
+                  ? rating.toStringAsFixed(1)
+                  : '${rating.toStringAsFixed(1)} ($count)',
+              style: TextStyle(
+                fontSize: math.max(11, size - 1.5),
+                fontWeight: FontWeight.w600,
+                color: AppColors.charcoal,
+              ),
+            ),
+          ],
         ),
-        const SizedBox(width: 3),
-        Text(
-          count == null
-              ? rating.toStringAsFixed(1)
-              : '${rating.toStringAsFixed(1)} ($count)',
-          style: TextStyle(
-            fontSize: size - 1.5,
-            fontWeight: FontWeight.w600,
-            color: AppColors.charcoal,
-          ),
-        ),
-      ],
+      ),
     );
   }
 }
@@ -224,44 +303,56 @@ class PriceText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Wrap(
-      spacing: 8,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        Text(
-          formatRupees(product.pricePaise),
-          style: TextStyle(
-            fontSize: large ? 26 : 16.5,
-            fontWeight: FontWeight.w800,
-            color: AppColors.charcoal,
-          ),
-        ),
-        if (product.compareAtPaise != null)
-          Text(
-            formatRupees(product.compareAtPaise!),
-            style: TextStyle(
-              fontSize: large ? 17 : 13.5,
-              color: AppColors.warmGrey,
-              decoration: TextDecoration.lineThrough,
-            ),
-          ),
-        if (product.discountPercent > 0)
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-            decoration: BoxDecoration(
-              color: AppColors.peach,
-              borderRadius: BorderRadius.circular(AppRadius.pill),
-            ),
-            child: Text(
-              '${product.discountPercent}% OFF',
-              style: const TextStyle(
-                fontSize: 11,
+    final label = StringBuffer('Price ${formatRupees(product.pricePaise)}');
+    if (product.compareAtPaise != null) {
+      label.write(', was ${formatRupees(product.compareAtPaise!)}');
+    }
+    if (product.discountPercent > 0) {
+      label.write(', ${product.discountPercent}% off');
+    }
+    return Semantics(
+      label: label.toString(),
+      child: ExcludeSemantics(
+        child: Wrap(
+          spacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(
+              formatRupees(product.pricePaise),
+              style: TextStyle(
+                fontSize: large ? 26 : 16.5,
                 fontWeight: FontWeight.w800,
-                color: AppColors.terracottaDark,
+                color: AppColors.charcoal,
               ),
             ),
-          ),
-      ],
+            if (product.compareAtPaise != null)
+              Text(
+                formatRupees(product.compareAtPaise!),
+                style: TextStyle(
+                  fontSize: large ? 17 : 13.5,
+                  color: AppColors.warmGrey,
+                  decoration: TextDecoration.lineThrough,
+                ),
+              ),
+            if (product.discountPercent > 0)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                decoration: BoxDecoration(
+                  color: AppColors.peach,
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                ),
+                child: Text(
+                  '${product.discountPercent}% OFF',
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.terracottaDark,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -289,30 +380,43 @@ class EmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 104,
-              height: 104,
-              decoration: const BoxDecoration(
-                color: AppColors.peach,
-                shape: BoxShape.circle,
+            // Audit P2-7: lighter empty-state medallion (80dp, was 104dp).
+            ExcludeSemantics(
+              child: Container(
+                width: 80,
+                height: 80,
+                decoration: const BoxDecoration(
+                  color: AppColors.peach,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, size: 36, color: AppColors.terracotta),
               ),
-              child: Icon(icon, size: 46, color: AppColors.terracotta),
             ),
             const SizedBox(height: AppSpacing.lg),
-            Text(
-              title,
-              style: Theme.of(context).textTheme.headlineSmall,
-              textAlign: TextAlign.center,
+            Semantics(
+              header: true,
+              child: Text(
+                title,
+                style: Theme.of(context).textTheme.headlineSmall,
+                textAlign: TextAlign.center,
+              ),
             ),
             const SizedBox(height: AppSpacing.sm),
             Text(
               message,
-              style: Theme.of(context).textTheme.bodyMedium,
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: AppColors.warmGrey),
               textAlign: TextAlign.center,
             ),
             if (actionLabel != null && onAction != null) ...[
               const SizedBox(height: AppSpacing.lg),
-              FilledButton(onPressed: onAction, child: Text(actionLabel!)),
+              FilledButton(
+                onPressed: onAction,
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(48, AppSpacing.buttonHeight),
+                ),
+                child: Text(actionLabel!),
+              ),
             ],
           ],
         ),
@@ -321,7 +425,11 @@ class EmptyState extends StatelessWidget {
   }
 }
 
-/// Elegant skeleton block with a soft sweeping highlight.
+/// Skeleton block with a soft sweeping highlight.
+///
+/// Audit P1-29/P2-24: all boxes share ONE timer (ref-counted) instead
+/// of one AnimationController/ticker per box, nothing runs under
+/// reduced motion, and the sweep is ASOS grey (was warm peach).
 class SkeletonBox extends StatefulWidget {
   const SkeletonBox({
     super.key,
@@ -337,56 +445,91 @@ class SkeletonBox extends StatefulWidget {
   State<SkeletonBox> createState() => _SkeletonBoxState();
 }
 
-class _SkeletonBoxState extends State<SkeletonBox>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1300),
-  )..repeat();
+class _SkeletonBoxState extends State<SkeletonBox> {
+  static final ValueNotifier<double> _phase = ValueNotifier(0);
+  static Timer? _timer;
+  static int _listeners = 0;
+  bool _counted = false;
+
+  void _startSharing() {
+    if (_counted) return;
+    _counted = true;
+    _listeners++;
+    _timer ??= Timer.periodic(const Duration(milliseconds: 50), (_) {
+      _phase.value = (_phase.value + 0.04) % 1;
+    });
+  }
+
+  void _stopSharing() {
+    if (!_counted) return;
+    _counted = false;
+    _listeners--;
+    if (_listeners <= 0) {
+      _listeners = 0;
+      _timer?.cancel();
+      _timer = null;
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (reducedMotion(context)) {
+      _stopSharing();
+    } else {
+      _startSharing();
+    }
+  }
 
   @override
   void dispose() {
-    _controller.dispose();
+    _stopSharing();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(widget.radius);
     if (reducedMotion(context)) {
-      return Container(
-        height: widget.height,
-        width: widget.width,
-        decoration: BoxDecoration(
-          color: AppColors.peach,
-          borderRadius: BorderRadius.circular(widget.radius),
-        ),
-      );
-    }
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, _) {
-        final t = _controller.value;
-        return Container(
+      return ExcludeSemantics(
+        child: Container(
           height: widget.height,
           width: widget.width,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(widget.radius),
+            color: AppColors.peach,
+            borderRadius: radius,
+          ),
+        ),
+      );
+    }
+    return ExcludeSemantics(
+      child: ValueListenableBuilder<double>(
+        valueListenable: _phase,
+        builder: (context, t, _) => Container(
+          height: widget.height,
+          width: widget.width,
+          decoration: BoxDecoration(
+            borderRadius: radius,
             gradient: LinearGradient(
               begin: Alignment(-1.5 + 3 * t, 0),
               end: Alignment(-0.5 + 3 * t, 0),
               colors: const [
                 AppColors.peach,
-                Color(0xFFFFEFE2),
+                Color(0xFFFFFFFF),
                 AppColors.peach,
               ],
             ),
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 }
 
+/// Audit P1-34: toasts float above the bottom nav / sticky CTAs
+/// (96dp bottom margin) instead of covering them, the action label is
+/// white on charcoal (was low-contrast grey), and a close button gives
+/// an explicit dismiss target.
 void showShopToast(
   BuildContext context,
   String message, {
@@ -399,13 +542,66 @@ void showShopToast(
       SnackBar(
         content: Text(message),
         duration: const Duration(seconds: 3),
+        behavior: SnackBarBehavior.floating,
+        margin: const EdgeInsets.fromLTRB(16, 0, 16, 96),
+        showCloseIcon: true,
+        closeIconColor: AppColors.white,
         action: actionLabel == null
             ? null
             : SnackBarAction(
                 label: actionLabel,
-                textColor: AppColors.softOrange,
+                textColor: AppColors.white,
                 onPressed: onAction ?? () {},
               ),
       ),
     );
+}
+
+/// Loading placeholder for catalogue-backed screens (audit P0-20:
+/// loading must not masquerade as "empty").
+class LoadingState extends StatelessWidget {
+  const LoadingState({super.key, this.message = 'Loading…'});
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Semantics(
+        liveRegion: true,
+        label: message,
+        child: ExcludeSemantics(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const CircularProgressIndicator(color: AppColors.charcoal),
+              const SizedBox(height: AppSpacing.md),
+              Text(message, style: Theme.of(context).textTheme.bodyMedium),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Error state with a real retry action (audit P0-20).
+class LoadErrorState extends StatelessWidget {
+  const LoadErrorState({
+    super.key,
+    required this.onRetry,
+    this.message = 'Something went wrong while loading. Please try again.',
+  });
+  final VoidCallback onRetry;
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return EmptyState(
+      icon: Icons.cloud_off_outlined,
+      title: 'Could not load',
+      message: message,
+      actionLabel: 'Try again',
+      onAction: onRetry,
+    );
+  }
 }

@@ -94,7 +94,18 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/profile',
         builder: (_, _) => const AppShell(index: 4, child: ProfileScreen()),
       ),
-      GoRoute(path: '/admin', builder: (_, _) => const AdminScreen()),
+      GoRoute(
+        path: '/admin',
+        // Audit P0-9: demo mode is explicitly labelled sample admin; a live
+        // (Supabase) build requires a signed-in account. There is no admin
+        // role field yet (see shop_state/models proposal) — Supabase RLS
+        // must remain the real boundary, this guard only stops guests.
+        redirect: (_, _) {
+          if (AppConfig.mockMode) return null;
+          return ref.read(shopProvider).user == null ? '/auth' : null;
+        },
+        builder: (_, _) => const AdminScreen(),
+      ),
     ],
   );
 });

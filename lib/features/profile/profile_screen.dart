@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -13,11 +14,33 @@ class ProfileScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final shop = ref.watch(shopProvider);
-    final user = shop.user;
+    // Select only rendered slices (audit P0-4).
+    final user = ref.watch(shopProvider.select((s) => s.user));
+    final orders = ref.watch(shopProvider.select((s) => s.orders));
+    final addresses = ref.watch(shopProvider.select((s) => s.addresses));
+    final wishlistCount = ref.watch(
+      shopProvider.select((s) => s.wishlist.length),
+    );
+    final cartCount = ref.watch(shopProvider.select((s) => s.cartCount));
+    final location = ref.watch(shopProvider.select((s) => s.location));
+    final notificationsOn = ref.watch(
+      shopProvider.select((s) => s.notificationsOn),
+    );
+    // Audit P0-21: seeded sample order/address must never look like the
+    // guest's own data.
+    final hasSampleOrder = orders.any((o) => o.id == 'order-sample');
+    final hasSampleAddress = addresses.any(
+      (a) => a.id == 'addr-home' || a.label.toLowerCase().contains('sample'),
+    );
 
     return ListView(
-      padding: const EdgeInsets.all(AppSpacing.page),
+      // Extra bottom padding so Log out clears the floating nav (P0-14).
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.page,
+        AppSpacing.page,
+        AppSpacing.page,
+        120,
+      ),
       children: [
         Container(
           padding: const EdgeInsets.all(24),
@@ -34,7 +57,7 @@ class ProfileScreen extends ConsumerWidget {
             children: [
               CircleAvatar(
                 radius: 34,
-                backgroundColor: AppColors.softOrange,
+                backgroundColor: AppColors.white,
                 child: Text(
                   (user?.name ?? 'G').characters.first.toUpperCase(),
                   style: const TextStyle(
@@ -51,6 +74,8 @@ class ProfileScreen extends ConsumerWidget {
                   children: [
                     Text(
                       user?.name ?? 'Guest shopper',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: AppColors.white,
                         fontSize: 21,
@@ -75,7 +100,7 @@ class ProfileScreen extends ConsumerWidget {
                           backgroundColor: AppColors.terracotta,
                           minimumSize: const Size(0, 46),
                         ),
-                        child: const Text('Sign In'),
+                        child: const Text('Sign in'),
                       ),
                     ],
                   ],
@@ -84,26 +109,49 @@ class ProfileScreen extends ConsumerWidget {
             ],
           ),
         ),
+        if (AppConfig.mockMode && (hasSampleOrder || hasSampleAddress)) ...[
+          const SizedBox(height: AppSpacing.md),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              color: AppColors.peach,
+              borderRadius: BorderRadius.circular(AppRadius.md),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: const Row(
+              children: [
+                Icon(Icons.info_outline, size: 18),
+                SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'Demo: sample order/address below are examples, not yours.',
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
         const SizedBox(height: AppSpacing.lg),
         Row(
           children: [
             _StatCard(
               icon: Icons.receipt_long_outlined,
-              value: '${shop.orders.length}',
+              value: '${orders.length}',
               label: 'Orders',
               onTap: () => context.push('/orders'),
             ),
             const SizedBox(width: 12),
             _StatCard(
               icon: Icons.favorite_border,
-              value: '${shop.wishlist.length}',
+              value: '$wishlistCount',
               label: 'Wishlist',
               onTap: () => context.go('/wishlist'),
             ),
             const SizedBox(width: 12),
             _StatCard(
               icon: Icons.shopping_bag_outlined,
-              value: '${shop.cartCount}',
+              value: '$cartCount',
               label: 'In bag',
               onTap: () => context.go('/cart'),
             ),
@@ -115,26 +163,23 @@ class ProfileScreen extends ConsumerWidget {
         _MenuTile(
           icon: Icons.receipt_long_outlined,
           title: 'Order history',
-          subtitle: 'Track and review past orders',
+          subtitle: hasSampleOrder
+              ? 'Includes 1 sample order (demo)'
+              : 'Track and review past orders',
           onTap: () => context.push('/orders'),
         ),
         _MenuTile(
           icon: Icons.location_on_outlined,
           title: 'Saved addresses',
-          subtitle: '${shop.addresses.length} saved · ${shop.location}',
+          subtitle:
+              '${addresses.length} saved${hasSampleAddress ? ' (sample)' : ''} · $location',
           onTap: () => _showAddresses(context, ref),
-        ),
-        _MenuTile(
-          icon: Icons.favorite_border,
-          title: 'Wishlist',
-          subtitle: 'Pieces you saved for later',
-          onTap: () => context.go('/wishlist'),
         ),
         _MenuTile(
           icon: Icons.local_offer_outlined,
           title: 'Coupons & offers',
-          subtitle: 'WELCOME10 · FESTIVE15',
-          onTap: () => _showCoupons(context),
+          subtitle: 'Tap a code to copy it',
+          onTap: () => _showCoupons(context, ref),
         ),
         const SizedBox(height: AppSpacing.lg),
         Text('Settings', style: Theme.of(context).textTheme.titleLarge),
@@ -154,22 +199,27 @@ class ProfileScreen extends ConsumerWidget {
               'Order & offer notifications',
               style: TextStyle(fontWeight: FontWeight.w600),
             ),
-            subtitle: const Text('Updates when your order status changes'),
-            value: shop.notificationsOn,
+            subtitle: Text(
+              AppConfig.mockMode
+                  ? 'Demo: no notifications are sent yet'
+                  : 'Updates when your order status changes',
+            ),
+            value: notificationsOn,
             activeThumbColor: AppColors.terracotta,
             onChanged: (value) =>
                 ref.read(shopProvider.notifier).setNotifications(value),
           ),
         ),
         const SizedBox(height: 12),
-        _MenuTile(
-          icon: Icons.storefront_outlined,
-          title: 'Store owner dashboard',
-          subtitle: AppConfig.mockMode
-              ? 'Demo admin — production needs an admin account'
-              : 'Manage products, orders and offers',
-          onTap: () => context.push('/admin'),
-        ),
+        if (AppConfig.mockMode || user != null)
+          _MenuTile(
+            icon: Icons.storefront_outlined,
+            title: 'Store owner dashboard',
+            subtitle: AppConfig.mockMode
+                ? 'Demo admin — sample data, this device only'
+                : 'Manage products, orders and offers',
+            onTap: () => context.push('/admin'),
+          ),
         _MenuTile(
           icon: Icons.help_outline,
           title: 'Help & support',
@@ -184,7 +234,9 @@ class ProfileScreen extends ConsumerWidget {
                 context: context,
                 builder: (dialogContext) => AlertDialog(
                   title: const Text('Log out?'),
-                  content: const Text('You can sign in again anytime.'),
+                  content: const Text(
+                    'Your bag, wishlist, orders and addresses on this device will be cleared. You can sign in again anytime.',
+                  ),
                   actions: [
                     TextButton(
                       onPressed: () => Navigator.pop(dialogContext, false),
@@ -200,7 +252,7 @@ class ProfileScreen extends ConsumerWidget {
               if (ok != true || !context.mounted) return;
               ref.read(shopProvider.notifier).signOut();
               showShopToast(context, 'Signed out. See you soon!');
-              context.go('/');
+              context.go('/home');
             },
             icon: const Icon(Icons.logout),
             label: const Text('Log out'),
@@ -211,9 +263,11 @@ class ProfileScreen extends ConsumerWidget {
           ),
         ],
         const SizedBox(height: AppSpacing.xl),
-        const Center(
+        Center(
           child: Text(
-            'SHOP13 · Wear the everyday, beautifully.',
+            AppConfig.mockMode
+                ? 'SHOP13 · Demo build'
+                : 'SHOP13 · Wear the everyday, beautifully.',
             style: TextStyle(color: AppColors.warmGrey, fontSize: 13),
           ),
         ),
@@ -247,13 +301,17 @@ class ProfileScreen extends ConsumerWidget {
                     Icons.home_outlined,
                     color: AppColors.terracotta,
                   ),
-                  title: Text('${address.label} · ${address.name}'),
+                  title: Text(
+                    '${address.label} · ${address.name}'
+                    '${address.id == 'addr-home' ? ' (sample)' : ''}',
+                  ),
                   subtitle: Text('${address.summary}\n${address.phone}'),
                   isThreeLine: true,
                 ),
               const SizedBox(height: AppSpacing.md),
               SizedBox(
                 width: double.infinity,
+                height: 52,
                 child: FilledButton(
                   onPressed: () {
                     Navigator.pop(sheetContext);
@@ -270,6 +328,7 @@ class ProfileScreen extends ConsumerWidget {
   }
 
   void _addAddress(BuildContext context, WidgetRef ref) {
+    final label = TextEditingController(text: 'Home');
     final name = TextEditingController();
     final phone = TextEditingController();
     final line = TextEditingController();
@@ -284,14 +343,32 @@ class ProfileScreen extends ConsumerWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               TextField(
+                controller: label,
+                textInputAction: TextInputAction.next,
+                decoration: const InputDecoration(
+                  labelText: 'Label (Home / Work)',
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
                 controller: name,
+                autofocus: true,
+                textInputAction: TextInputAction.next,
+                autofillHints: const [AutofillHints.name],
                 decoration: const InputDecoration(labelText: 'Full name'),
               ),
               const SizedBox(height: 12),
               TextField(
                 controller: phone,
                 keyboardType: TextInputType.phone,
-                decoration: const InputDecoration(labelText: 'Mobile number'),
+                textInputAction: TextInputAction.next,
+                maxLength: 10,
+                autofillHints: const [AutofillHints.telephoneNumber],
+                decoration: const InputDecoration(
+                  labelText: 'Mobile number',
+                  hintText: '10-digit number',
+                  counterText: '',
+                ),
               ),
               const SizedBox(height: 12),
               TextField(
@@ -314,7 +391,12 @@ class ProfileScreen extends ConsumerWidget {
                     child: TextField(
                       controller: pin,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(labelText: 'PIN code'),
+                      maxLength: 6,
+                      autofillHints: const [AutofillHints.postalCode],
+                      decoration: const InputDecoration(
+                        labelText: 'PIN code',
+                        counterText: '',
+                      ),
                     ),
                   ),
                 ],
@@ -329,12 +411,17 @@ class ProfileScreen extends ConsumerWidget {
           ),
           FilledButton(
             onPressed: () {
-              if (name.text.trim().isEmpty ||
-                  line.text.trim().isEmpty ||
-                  pin.text.trim().length != 6) {
+              final phoneDigits = phone.text.replaceAll(RegExp(r'\D'), '');
+              final pinDigits = pin.text.trim();
+              if (name.text.trim().length < 3 ||
+                  phoneDigits.length != 10 ||
+                  line.text.trim().length < 8 ||
+                  city.text.trim().isEmpty ||
+                  pinDigits.length != 6 ||
+                  pinDigits == '000000') {
                 showShopToast(
                   context,
-                  'Please fill name, address and 6-digit PIN',
+                  'Check name, 10-digit mobile, address, city and PIN',
                 );
                 return;
               }
@@ -343,9 +430,11 @@ class ProfileScreen extends ConsumerWidget {
                   .addAddress(
                     SavedAddress(
                       id: 'addr-${DateTime.now().millisecondsSinceEpoch}',
-                      label: 'Saved',
+                      label: label.text.trim().isEmpty
+                          ? 'Saved'
+                          : label.text.trim(),
                       name: name.text.trim(),
-                      phone: phone.text.trim(),
+                      phone: phoneDigits,
                       line: line.text.trim(),
                       city: city.text.trim(),
                       pinCode: pin.text.trim(),
@@ -358,13 +447,18 @@ class ProfileScreen extends ConsumerWidget {
           ),
         ],
       ),
-    );
+    ).then((_) {
+      for (final c in [label, name, phone, line, city, pin]) {
+        c.dispose();
+      }
+    });
   }
 
-  void _showCoupons(BuildContext context) {
+  void _showCoupons(BuildContext context, WidgetRef ref) {
+    final coupons = ref.read(couponsProvider).value ?? const <Coupon>[];
     showModalBottomSheet<void>(
       context: context,
-      builder: (context) => SafeArea(
+      builder: (sheetContext) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.page),
           child: Column(
@@ -376,16 +470,21 @@ class ProfileScreen extends ConsumerWidget {
                 style: Theme.of(context).textTheme.headlineSmall,
               ),
               const SizedBox(height: AppSpacing.md),
-              const _CouponTile(
-                code: 'WELCOME10',
-                text: '10% off up to ₹300 on orders above ₹999',
-              ),
-              const _CouponTile(
-                code: 'FESTIVE15',
-                text: '15% off up to ₹600 on orders above ₹1,999',
-              ),
+              if (coupons.isEmpty)
+                const Text('No coupons right now. Check back soon.'),
+              for (final coupon in coupons)
+                _CouponTile(
+                  code: coupon.code,
+                  text: coupon.description,
+                  onTap: () async {
+                    await Clipboard.setData(ClipboardData(text: coupon.code));
+                    if (sheetContext.mounted) {
+                      showShopToast(sheetContext, '${coupon.code} copied');
+                    }
+                  },
+                ),
               const Text(
-                'Apply the code in your bag before checkout.',
+                'Tap a code to copy it, then apply it in your bag.',
                 style: TextStyle(color: AppColors.warmGrey),
               ),
             ],
@@ -414,18 +513,27 @@ class ProfileScreen extends ConsumerWidget {
                 icon: Icons.local_shipping_outlined,
                 title: 'Delivery',
                 text:
-                    'Standard delivery in 2–4 days, free above ₹999. '
-                    'Express next-day delivery is available at checkout.',
+                    'Demo checkout only right now. Planned: standard delivery '
+                    'in 2–4 days, free above ₹999, express at checkout.',
               ),
               const _HelpTile(
                 icon: Icons.assignment_return_outlined,
                 title: 'Returns & exchange',
-                text: '7-day easy exchange for size or colour, in store or by pickup.',
+                text:
+                    'Planned at launch: 7-day exchange for size or colour. '
+                    'Not a live policy yet.',
               ),
               const _HelpTile(
+                icon: Icons.straighten_outlined,
+                title: 'Sizing',
+                text: 'Between sizes? Size up for hoodies and jackets. Kids sizes are by age (4-5Y to 10-11Y).',
+              ),
+              _HelpTile(
                 icon: Icons.payments_outlined,
                 title: 'Payments',
-                text: 'Cash on Delivery is available on every order.',
+                text: AppConfig.mockMode
+                    ? 'Demo checkout: Cash on Delivery sample orders only. UPI/cards arrive with the payment gateway.'
+                    : 'Cash on Delivery is available on every order.',
               ),
             ],
           ),
@@ -451,9 +559,11 @@ class _StatCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Expanded(
       child: Pressable(
+        semanticLabel: '$label: $value',
         onTap: onTap,
         child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 18),
+          constraints: const BoxConstraints(minHeight: 104),
+          padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
           decoration: BoxDecoration(
             color: AppColors.white,
             borderRadius: BorderRadius.circular(AppRadius.lg),
@@ -470,7 +580,13 @@ class _StatCard extends StatelessWidget {
                   fontWeight: FontWeight.w900,
                 ),
               ),
-              Text(label, style: Theme.of(context).textTheme.bodySmall),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
             ],
           ),
         ),
@@ -501,6 +617,8 @@ class _MenuTile extends StatelessWidget {
         border: Border.all(color: AppColors.border),
       ),
       child: ListTile(
+        minTileHeight: 68,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
         leading: Container(
           padding: const EdgeInsets.all(10),
           decoration: const BoxDecoration(
@@ -510,7 +628,7 @@ class _MenuTile extends StatelessWidget {
           child: Icon(icon, color: AppColors.terracottaDark, size: 22),
         ),
         title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
-        subtitle: Text(subtitle),
+        subtitle: Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis),
         trailing: const Icon(Icons.chevron_right, color: AppColors.warmGrey),
         onTap: onTap,
       ),
@@ -519,34 +637,53 @@ class _MenuTile extends StatelessWidget {
 }
 
 class _CouponTile extends StatelessWidget {
-  const _CouponTile({required this.code, required this.text});
+  const _CouponTile({required this.code, required this.text, this.onTap});
   final String code;
   final String text;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.white,
         borderRadius: BorderRadius.circular(AppRadius.md),
         border: Border.all(color: AppColors.border),
       ),
-      child: Row(
-        children: [
-          const Icon(Icons.local_offer_outlined, color: AppColors.terracotta),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(code, style: const TextStyle(fontWeight: FontWeight.w800)),
-                Text(text, style: Theme.of(context).textTheme.bodySmall),
-              ],
-            ),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              const Icon(
+                Icons.local_offer_outlined,
+                color: AppColors.terracotta,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      code,
+                      style: const TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                    Text(text, style: Theme.of(context).textTheme.bodySmall),
+                  ],
+                ),
+              ),
+              if (onTap != null)
+                const Icon(
+                  Icons.copy_outlined,
+                  size: 18,
+                  color: AppColors.warmGrey,
+                ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

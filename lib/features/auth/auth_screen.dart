@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/config/app_config.dart';
 import '../../core/services/auth_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_shell.dart';
@@ -31,6 +30,26 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   final _otpControllers = List.generate(6, (_) => TextEditingController());
   final _otpFocus = List.generate(6, (_) => FocusNode());
   String _countryCode = '+91';
+
+  @override
+  void initState() {
+    super.initState();
+    // Audit P1-12: focusing a filled OTP box selects its digit, so
+    // typing replaces it instead of doing nothing.
+    for (var i = 0; i < _otpFocus.length; i++) {
+      final index = i;
+      _otpFocus[index].addListener(() {
+        if (_otpFocus[index].hasFocus &&
+            _otpControllers[index].text.isNotEmpty) {
+          _otpControllers[index].selection = TextSelection(
+            baseOffset: 0,
+            extentOffset: _otpControllers[index].text.length,
+          );
+        }
+      });
+    }
+  }
+
   bool _otpSent = false;
   bool _busy = false;
   String? _error;
@@ -79,6 +98,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     try {
       await ref.read(authServiceProvider).requestPhoneOtp(_phoneE164);
       if (!mounted) return;
+      // Audit P0-22: a resend must not keep the old digits.
+      for (final c in _otpControllers) {
+        c.clear();
+      }
       setState(() => _otpSent = true);
       _startResendTimer();
       _otpFocus.first.requestFocus();
@@ -141,12 +164,33 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     }
   }
 
+  void _onOtpChanged(int index, String value) {
+    setState(() => _error = null);
+    if (value.length > 1) {
+      // Pasted/autofilled code: spread digits across the boxes.
+      final digits = value.replaceAll(RegExp(r'\D'), '');
+      for (var j = 0; j < 6; j++) {
+        _otpControllers[j].text = j < digits.length ? digits[j] : '';
+      }
+      final next = digits.length.clamp(0, 5);
+      _otpFocus[next].requestFocus();
+    } else if (value.isNotEmpty && index < 5) {
+      _otpFocus[index + 1].requestFocus();
+    } else if (value.isEmpty && index > 0) {
+      _otpFocus[index - 1].requestFocus();
+    }
+    if (_otpControllers.every((c) => c.text.length == 1)) {
+      _verifyOtp();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final isMock = ref.watch(authServiceProvider).isMock;
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
+          tooltip: 'Back',
           icon: const Icon(Icons.arrow_back),
           onPressed: () => context.go('/'),
         ),
@@ -160,10 +204,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  const SizedBox(height: AppSpacing.lg),
                   const Center(child: ShopLogo(fontSize: 28)),
                   const SizedBox(height: AppSpacing.xl),
                   Text(
-                    _otpSent ? 'Enter your code' : 'Welcome back',
+                    _otpSent ? 'Enter your code' : 'Sign in',
                     style: Theme.of(context).textTheme.headlineLarge,
                     textAlign: TextAlign.center,
                   ),
@@ -182,7 +227,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                           child: DropdownButtonFormField<String>(
                             initialValue: _countryCode,
                             decoration: const InputDecoration(
-                              labelText: 'Code',
+                              labelText: 'Country',
                             ),
                             items: const [
                               DropdownMenuItem(
@@ -202,8 +247,15 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                 child: Text('+971 AE'),
                               ),
                             ],
-                            onChanged: (value) =>
-                                setState(() => _countryCode = value ?? '+91'),
+                            onChanged: (value) => setState(() {
+                              _countryCode = value ?? '+91';
+                              _error = null;
+                              if (_countryCode == '+91' &&
+                                  _phoneController.text.length > 10) {
+                                _phoneController.text = _phoneController.text
+                                    .substring(0, 10);
+                              }
+                            }),
                           ),
                         ),
                         const SizedBox(width: 12),
@@ -211,7 +263,17 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                           child: TextField(
                             controller: _phoneController,
                             keyboardType: TextInputType.phone,
-                            maxLength: 10,
+                            textInputAction: TextInputAction.done,
+                            autofillHints: const [
+                              AutofillHints.telephoneNumber,
+                            ],
+                            // Audit P1-12: 10-digit cap is India-only.
+                            maxLength: _countryCode == '+91' ? 10 : 15,
+                            onChanged: (_) {
+                              if (_error != null) {
+                                setState(() => _error = null);
+                              }
+                            },
                             inputFormatters: [
                               FilteringTextInputFormatter.digitsOnly,
                             ],
@@ -230,7 +292,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                       onPressed: _busy ? null : _requestOtp,
                       style: FilledButton.styleFrom(
                         backgroundColor: AppColors.terracotta,
-                        minimumSize: const Size.fromHeight(56),
+                        minimumSize: const Size.fromHeight(
+                          AppSpacing.buttonHeight,
+                        ),
                       ),
                       child: _busy
                           ? const SizedBox(
@@ -260,55 +324,72 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                     const SizedBox(height: AppSpacing.lg),
                     OutlinedButton.icon(
                       onPressed: _busy ? null : _google,
-                      icon: const Icon(Icons.g_mobiledata, size: 28),
+                      icon: const Text(
+                        'G',
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
                       label: const Text('Continue with Google'),
                     ),
                   ] else ...[
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        for (var i = 0; i < 6; i++)
-                          SizedBox(
-                            width: 52,
-                            child: TextField(
-                              controller: _otpControllers[i],
-                              focusNode: _otpFocus[i],
-                              keyboardType: TextInputType.number,
-                              textAlign: TextAlign.center,
-                              maxLength: 1,
-                              style: const TextStyle(
-                                fontSize: 22,
-                                fontWeight: FontWeight.w800,
+                    // Audit P1-12: flexible boxes (no overflow under
+                    // 360dp), paste-a-code distributes the digits,
+                    // oneTimeCode autofill, per-box semantics.
+                    AutofillGroup(
+                      child: Row(
+                        children: [
+                          for (var i = 0; i < 6; i++) ...[
+                            if (i > 0) const SizedBox(width: 8),
+                            Expanded(
+                              child: Semantics(
+                                label: 'Code digit ${i + 1} of 6',
+                                child: TextField(
+                                  controller: _otpControllers[i],
+                                  focusNode: _otpFocus[i],
+                                  keyboardType: TextInputType.number,
+                                  textAlign: TextAlign.center,
+                                  textInputAction: i < 5
+                                      ? TextInputAction.next
+                                      : TextInputAction.done,
+                                  autofillHints: i == 0
+                                      ? const [AutofillHints.oneTimeCode]
+                                      : null,
+                                  maxLength: 6,
+                                  style: const TextStyle(
+                                    fontSize: 22,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                  inputFormatters: [
+                                    FilteringTextInputFormatter.digitsOnly,
+                                  ],
+                                  decoration: InputDecoration(
+                                    counterText: '',
+                                    filled: true,
+                                    fillColor: _otpControllers[i].text.isEmpty
+                                        ? AppColors.white
+                                        : AppColors.peach,
+                                    contentPadding: const EdgeInsets.symmetric(
+                                      vertical: 14,
+                                    ),
+                                  ),
+                                  onChanged: (value) => _onOtpChanged(i, value),
+                                ),
                               ),
-                              inputFormatters: [
-                                FilteringTextInputFormatter.digitsOnly,
-                              ],
-                              decoration: const InputDecoration(
-                                counterText: '',
-                              ),
-                              onChanged: (value) {
-                                if (value.isNotEmpty && i < 5) {
-                                  _otpFocus[i + 1].requestFocus();
-                                }
-                                if (value.isEmpty && i > 0) {
-                                  _otpFocus[i - 1].requestFocus();
-                                }
-                                if (_otpControllers.every(
-                                  (c) => c.text.isNotEmpty,
-                                )) {
-                                  _verifyOtp();
-                                }
-                              },
                             ),
-                          ),
-                      ],
+                          ],
+                        ],
+                      ),
                     ),
                     const SizedBox(height: AppSpacing.md),
                     FilledButton(
                       onPressed: _busy ? null : _verifyOtp,
                       style: FilledButton.styleFrom(
                         backgroundColor: AppColors.terracotta,
-                        minimumSize: const Size.fromHeight(56),
+                        minimumSize: const Size.fromHeight(
+                          AppSpacing.buttonHeight,
+                        ),
                       ),
                       child: _busy
                           ? const SizedBox(
@@ -319,7 +400,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                 color: AppColors.white,
                               ),
                             )
-                          : const Text('Verify & Continue'),
+                          : const Text('Verify and continue'),
                     ),
                     const SizedBox(height: AppSpacing.sm),
                     Row(
@@ -356,16 +437,19 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                         color: const Color(0xFFFBE9E7),
                         borderRadius: BorderRadius.circular(AppRadius.md),
                       ),
-                      child: Row(
-                        children: [
-                          const Icon(
-                            Icons.error_outline,
-                            color: AppColors.error,
-                            size: 20,
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(child: Text(_error!)),
-                        ],
+                      child: Semantics(
+                        liveRegion: true,
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.error_outline,
+                              color: AppColors.error,
+                              size: 20,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(child: Text(_error!)),
+                          ],
+                        ),
                       ),
                     ),
                   ],
@@ -374,13 +458,13 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                     Container(
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
-                        color: AppColors.peach.withValues(alpha: 0.55),
+                        color: AppColors.peach,
                         borderRadius: BorderRadius.circular(AppRadius.md),
                       ),
                       child: const Text(
                         'Demo mode: no SMS is sent. Use OTP ${MockAuthService.demoCode} '
                         'to sign in. Connect Supabase to enable real phone OTP and Google sign-in.',
-                        style: TextStyle(fontSize: 13.5),
+                        style: TextStyle(fontSize: 14),
                       ),
                     ),
                   ],
@@ -389,15 +473,12 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                     onPressed: () => context.go('/home'),
                     child: const Text('Continue as guest'),
                   ),
-                  if (AppConfig.mockMode)
-                    const Text(
-                      'Guest browsing uses the sample catalogue.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        color: AppColors.warmGrey,
-                      ),
-                    ),
+                  const SizedBox(height: AppSpacing.sm),
+                  const Text(
+                    'By continuing, you agree to our Terms and Privacy Policy.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 13, color: AppColors.warmGrey),
+                  ),
                 ],
               ),
             ),

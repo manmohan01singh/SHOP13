@@ -34,6 +34,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   bool _express = false;
   PaymentMethod _payment = PaymentMethod.cod;
   bool _placing = false;
+  bool _submitted = false;
+  final _scrollController = ScrollController();
   PackingStage _stage = PackingStage.validating;
 
   @override
@@ -43,22 +45,98 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     _address.dispose();
     _city.dispose();
     _pin.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final shop = ref.watch(shopProvider);
-    final products = ref.watch(productsProvider).value ?? const <Product>[];
-    final totals = cartTotals(
-      shop.cart,
-      products,
-      shop.appliedCoupon,
-      express: _express,
+    final productsAsync = ref.watch(productsProvider);
+    // Audit P0-20: loading/error must not masquerade as an empty bag with
+    // ₹0 totals and a tappable checkout.
+    return productsAsync.when(
+      loading: () => const Scaffold(
+        appBar: ShopAppBar(title: 'Checkout', showCart: false),
+        body: Center(child: CircularProgressIndicator()),
+      ),
+      error: (_, _) => Scaffold(
+        appBar: const ShopAppBar(title: 'Checkout', showCart: false),
+        body: EmptyState(
+          icon: Icons.cloud_off_outlined,
+          title: 'Could not load checkout',
+          message: 'Please check your connection and try again.',
+          actionLabel: 'Retry',
+          onAction: () => ref.invalidate(productsProvider),
+        ),
+      ),
+      data: (products) => _buildCheckout(context, shop, products),
     );
+  }
+
+  Widget _buildCheckout(
+    BuildContext context,
+    ShopState shop,
+    List<Product> products,
+  ) {
+    // Audit P0-16: Buy Now arrives as query parameters and checks out only
+    // that one line; the existing bag (and its coupon) is left untouched.
+    var params = const <String, String>{};
+    try {
+      params = GoRouterState.of(context).uri.queryParameters;
+    } catch (_) {
+      params = const <String, String>{};
+    }
+    CartItem? buyNowItem;
+    var buyNowInvalid = false;
+    final buyNowId = params['buyNow'];
+    if (buyNowId != null) {
+      final product = products.where((p) => p.id == buyNowId).firstOrNull;
+      final size = params['size'];
+      final colour = params['colour'];
+      final quantity = int.tryParse(params['qty'] ?? '');
+      if (product == null ||
+          !product.isActive ||
+          size == null ||
+          !product.sizes.contains(size) ||
+          colour == null ||
+          !product.colours.any((c) => c.name == colour) ||
+          quantity == null ||
+          quantity < 1 ||
+          quantity > product.stock) {
+        buyNowInvalid = true;
+      } else {
+        buyNowItem = CartItem(
+          productId: product.id,
+          size: size,
+          colourName: colour,
+          quantity: quantity,
+        );
+      }
+    }
+    if (buyNowInvalid) {
+      return Scaffold(
+        appBar: const ShopAppBar(title: 'Checkout', showCart: false),
+        body: EmptyState(
+          icon: Icons.search_off_outlined,
+          title: 'This item is not available',
+          message:
+              'The item you tried to buy is no longer available in that '
+              'size, colour or quantity. Your bag has not been changed.',
+          actionLabel: 'Back to shop',
+          onAction: () => context.go('/home'),
+        ),
+      );
+    }
+    final items = buyNowItem != null ? [buyNowItem] : shop.cart;
+    final coupon = buyNowItem != null ? null : shop.appliedCoupon;
+    final totals = cartTotals(items, products, coupon, express: _express);
+    // Audit P0-24: the standard tile's price is computed on its own, so
+    // selecting Express never makes free standard delivery look like ₹49.
+    final standardTotals = cartTotals(items, products, coupon);
     final desktop = MediaQuery.sizeOf(context).width >= 900;
 
-    if (shop.cart.isEmpty && !_placing) {
+    if (items.isEmpty && !_placing) {
       return Scaffold(
         appBar: const ShopAppBar(title: 'Checkout', showCart: false),
         body: EmptyState(
@@ -73,12 +151,19 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
 
     final form = Form(
       key: _formKey,
+      // Errors appear live only after the first Place Order attempt,
+      // so the form does not shout while the user is still typing.
+      autovalidateMode: _submitted
+          ? AutovalidateMode.onUserInteraction
+          : AutovalidateMode.disabled,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _SectionTitle(number: '1', title: 'Your details'),
           TextFormField(
             controller: _name,
+            autofillHints: const [AutofillHints.name],
+            textInputAction: TextInputAction.next,
             textCapitalization: TextCapitalization.words,
             decoration: const InputDecoration(
               labelText: 'Full name',
@@ -91,6 +176,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           const SizedBox(height: 12),
           TextFormField(
             controller: _phone,
+            autofillHints: const [AutofillHints.telephoneNumberNational],
+            textInputAction: TextInputAction.next,
             keyboardType: TextInputType.phone,
             maxLength: 10,
             inputFormatters: [FilteringTextInputFormatter.digitsOnly],
@@ -105,7 +192,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                 ? 'Enter a valid 10-digit mobile number'
                 : null,
           ),
-          const SizedBox(height: AppSpacing.lg),
+          const SizedBox(height: AppSpacing.xl),
           _SectionTitle(number: '2', title: 'Delivery address'),
           if (shop.addresses.isNotEmpty) ...[
             Wrap(
@@ -114,6 +201,11 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                 for (final saved in shop.addresses)
                   ActionChip(
                     avatar: const Icon(Icons.home_outlined, size: 17),
+                    materialTapTargetSize: MaterialTapTargetSize.padded,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 10,
+                    ),
                     label: Text('Use saved ${saved.label}'),
                     onPressed: () => setState(() {
                       _name.text = saved.name;
@@ -131,6 +223,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                       _address.text = saved.line;
                       _city.text = saved.city;
                       _pin.text = saved.pinCode;
+                      // Re-validate so stale red errors clear at once.
+                      if (_submitted) _formKey.currentState?.validate();
                     }),
                   ),
               ],
@@ -139,6 +233,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           ],
           TextFormField(
             controller: _address,
+            autofillHints: const [AutofillHints.streetAddressLine1],
+            textInputAction: TextInputAction.next,
             maxLines: 2,
             decoration: const InputDecoration(
               labelText: 'House / street / landmark',
@@ -154,6 +250,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
               Expanded(
                 child: TextFormField(
                   controller: _city,
+                  autofillHints: const [AutofillHints.addressCity],
+                  textInputAction: TextInputAction.next,
                   decoration: const InputDecoration(labelText: 'City'),
                   validator: (v) =>
                       (v == null || v.trim().isEmpty) ? 'Enter city' : null,
@@ -163,6 +261,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
               Expanded(
                 child: TextFormField(
                   controller: _pin,
+                  autofillHints: const [AutofillHints.postalCode],
+                  textInputAction: TextInputAction.done,
                   keyboardType: TextInputType.number,
                   maxLength: 6,
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
@@ -171,32 +271,36 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                     counterText: '',
                   ),
                   validator: (v) =>
-                      (v == null || v.length != 6) ? 'Enter 6-digit PIN' : null,
+                      (v == null || !RegExp(r'^[1-9]\d{5}$').hasMatch(v))
+                      ? 'Enter a valid 6-digit PIN'
+                      : null,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: AppSpacing.lg),
+          const SizedBox(height: AppSpacing.xl),
           _SectionTitle(number: '3', title: 'Delivery method'),
           _ChoiceTile(
             icon: Icons.local_shipping_outlined,
             title: 'Standard delivery',
-            subtitle: '2–4 days · Free above ₹999',
-            trailing: totals.delivery == 0 && !_express
+            subtitle:
+                '${DeliveryPolicy.standardWindowLabel} · Free above '
+                '${formatRupees(DeliveryPolicy.freeStandardAbovePaise)}',
+            trailing: standardTotals.delivery == 0
                 ? 'FREE'
-                : formatRupees(4900),
+                : formatRupees(DeliveryPolicy.standardFeePaise),
             selected: !_express,
             onTap: () => setState(() => _express = false),
           ),
           _ChoiceTile(
             icon: Icons.bolt_outlined,
             title: 'Express delivery',
-            subtitle: 'Tomorrow, priority packing',
-            trailing: formatRupees(14900),
+            subtitle: 'Tomorrow, ${_expressDateLabel()} · priority packing',
+            trailing: formatRupees(DeliveryPolicy.expressFeePaise),
             selected: _express,
             onTap: () => setState(() => _express = true),
           ),
-          const SizedBox(height: AppSpacing.lg),
+          const SizedBox(height: AppSpacing.xl),
           _SectionTitle(number: '4', title: 'Payment method'),
           for (final method in PaymentMethod.values)
             _ChoiceTile(
@@ -226,11 +330,15 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     );
 
     final summary = _CheckoutSummary(
-      shop: shop,
+      items: items,
       products: products,
       totals: totals,
+      couponCode: coupon?.code,
+      isBuyNow: buyNowItem != null,
+      express: _express,
       placing: _placing,
-      onPlaceOrder: () => _placeOrder(totals),
+      onPlaceOrder: () =>
+          _placeOrder(totals, items: items, isBuyNow: buyNowItem != null),
     );
 
     return PopScope(
@@ -240,7 +348,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         body: Stack(
           children: [
             SingleChildScrollView(
-              padding: const EdgeInsets.all(AppSpacing.page),
+              controller: _scrollController,
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
               child: Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(
@@ -279,11 +388,42 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     );
   }
 
+  String _expressDateLabel() {
+    final tomorrow = DateTime.now().add(const Duration(days: 1));
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    return '${tomorrow.day} ${months[tomorrow.month - 1]}';
+  }
+
   Future<void> _placeOrder(
-    ({int subtotal, int discount, int delivery, int total}) totals,
-  ) async {
+    ({int subtotal, int discount, int delivery, int total}) totals, {
+    required List<CartItem> items,
+    required bool isBuyNow,
+  }) async {
+    setState(() => _submitted = true);
     if (!_formKey.currentState!.validate()) {
       showShopToast(context, 'Please complete the highlighted fields');
+      // Errors may be off-screen above the Place Order button; take
+      // the user to them instead of leaving a toast-only failure.
+      if (_scrollController.hasClients) {
+        await _scrollController.animateTo(
+          0,
+          duration: const Duration(milliseconds: 350),
+          curve: Curves.easeOut,
+        );
+      }
       return;
     }
     final shop = ref.read(shopProvider);
@@ -298,7 +438,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     // Each animation stage maps to a real step of placing the order.
     // 1) Validate stock for every line.
     await Future<void>.delayed(const Duration(milliseconds: 650));
-    for (final item in shop.cart) {
+    for (final item in items) {
       final product = byId[item.productId];
       if (product == null || product.stock < item.quantity) {
         if (!mounted) return;
@@ -339,7 +479,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       id: 'order-${now.millisecondsSinceEpoch}',
       number: 'S13-${1000 + shop.orders.length + 1}',
       lines: [
-        for (final item in shop.cart)
+        for (final item in items)
           OrderLine(
             productId: item.productId,
             name: byId[item.productId]!.name,
@@ -366,7 +506,26 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     if (!mounted) return;
     setState(() => _stage = PackingStage.sealing);
     await Future<void>.delayed(const Duration(milliseconds: 650));
+    // Snapshot the bag before placeOrder clears it, so a Buy Now order
+    // leaves the customer's existing bag and coupon exactly as they were.
+    final savedCart = isBuyNow ? [...shop.cart] : const <CartItem>[];
+    final savedCoupon = isBuyNow ? shop.appliedCoupon : null;
     ref.read(shopProvider.notifier).placeOrder(order);
+    if (isBuyNow) {
+      final notifier = ref.read(shopProvider.notifier);
+      for (final item in savedCart) {
+        final product = byId[item.productId];
+        if (product != null) {
+          notifier.addToCart(
+            product,
+            size: item.size,
+            colourName: item.colourName,
+            quantity: item.quantity,
+          );
+        }
+      }
+      if (savedCoupon != null) notifier.applyCoupon(savedCoupon);
+    }
 
     if (!mounted) return;
     setState(() => _stage = PackingStage.labelling);
@@ -432,83 +591,104 @@ class _ChoiceTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Pressable(
-        onTap: enabled ? onTap : () {},
-        child: AnimatedContainer(
-          duration: AppMotion.normal,
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: enabled ? AppColors.white : AppColors.cream,
-            borderRadius: BorderRadius.circular(AppRadius.md),
-            border: Border.all(
-              color: selected ? AppColors.terracotta : AppColors.border,
-              width: selected ? 2 : 1,
-            ),
+    final tile = AnimatedContainer(
+      duration: AppMotion.normal,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: !enabled
+            ? AppColors.peach
+            : selected
+            ? AppColors.peach
+            : AppColors.white,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        border: Border.all(
+          color: selected ? AppColors.terracotta : AppColors.border,
+          width: selected ? 2 : 1,
+        ),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            icon,
+            color: enabled ? AppColors.terracotta : AppColors.warmGrey,
+            size: 26,
           ),
-          child: Row(
-            children: [
-              Icon(
-                icon,
-                color: enabled ? AppColors.terracotta : AppColors.warmGrey,
-                size: 26,
-              ),
-              const SizedBox(width: 13),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        color: enabled
-                            ? AppColors.charcoal
-                            : AppColors.warmGrey,
-                      ),
-                    ),
-                    Text(
-                      subtitle,
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  ],
-                ),
-              ),
-              if (trailing.isNotEmpty)
+          const SizedBox(width: 13),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
                 Text(
-                  trailing,
+                  title,
                   style: TextStyle(
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     color: enabled ? AppColors.charcoal : AppColors.warmGrey,
                   ),
                 ),
-              const SizedBox(width: 10),
-              Icon(
-                selected
-                    ? Icons.radio_button_checked
-                    : Icons.radio_button_unchecked,
-                color: selected ? AppColors.terracotta : AppColors.border,
-              ),
-            ],
+                Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
+              ],
+            ),
           ),
-        ),
+          if (trailing.isNotEmpty)
+            Text(
+              trailing,
+              style: TextStyle(
+                fontWeight: FontWeight.w800,
+                color: enabled ? AppColors.charcoal : AppColors.warmGrey,
+              ),
+            ),
+          const SizedBox(width: 10),
+          Icon(
+            selected
+                ? Icons.radio_button_checked
+                : Icons.radio_button_unchecked,
+            // Unselected ring was border-grey on white (1.24:1).
+            color: selected ? AppColors.charcoal : AppColors.warmGrey,
+          ),
+        ],
       ),
+    );
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: enabled
+          ? Semantics(
+              button: true,
+              selected: selected,
+              label:
+                  '$title, $subtitle'
+                  '${trailing.isEmpty ? '' : ', $trailing'}',
+              onTap: onTap,
+              child: ExcludeSemantics(
+                child: Pressable(onTap: onTap, child: tile),
+              ),
+            )
+          // Disabled tiles (UPI/card "Soon") must not be announced as
+          // tappable buttons that do nothing (audit P1-2).
+          : Semantics(
+              label: '$title, $subtitle, not available yet',
+              child: ExcludeSemantics(child: tile),
+            ),
     );
   }
 }
 
 class _CheckoutSummary extends StatelessWidget {
   const _CheckoutSummary({
-    required this.shop,
+    required this.items,
     required this.products,
     required this.totals,
+    required this.couponCode,
+    required this.isBuyNow,
+    required this.express,
     required this.placing,
     required this.onPlaceOrder,
   });
 
-  final ShopState shop;
+  final List<CartItem> items;
   final List<Product> products;
+  final String? couponCode;
+  final bool isBuyNow;
+  final bool express;
   final ({int subtotal, int discount, int delivery, int total}) totals;
   final bool placing;
   final VoidCallback onPlaceOrder;
@@ -528,8 +708,15 @@ class _CheckoutSummary extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text('Order summary', style: Theme.of(context).textTheme.titleLarge),
+          if (isBuyNow) ...[
+            const SizedBox(height: 6),
+            Text(
+              'Buy Now: only this item. Your bag stays as it is.',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ],
           const SizedBox(height: AppSpacing.md),
-          for (final item in shop.cart)
+          for (final item in items)
             if (byId[item.productId] != null)
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
@@ -575,7 +762,7 @@ class _CheckoutSummary extends StatelessWidget {
           _Row(label: 'Subtotal', value: formatRupees(totals.subtotal)),
           if (totals.discount > 0)
             _Row(
-              label: 'Discount (${shop.appliedCoupon?.code})',
+              label: 'Discount ($couponCode)',
               value: '- ${formatRupees(totals.discount)}',
               color: AppColors.success,
             ),
@@ -607,12 +794,30 @@ class _CheckoutSummary extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppSpacing.lg),
+          if (!express && totals.delivery > 0) ...[
+            Text(
+              'Add ${formatRupees(DeliveryPolicy.freeStandardAbovePaise - (totals.subtotal - totals.discount))} '
+              'more for free standard delivery',
+              style: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: AppColors.warmGrey,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+          ],
           GradientButton(
             label: placing
                 ? 'Placing your order…'
                 : 'Place Order · ${formatRupees(totals.total)}',
             icon: Icons.inventory_2_outlined,
             onPressed: placing ? null : onPlaceOrder,
+          ),
+          const SizedBox(height: 10),
+          const Text(
+            'Cash on Delivery — pay when your order reaches you.',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 12.5, color: AppColors.warmGrey),
           ),
         ],
       ),

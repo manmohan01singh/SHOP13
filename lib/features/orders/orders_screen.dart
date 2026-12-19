@@ -9,6 +9,24 @@ import '../../core/widgets/delivery_animation.dart';
 import '../catalog/domain/models.dart';
 import '../shop/shop_state.dart';
 
+String _formatDate(DateTime date) {
+  const months = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+  return '${date.day} ${months[date.month - 1]} ${date.year}';
+}
+
 class OrdersScreen extends ConsumerWidget {
   const OrdersScreen({super.key});
 
@@ -25,69 +43,88 @@ class OrdersScreen extends ConsumerWidget {
               actionLabel: 'Start shopping',
               onAction: () => context.go('/home'),
             )
-          : ListView(
-              padding: const EdgeInsets.all(AppSpacing.page),
-              children: [
-                for (var i = 0; i < orders.length; i++)
-                  FadeSlideIn(
-                    index: i,
-                    child: Pressable(
-                      onTap: () => context.push('/orders/${orders[i].id}'),
-                      child: Container(
-                        margin: const EdgeInsets.only(bottom: 14),
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: AppColors.white,
-                          borderRadius: BorderRadius.circular(AppRadius.lg),
-                          border: Border.all(color: AppColors.border),
-                          boxShadow: AppShadows.card,
+          : ListView.builder(
+              // Audit P0-14/P1-30: nav clearance, builder, keys.
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.page,
+                AppSpacing.page,
+                AppSpacing.page,
+                AppSpacing.bottomNavClearance,
+              ),
+              itemCount: orders.length,
+              itemBuilder: (context, i) {
+                final order = orders[i];
+                final itemCount = order.lines.fold<int>(
+                  0,
+                  (sum, l) => sum + l.quantity,
+                );
+                final names = order.lines.isEmpty
+                    ? ''
+                    : order.lines.length == 1
+                    ? order.lines.first.name
+                    : '${order.lines.first.name} +${order.lines.length - 1} more';
+                return Pressable(
+                  key: ValueKey(order.id),
+                  semanticLabel:
+                      'Order ${order.number}, placed ${_formatDate(order.placedAt)}, '
+                      '$itemCount ${itemCount == 1 ? 'item' : 'items'}, '
+                      '${formatRupees(order.totalPaise)}, ${order.status.label}. View tracking',
+                  onTap: () => context.push('/orders/${order.id}'),
+                  child: Container(
+                    margin: const EdgeInsets.only(bottom: 14),
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: AppColors.white,
+                      borderRadius: BorderRadius.circular(AppRadius.lg),
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: Row(
+                      children: [
+                        SizedBox(
+                          width: 62,
+                          height: 76,
+                          child: ShopImage(
+                            source: order.lines.first.imageAsset,
+                            borderRadius: BorderRadius.circular(AppRadius.md),
+                          ),
                         ),
-                        child: Row(
-                          children: [
-                            SizedBox(
-                              width: 62,
-                              height: 76,
-                              child: ShopImage(
-                                source: orders[i].lines.first.imageAsset,
-                                borderRadius: BorderRadius.circular(
-                                  AppRadius.md,
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Order ${order.number}',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 16,
                                 ),
                               ),
-                            ),
-                            const SizedBox(width: 14),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Order ${orders[i].number}',
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w800,
-                                      fontSize: 15.5,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 3),
-                                  Text(
-                                    '${orders[i].lines.length} ${orders[i].lines.length == 1 ? 'item' : 'items'} · ${formatRupees(orders[i].totalPaise)}',
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .bodySmall,
-                                  ),
-                                  const SizedBox(height: 7),
-                                  _StatusChip(status: orders[i].status),
-                                ],
+                              const SizedBox(height: 3),
+                              // Audit P1-15/P2-21: date, product
+                              // names, real quantity count.
+                              Text(
+                                '$names\n${_formatDate(order.placedAt)} · $itemCount ${itemCount == 1 ? 'item' : 'items'} · ${formatRupees(order.totalPaise)}',
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context).textTheme.bodySmall,
                               ),
-                            ),
-                            const Icon(
-                              Icons.chevron_right,
-                              color: AppColors.warmGrey,
-                            ),
-                          ],
+                              const SizedBox(height: 7),
+                              _StatusChip(status: order.status),
+                            ],
+                          ),
                         ),
-                      ),
+                        const ExcludeSemantics(
+                          child: Icon(
+                            Icons.chevron_right,
+                            color: AppColors.warmGrey,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-              ],
+                );
+              },
             ),
     );
   }
@@ -106,13 +143,24 @@ class _StatusChip extends StatelessWidget {
         color: delivered ? const Color(0xFFEAF3EC) : AppColors.peach,
         borderRadius: BorderRadius.circular(AppRadius.pill),
       ),
-      child: Text(
-        status.label,
-        style: TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w800,
-          color: delivered ? AppColors.success : AppColors.terracottaDark,
-        ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            delivered ? Icons.check_circle : Icons.local_shipping_outlined,
+            size: 14,
+            color: delivered ? AppColors.success : AppColors.terracottaDark,
+          ),
+          const SizedBox(width: 5),
+          Text(
+            status.label,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w800,
+              color: delivered ? AppColors.success : AppColors.terracottaDark,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -133,8 +181,7 @@ class OrderDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final order = ref
-        .watch(shopProvider)
-        .orders
+        .watch(shopProvider.select((s) => s.orders))
         .where((o) => o.id == orderId)
         .firstOrNull;
 
@@ -154,7 +201,12 @@ class OrderDetailScreen extends ConsumerWidget {
     return Scaffold(
       appBar: const ShopAppBar(title: 'Track Order', showCart: false),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppSpacing.page),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.page,
+          AppSpacing.page,
+          AppSpacing.page,
+          AppSpacing.bottomNavClearance,
+        ),
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 760),
@@ -170,18 +222,21 @@ class OrderDetailScreen extends ConsumerWidget {
                     curve: Curves.easeOutBack,
                     builder: (context, t, child) =>
                         Transform.scale(scale: t, child: child),
-                    child: Container(
-                      width: 92,
-                      height: 92,
-                      margin: const EdgeInsets.symmetric(horizontal: 120),
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFEAF3EC),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        Icons.check_rounded,
-                        size: 52,
-                        color: AppColors.success,
+                    // Audit P1-15: centred fixed circle, no 120dp
+                    // margin that breaks on narrow screens.
+                    child: Center(
+                      child: Container(
+                        width: 92,
+                        height: 92,
+                        decoration: const BoxDecoration(
+                          color: Color(0xFFEAF3EC),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.check_rounded,
+                          size: 52,
+                          color: AppColors.success,
+                        ),
                       ),
                     ),
                   ),
@@ -203,12 +258,11 @@ class OrderDetailScreen extends ConsumerWidget {
                 DeliveryAnimation(status: order.status),
                 const SizedBox(height: AppSpacing.lg),
                 Container(
-                  padding: const EdgeInsets.all(22),
+                  padding: const EdgeInsets.all(AppSpacing.page),
                   decoration: BoxDecoration(
                     color: AppColors.white,
                     borderRadius: BorderRadius.circular(AppRadius.xl),
                     border: Border.all(color: AppColors.border),
-                    boxShadow: AppShadows.soft,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -240,7 +294,7 @@ class OrderDetailScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: AppSpacing.lg),
                 Container(
-                  padding: const EdgeInsets.all(22),
+                  padding: const EdgeInsets.all(AppSpacing.page),
                   decoration: BoxDecoration(
                     color: AppColors.white,
                     borderRadius: BorderRadius.circular(AppRadius.xl),
@@ -319,7 +373,7 @@ class OrderDetailScreen extends ConsumerWidget {
                           const Text(
                             'Total',
                             style: TextStyle(
-                              fontSize: 16.5,
+                              fontSize: 16,
                               fontWeight: FontWeight.w800,
                             ),
                           ),
@@ -328,7 +382,7 @@ class OrderDetailScreen extends ConsumerWidget {
                             formatRupees(order.totalPaise),
                             style: const TextStyle(
                               fontSize: 19,
-                              fontWeight: FontWeight.w900,
+                              fontWeight: FontWeight.w800,
                             ),
                           ),
                         ],
@@ -338,7 +392,7 @@ class OrderDetailScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: AppSpacing.lg),
                 Container(
-                  padding: const EdgeInsets.all(22),
+                  padding: const EdgeInsets.all(AppSpacing.page),
                   decoration: BoxDecoration(
                     color: AppColors.white,
                     borderRadius: BorderRadius.circular(AppRadius.xl),
@@ -365,20 +419,19 @@ class OrderDetailScreen extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: AppSpacing.xl),
+                _ReorderButton(order: order),
+                const SizedBox(height: 10),
                 FilledButton(
                   onPressed: () => context.go('/home'),
                   style: FilledButton.styleFrom(
                     backgroundColor: AppColors.terracotta,
-                    minimumSize: const Size.fromHeight(56),
+                    minimumSize: const Size.fromHeight(AppSpacing.buttonHeight),
                   ),
-                  child: const Text('Continue Shopping'),
+                  child: const Text('Continue shopping'),
                 ),
                 const SizedBox(height: 10),
-                OutlinedButton(
+                TextButton(
                   onPressed: () => context.go('/orders'),
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size.fromHeight(52),
-                  ),
                   child: const Text('View all orders'),
                 ),
               ],
@@ -387,24 +440,6 @@ class OrderDetailScreen extends ConsumerWidget {
         ),
       ),
     );
-  }
-
-  String _formatDate(DateTime date) {
-    const months = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-    ];
-    return '${date.day} ${months[date.month - 1]} ${date.year}';
   }
 }
 
@@ -464,79 +499,138 @@ class _TimelineStep extends StatelessWidget {
   Widget build(BuildContext context) {
     final done = state == _StepState.done;
     final current = state == _StepState.current;
-    return FadeSlideIn(
-      index: index,
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Column(
+    final stateLabel = done
+        ? 'completed'
+        : current
+        ? (label == OrderStatus.delivered.label ? 'completed' : 'in progress')
+        : 'upcoming';
+    return Semantics(
+      label: '$label, $stateLabel',
+      child: ExcludeSemantics(
+        child: FadeSlideIn(
+          index: index,
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                AnimatedContainer(
-                  duration: AppMotion.normal,
-                  width: current ? 46 : 38,
-                  height: current ? 46 : 38,
-                  decoration: BoxDecoration(
-                    color: done || current
-                        ? AppColors.terracotta
-                        : AppColors.peach,
-                    shape: BoxShape.circle,
-                    boxShadow: current ? AppShadows.soft : null,
-                  ),
-                  child: Icon(
-                    done ? Icons.check : icon,
-                    size: current ? 23 : 19,
-                    color: done || current
-                        ? AppColors.white
-                        : AppColors.terracottaDark,
-                  ),
-                ),
-                if (!isLast)
-                  Expanded(
-                    child: Container(
-                      width: 3,
-                      margin: const EdgeInsets.symmetric(vertical: 4),
-                      decoration: BoxDecoration(
-                        color: done ? AppColors.terracotta : AppColors.peach,
-                        borderRadius: BorderRadius.circular(AppRadius.pill),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Padding(
-                padding: EdgeInsets.only(top: current ? 11 : 8, bottom: 22),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                Column(
                   children: [
-                    Text(
-                      label,
-                      style: TextStyle(
-                        fontSize: 15.5,
-                        fontWeight: current ? FontWeight.w800 : FontWeight.w600,
-                        color: state == _StepState.upcoming
-                            ? AppColors.warmGrey
-                            : AppColors.charcoal,
+                    AnimatedContainer(
+                      duration: AppMotion.normal,
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: done || current
+                            ? AppColors.terracotta
+                            : AppColors.peach,
+                        shape: BoxShape.circle,
+                        boxShadow: current ? AppShadows.soft : null,
+                      ),
+                      child: Icon(
+                        done ? Icons.check : icon,
+                        size: 21,
+                        color: done || current
+                            ? AppColors.white
+                            : AppColors.terracottaDark,
                       ),
                     ),
-                    if (current)
-                      const Text(
-                        'In progress',
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.terracottaDark,
+                    if (!isLast)
+                      Expanded(
+                        child: Container(
+                          width: 3,
+                          margin: const EdgeInsets.symmetric(vertical: 4),
+                          decoration: BoxDecoration(
+                            color: done
+                                ? AppColors.terracotta
+                                : AppColors.border,
+                            borderRadius: BorderRadius.circular(AppRadius.pill),
+                          ),
                         ),
                       ),
                   ],
                 ),
-              ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 10, bottom: 22),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          label,
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: current
+                                ? FontWeight.w800
+                                : FontWeight.w600,
+                            color: state == _StepState.upcoming
+                                ? AppColors.warmGrey
+                                : AppColors.charcoal,
+                          ),
+                        ),
+                        if (current)
+                          Text(
+                            label == OrderStatus.delivered.label
+                                ? 'Completed'
+                                : 'In progress',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.terracottaDark,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
+    );
+  }
+}
+
+class _ReorderButton extends ConsumerWidget {
+  const _ReorderButton({required this.order});
+  final ShopOrder order;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final products = ref.watch(productsProvider).value;
+    if (products == null) return const SizedBox.shrink();
+    final byId = {for (final p in products) p.id: p};
+    final available = order.lines
+        .where((l) => byId[l.productId]?.inStock ?? false)
+        .toList();
+    if (available.isEmpty) return const SizedBox.shrink();
+    return OutlinedButton.icon(
+      onPressed: () {
+        for (final line in available) {
+          ref
+              .read(shopProvider.notifier)
+              .addToCart(
+                byId[line.productId]!,
+                size: line.size,
+                colourName: line.colourName,
+                quantity: line.quantity,
+              );
+        }
+        showShopToast(
+          context,
+          available.length == order.lines.length
+              ? 'Items added to your bag'
+              : 'Available items added to your bag',
+          actionLabel: 'View bag',
+          onAction: () => context.go('/cart'),
+        );
+      },
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size.fromHeight(AppSpacing.buttonHeight),
+      ),
+      icon: const Icon(Icons.replay),
+      label: const Text('Reorder items'),
     );
   }
 }
@@ -583,7 +677,9 @@ class _DetailRow extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, color: AppColors.terracotta, size: 24),
+        ExcludeSemantics(
+          child: Icon(icon, color: AppColors.terracotta, size: 24),
+        ),
         const SizedBox(width: 13),
         Expanded(
           child: Column(

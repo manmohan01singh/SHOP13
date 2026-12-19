@@ -8,10 +8,32 @@ enum Department {
   const Department(this.label);
   final String label;
 
-  static Department fromSlug(String slug) => Department.values.firstWhere(
-    (d) => d.name == slug,
-    orElse: () => Department.men,
-  );
+  /// Strict lookup for routing (audit P0-19): an unknown department slug
+  /// returns null so the UI can show a not-found state instead of silently
+  /// substituting Men.
+  static Department? tryFromSlug(String? slug) {
+    for (final department in Department.values) {
+      if (department.name == slug) return department;
+    }
+    return null;
+  }
+
+  /// Lenient lookup kept only for catalogue data rows; routing must use
+  /// [tryFromSlug] and handle null explicitly.
+  static Department fromSlug(String slug) =>
+      tryFromSlug(slug) ?? Department.men;
+}
+
+/// Single source of truth for the delivery promise shown to customers
+/// (audit P0-24). Product and checkout copy must read from here so the
+/// window and fees cannot contradict each other between screens.
+abstract final class DeliveryPolicy {
+  static const standardMinDays = 2;
+  static const standardMaxDays = 4;
+  static const standardWindowLabel = '2–4 days';
+  static const standardFeePaise = 4900;
+  static const expressFeePaise = 14900;
+  static const freeStandardAbovePaise = 99900;
 }
 
 class Category {
@@ -98,7 +120,20 @@ class Product {
   final bool isActive;
 
   bool get inStock => stock > 0;
+  bool get outOfStock => stock <= 0;
   bool get lowStock => stock > 0 && stock <= 5;
+
+  /// True only when real ratings exist; UI must hide stars otherwise
+  /// instead of showing "0.0 (0)" (audit P0-17).
+  bool get hasRating => ratingCount > 0 && rating > 0;
+
+  /// Money saved vs compare-at price, 0 when there is no discount.
+  int get savingsPaise {
+    final compare = compareAtPaise;
+    if (compare == null || compare <= pricePaise) return 0;
+    return compare - pricePaise;
+  }
+
   int get discountPercent {
     final compare = compareAtPaise;
     if (compare == null || compare <= pricePaise) return 0;
@@ -308,18 +343,31 @@ class ShopUser {
   final String? email;
 }
 
-/// Indian-format rupee string from paise, e.g. 129900 -> ₹1,299
+/// Indian-format rupee string from paise, e.g. 129900 -> ₹1,299.
+/// Paise are shown when non-zero (129950 -> ₹1,299.50) and negatives
+/// group correctly (-12345600 -> -₹1,23,456) instead of being mangled.
 String formatRupees(int paise) {
-  final rupees = paise ~/ 100;
+  final sign = paise < 0 ? '-' : '';
+  final absolute = paise.abs();
+  final rupees = absolute ~/ 100;
+  final remainder = absolute % 100;
   final s = rupees.toString();
-  if (s.length <= 3) return '₹$s';
-  final last3 = s.substring(s.length - 3);
-  var rest = s.substring(0, s.length - 3);
-  final parts = <String>[];
-  while (rest.length > 2) {
-    parts.insert(0, rest.substring(rest.length - 2));
-    rest = rest.substring(0, rest.length - 2);
+  String grouped;
+  if (s.length <= 3) {
+    grouped = s;
+  } else {
+    final last3 = s.substring(s.length - 3);
+    var rest = s.substring(0, s.length - 3);
+    final parts = <String>[];
+    while (rest.length > 2) {
+      parts.insert(0, rest.substring(rest.length - 2));
+      rest = rest.substring(0, rest.length - 2);
+    }
+    if (rest.isNotEmpty) parts.insert(0, rest);
+    grouped = '${parts.join(',')},$last3';
   }
-  if (rest.isNotEmpty) parts.insert(0, rest);
-  return '₹${parts.join(',')},$last3';
+  final paisePart = remainder == 0
+      ? ''
+      : '.${remainder.toString().padLeft(2, '0')}';
+  return '$sign₹$grouped$paisePart';
 }

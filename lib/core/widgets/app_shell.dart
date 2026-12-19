@@ -13,7 +13,7 @@ import 'fly_to_cart.dart';
 
 /// Responsive shell: bottom navigation on phones, premium top header with
 /// department navigation on tablet/desktop. Content is width-capped.
-class AppShell extends ConsumerWidget {
+class AppShell extends StatelessWidget {
   const AppShell({super.key, required this.index, required this.child});
 
   /// 0 Home, 1 Categories, 2 Wishlist, 3 Orders, 4 Profile
@@ -23,17 +23,19 @@ class AppShell extends ConsumerWidget {
   static const _routes = ['/home', '/shop', '/wishlist', '/orders', '/profile'];
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
+    // No shop watch here (audit P0-4): cart/wishlist changes must not
+    // rebuild the shell (and through it, the page). Header/app-bar
+    // select only the slices they render.
     final width = MediaQuery.sizeOf(context).width;
     final desktop = width >= 900;
-    final shop = ref.watch(shopProvider);
 
     return Scaffold(
       extendBody: true,
       backgroundColor: AppColors.white,
       body: Column(
         children: [
-          if (desktop) _DesktopHeader(index: index, shop: shop),
+          if (desktop) _DesktopHeader(index: index),
           Expanded(
             child: Center(
               child: ConstrainedBox(
@@ -46,17 +48,14 @@ class AppShell extends ConsumerWidget {
           ),
         ],
       ),
-      bottomNavigationBar: desktop
-          ? null
-          : _MobileNav(index: index, cartCount: shop.cartCount),
+      bottomNavigationBar: desktop ? null : _MobileNav(index: index),
     );
   }
 }
 
 class _MobileNav extends StatelessWidget {
-  const _MobileNav({required this.index, required this.cartCount});
+  const _MobileNav({required this.index});
   final int index;
-  final int cartCount;
 
   @override
   Widget build(BuildContext context) {
@@ -74,74 +73,134 @@ class _MobileNav extends StatelessWidget {
     return SafeArea(
       top: false,
       child: Container(
-        margin: const EdgeInsets.fromLTRB(46, 2, 46, 14),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                AppColors.white.withValues(alpha: 0.96),
-                const Color(0xFFF2F2F2).withValues(alpha: 0.96),
-              ],
-            ),
-            borderRadius: BorderRadius.circular(30),
-            border: Border.all(
-              color: AppColors.white.withValues(alpha: 0.9),
-              width: 1.4,
-            ),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x26111111),
-                blurRadius: 20,
-                offset: Offset(0, 10),
+        // Narrower side margins (was 46): labels like Profile/
+        // Categories were truncating at the pill edge.
+        margin: const EdgeInsets.fromLTRB(24, 2, 24, 14),
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    AppColors.white.withValues(alpha: 0.96),
+                    const Color(0xFFF2F2F2).withValues(alpha: 0.96),
+                  ],
+                ),
+                borderRadius: BorderRadius.circular(28),
+                border: Border.all(color: const Color(0xFFE5E5E5)),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x26111111),
+                    blurRadius: 20,
+                    offset: Offset(0, 10),
+                  ),
+                ],
               ),
-            ],
-          ),
-          child: Row(
-            children: [
-              for (var i = 0; i < items.length; i++)
-                Expanded(
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(AppRadius.md),
-                    onTap: () => context.go(AppShell._routes[i]),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 38,
-                          height: 38,
-                          decoration: BoxDecoration(
-                            color: index == i
-                                ? AppColors.charcoal
-                                : Colors.transparent,
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            index == i ? items[i].$2 : items[i].$1,
-                            size: 21,
-                            color: index == i
-                                ? AppColors.white
-                                : AppColors.charcoal,
-                          ),
+              child: Row(
+                children: [
+                  for (var i = 0; i < items.length; i++)
+                    Expanded(
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(AppRadius.md),
+                        onTap: () => context.go(AppShell._routes[i]),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 38,
+                              height: 38,
+                              decoration: BoxDecoration(
+                                color: index == i
+                                    ? AppColors.charcoal
+                                    : Colors.transparent,
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(
+                                index == i ? items[i].$2 : items[i].$1,
+                                size: 21,
+                                color: index == i
+                                    ? AppColors.white
+                                    : AppColors.charcoal,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            // Label never truncates: scales to fit its slot
+                            // instead of cutting to "Profil"/"Categorie…".
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                items[i].$3,
+                                maxLines: 1,
+                                softWrap: false,
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: index == i
+                                      ? FontWeight.w800
+                                      : FontWeight.w500,
+                                  color: AppColors.charcoal,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: 3),
-                        Text(
-                          items[i].$3,
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: index == i
-                                ? FontWeight.w800
-                                : FontWeight.w500,
-                            color: AppColors.charcoal,
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
+                ],
+              ),
+            ),
+            // Bag badge on the nav (audit P0-13): only when the bag
+            // has items; taps through to the bag. Own consumer so
+            // cart changes rebuild only this pill.
+            const Positioned(top: -12, right: -6, child: _NavBagBadge()),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Small bag pill overlapping the floating nav's top-right corner.
+class _NavBagBadge extends ConsumerWidget {
+  const _NavBagBadge();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final cartCount = ref.watch(shopProvider.select((s) => s.cartCount));
+    if (cartCount == 0) return const SizedBox.shrink();
+    return Semantics(
+      button: true,
+      label: 'Bag, $cartCount item${cartCount == 1 ? '' : 's'}',
+      child: Material(
+        color: AppColors.charcoal,
+        shape: const StadiumBorder(),
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: () => context.go('/cart'),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.shopping_bag_outlined,
+                  size: 16,
+                  color: AppColors.white,
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  '$cartCount',
+                  style: const TextStyle(
+                    color: AppColors.white,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -150,12 +209,14 @@ class _MobileNav extends StatelessWidget {
 }
 
 class _DesktopHeader extends ConsumerWidget {
-  const _DesktopHeader({required this.index, required this.shop});
+  const _DesktopHeader({required this.index});
   final int index;
-  final ShopState shop;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final (selectedDepartment, cartCount, cartPulse) = ref.watch(
+      shopProvider.select((s) => (s.department, s.cartCount, s.cartPulse)),
+    );
     return Container(
       decoration: const BoxDecoration(
         color: AppColors.cream,
@@ -193,7 +254,7 @@ class _DesktopHeader extends ConsumerWidget {
                         style: TextStyle(
                           letterSpacing: 1.2,
                           fontWeight: FontWeight.w700,
-                          color: shop.department == department && index == 1
+                          color: selectedDepartment == department && index == 1
                               ? AppColors.terracottaDark
                               : AppColors.charcoal,
                         ),
@@ -203,8 +264,9 @@ class _DesktopHeader extends ConsumerWidget {
                 const Spacer(),
                 IconButton(
                   tooltip: 'Search',
-                  onPressed: () =>
-                      context.go('/shop/${shop.department.name}/all'),
+                  onPressed: () => context.go(
+                    '/shop/${selectedDepartment.name}/all?focusSearch=1',
+                  ),
                   icon: const Icon(Icons.search),
                 ),
                 IconButton(
@@ -213,8 +275,8 @@ class _DesktopHeader extends ConsumerWidget {
                   icon: const Icon(Icons.favorite_border),
                 ),
                 CartIconButton(
-                  count: shop.cartCount,
-                  pulse: shop.cartPulse,
+                  count: cartCount,
+                  pulse: cartPulse,
                   onTap: () => context.go('/cart'),
                 ),
                 IconButton(
@@ -244,21 +306,16 @@ class ShopLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final name = Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(Icons.eco, size: fontSize * 1.05, color: AppColors.terracotta),
-        const SizedBox(width: 5),
-        Text(
-          AppConfig.storeName,
-          style: TextStyle(
-            fontSize: fontSize,
-            fontWeight: FontWeight.w900,
-            letterSpacing: 1.6,
-            color: light ? AppColors.white : AppColors.charcoal,
-          ),
-        ),
-      ],
+    // Wordmark only: the old eco-leaf icon read organic/food, not
+    // fashion (audit P1-18). ASOS-style plain bold wordmark.
+    final name = Text(
+      AppConfig.storeName,
+      style: TextStyle(
+        fontSize: fontSize,
+        fontWeight: FontWeight.w900,
+        letterSpacing: 2,
+        color: light ? AppColors.white : AppColors.charcoal,
+      ),
     );
     if (!showTagline) return name;
     // One line, centred: SHOP13 · Fashion Store (owner fix).
@@ -275,7 +332,7 @@ class ShopLogo extends StatelessWidget {
               fontSize: fontSize * 0.52,
               fontWeight: FontWeight.w500,
               letterSpacing: 0.4,
-              color: light ? AppColors.peach : const Color(0xFF5C534C),
+              color: light ? AppColors.peach : AppColors.warmGrey,
             ),
           ),
         ],
@@ -294,7 +351,9 @@ class ShopAppBar extends ConsumerWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final shop = ref.watch(shopProvider);
+    final (cartCount, cartPulse) = ref.watch(
+      shopProvider.select((s) => (s.cartCount, s.cartPulse)),
+    );
     return AppBar(
       leading: IconButton(
         tooltip: 'Back',
@@ -307,12 +366,15 @@ class ShopAppBar extends ConsumerWidget implements PreferredSizeWidget {
           }
         },
       ),
-      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
+      title: Text(
+        title,
+        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+      ),
       actions: [
         if (showCart)
           CartIconButton(
-            count: shop.cartCount,
-            pulse: shop.cartPulse,
+            count: cartCount,
+            pulse: cartPulse,
             onTap: () => context.go('/cart'),
           ),
         const SizedBox(width: 6),
