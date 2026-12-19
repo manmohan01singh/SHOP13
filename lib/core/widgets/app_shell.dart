@@ -87,11 +87,11 @@ class _MobileNav extends StatelessWidget {
                   end: Alignment.bottomCenter,
                   colors: [
                     AppColors.white.withValues(alpha: 0.96),
-                    const Color(0xFFF2F2F2).withValues(alpha: 0.96),
+                    const Color(0xFFE5E1DC).withValues(alpha: 0.96),
                   ],
                 ),
                 borderRadius: BorderRadius.circular(28),
-                border: Border.all(color: const Color(0xFFE5E5E5)),
+                border: Border.all(color: const Color(0xFFD8CFD9)),
                 boxShadow: const [
                   BoxShadow(
                     color: Color(0x26111111),

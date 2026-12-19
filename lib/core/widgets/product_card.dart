@@ -47,7 +47,7 @@ class _ProductCardState extends ConsumerState<ProductCard> {
         decoration: BoxDecoration(
           color: AppColors.white,
           borderRadius: BorderRadius.circular(AppRadius.md),
-          border: Border.all(color: const Color(0xFFE5E5E5)),
+          border: Border.all(color: const Color(0xFFD8CFD9)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -142,7 +142,7 @@ class _ProductCardState extends ConsumerState<ProductCard> {
                 // Near-solid strip: name/price contrast no longer
                 // depends on how dark the photo is underneath.
                 color: AppColors.white,
-                border: const Border(top: BorderSide(color: Color(0xFFE5E5E5))),
+                border: const Border(top: BorderSide(color: Color(0xFFD8CFD9))),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.end,

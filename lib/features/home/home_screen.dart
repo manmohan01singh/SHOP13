@@ -884,7 +884,7 @@ class _OccasionStrip extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: AppColors.white,
                     borderRadius: BorderRadius.circular(AppRadius.md),
-                    border: Border.all(color: const Color(0xFFE5E5E5)),
+                    border: Border.all(color: const Color(0xFFD8CFD9)),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -1052,7 +1052,7 @@ class _CategoryRail extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: AppColors.white,
                   borderRadius: BorderRadius.circular(AppRadius.md),
-                  border: Border.all(color: const Color(0xFFE5E5E5)),
+                  border: Border.all(color: const Color(0xFFD8CFD9)),
                 ),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
