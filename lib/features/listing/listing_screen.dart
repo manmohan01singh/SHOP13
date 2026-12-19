@@ -354,10 +354,8 @@ class _ListingScreenState extends ConsumerState<ListingScreen> {
                           crossAxisSpacing: 16,
                           childAspectRatio: 0.62,
                         ),
-                        itemBuilder: (context, index) => FadeSlideIn(
-                          index: index,
-                          child: ProductCard(product: products[index]),
-                        ),
+                        itemBuilder: (context, index) =>
+                            ProductCard(product: products[index]),
                       ),
                     ),
                 ],

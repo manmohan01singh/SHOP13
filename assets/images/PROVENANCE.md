@@ -49,3 +49,34 @@ only the Pexels media URL (which contains the photo ID) is recorded.
 | women-saree.jpg | 600x900 | 66205 | images.pexels.com | https://images.pexels.com/photos/11555705/pexels-photo-11555705.jpeg?w=600 | saree woman pexels | Replaced 19 Dec 2026 for quality: bright orange/yellow sunset saree in daylight (was dark moody portrait; resolution unchanged at 600px — no brighter high-res saree candidate passed) |
 | kids-set.jpg | 1000x1500 | 273579 | images.pexels.com | https://images.pexels.com/photos/6261894/pexels-photo-6261894.jpeg?auto=compress&w=1600 | children fashion clothes pexels | Replaced 19 Dec 2026 for quality: four kids in coordinated outfits, bright studio, resized from 1600x2400 (was 600x900) |
 | banner-women.jpg | 1400x933 | 170659 | images.pexels.com | https://images.pexels.com/photos/8306363/pexels-photo-8306363.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940 | woman fashion clothes rack store pexels | Replaced 19 Dec 2026 for quality: premium wide boutique shot, resized from 1880x1253 (was 1200x627 crop) |
+
+## Garment-only replacements — 19 Dec 2026 (evening)
+
+Owner asked for clothing-only product images (no people/models/faces), like
+brand catalogue shots. Brand-site images were NOT copied (copyright); all
+below are Pexels, flat lay / hanger / folded, visually verified on a contact
+sheet — no people in any frame (kids-jacket shows shop mannequins only).
+Downloaded at w=1000, JPEG magic verified. `banner-*.jpg` and `welcome.jpg`
+unchanged. `women-hoodie.jpg` and `women-bag.jpg` are new files (seed_data
+currently references `women-handbag.jpg`; no Dart code changed).
+
+| File | Final size | Bytes | Source host | Source page | Media URL | Search query |
+|---|---|---|---|---|---|---|
+| men-hoodie.jpg | 1000x667 | 47677 | images.pexels.com | https://www.pexels.com/photo/hoodie-sweaters-hanged-on-a-clothes-rack-9594667/ | https://images.pexels.com/photos/9594667/pexels-photo-9594667.jpeg?auto=compress&cs=tinysrgb&w=1000 | hoodie sweaters clothes rack pexels |
+| men-jacket.jpg | 1000x1500 | 155407 | images.pexels.com | https://www.pexels.com/photo/brown-jacket-and-hat-hanging-on-the-wall-8113002/ | https://images.pexels.com/photos/8113002/pexels-photo-8113002.jpeg?auto=compress&cs=tinysrgb&w=1000 | brown jacket hanging wall pexels |
+| men-shirt.jpg | 1000x667 | 52223 | images.pexels.com | https://www.pexels.com/photo/white-long-sleeves-shirts-on-brown-wooden-clothes-hanger-3735641/ | https://images.pexels.com/photos/3735641/pexels-photo-3735641.jpeg?auto=compress&cs=tinysrgb&w=1000 | shirts wooden hangers pexels |
+| men-tshirt.jpg | 1000x667 | 34902 | images.pexels.com | https://www.pexels.com/photo/a-black-shirt-hanging-on-the-wall-8532616/ | https://images.pexels.com/photos/8532616/pexels-photo-8532616.jpeg?auto=compress&cs=tinysrgb&w=1000 | black t-shirt hanger wall pexels |
+| men-jeans.jpg | 1000x1500 | 170922 | images.pexels.com | https://www.pexels.com/photo/stack-of-jeans-on-white-shelf-4210866/ | https://images.pexels.com/photos/4210866/pexels-photo-4210866.jpeg?auto=compress&cs=tinysrgb&w=1000 | folded jeans stack pexels |
+| men-kurta.jpg | 1000x1500 | 168207 | images.pexels.com | https://www.pexels.com/photo/close-up-photo-of-a-sherwani-11670774/ | https://images.pexels.com/photos/11670774/pexels-photo-11670774.jpeg?auto=compress&cs=tinysrgb&w=1000 | sherwani close-up garment pexels |
+| women-kurti.jpg | 1000x1776 | 312035 | images.pexels.com | https://www.pexels.com/photo/multi-colored-maxi-dress-on-hanger-17734329/ | https://images.pexels.com/photos/17734329/pexels-photo-17734329.jpeg?auto=compress&cs=tinysrgb&w=1000 | traditional dresses hanging pexels |
+| women-dress.jpg | 1000x1505 | 162661 | images.pexels.com | https://www.pexels.com/photo/red-dress-on-hanger-19895956/ | https://images.pexels.com/photos/19895956/pexels-photo-19895956.jpeg?auto=compress&cs=tinysrgb&w=1000 | red dress hanger pexels |
+| women-saree.jpg | 1000x1333 | 259506 | images.pexels.com | https://www.pexels.com/photo/elegant-silk-saree-with-gold-jewelry-on-wood-surface-39070874/ | https://images.pexels.com/photos/39070874/pexels-photo-39070874.jpeg?auto=compress&cs=tinysrgb&w=1000 | folded silk saree pexels |
+| women-jacket.jpg | 1000x1778 | 139332 | images.pexels.com | https://www.pexels.com/photo/coat-hanging-on-hangers-16008693/ | https://images.pexels.com/photos/16008693/pexels-photo-16008693.jpeg?auto=compress&cs=tinysrgb&w=1000 | coat hanging rack pexels |
+| women-hoodie.jpg | 1000x667 | 147114 | images.pexels.com | https://www.pexels.com/photo/yellow-knit-textile-on-blue-textile-9603627/ | https://images.pexels.com/photos/9603627/pexels-photo-9603627.jpeg?auto=compress&cs=tinysrgb&w=1000 | knit sweaters flat lay pexels |
+| women-makeup.jpg | 1000x1000 | 189184 | images.pexels.com | https://www.pexels.com/photo/luxurious-cosmetic-products-on-textile-3750640 | https://images.pexels.com/photos/3750640/pexels-photo-3750640.jpeg?auto=compress&cs=tinysrgb&w=1000 | makeup cosmetics flat lay pexels |
+| women-handbag.jpg | 1000x1414 | 61120 | images.pexels.com | https://www.pexels.com/photo/brown-bag-on-white-background-22434773/ | https://images.pexels.com/photos/22434773/pexels-photo-22434773.jpeg?auto=compress&cs=tinysrgb&w=1000 | brown handbag white background pexels |
+| women-bag.jpg | 1000x1414 | 61120 | images.pexels.com | https://www.pexels.com/photo/brown-bag-on-white-background-22434773/ | https://images.pexels.com/photos/22434773/pexels-photo-22434773.jpeg?auto=compress&cs=tinysrgb&w=1000 | brown handbag white background pexels |
+| kids-hoodie.jpg | 1000x1500 | 302402 | images.pexels.com | https://www.pexels.com/photo/composition-of-baby-clothes-and-shoes-on-wooden-floor-3932934/ | https://images.pexels.com/photos/3932934/pexels-photo-3932934.jpeg?auto=compress&cs=tinysrgb&w=1000 | baby clothes flat lay pexels |
+| kids-jacket.jpg | 1000x1498 | 210615 | images.pexels.com | https://www.pexels.com/photo/interior-of-store-with-clothes-15170532/ | https://images.pexels.com/photos/15170532/pexels-photo-15170532.jpeg?auto=compress&cs=tinysrgb&w=1000 | kids clothing store display pexels |
+| kids-set.jpg | 1000x1000 | 172676 | images.pexels.com | https://www.pexels.com/photo/stylish-clothes-for-boy-near-ball-of-thread-5693888/ | https://images.pexels.com/photos/5693888/pexels-photo-5693888.jpeg?auto=compress&cs=tinysrgb&w=1000 | kids clothing set flat lay pexels |
+| kids-tshirt.jpg | 1000x1333 | 326714 | images.pexels.com | https://www.pexels.com/photo/close-up-of-baby-clothes-in-neutral-colors-16681603/ | https://images.pexels.com/photos/16681603/pexels-photo-16681603.jpeg?auto=compress&cs=tinysrgb&w=1000 | baby clothes neutral flat lay pexels |

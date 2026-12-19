@@ -5,100 +5,256 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_shell.dart';
 import '../../core/widgets/aurora.dart';
+import '../../core/widgets/clothing_icons.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/fly_to_cart.dart';
 import '../../core/widgets/product_card.dart';
 import '../catalog/domain/models.dart';
 import '../shop/shop_state.dart';
 
-class HomeScreen extends ConsumerWidget {
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends ConsumerState<HomeScreen> {
+  final _scroll = ScrollController();
+  bool _collapsed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _scroll.addListener(() {
+      final collapsed = _scroll.offset > 110;
+      if (collapsed != _collapsed) {
+        setState(() => _collapsed = collapsed);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final shop = ref.watch(shopProvider);
     final productsAsync = ref.watch(productsProvider);
     final categoriesAsync = ref.watch(categoriesProvider);
     final bannersAsync = ref.watch(bannersProvider);
     final desktop = MediaQuery.sizeOf(context).width >= 900;
 
-    // Sticky header card stays pinned at the top; only the content
-    // below scrolls. Plain cream background (no aurora painter) —
-    // the full-screen custom paint caused black tiles on the
-    // owner's phone browser.
-    return Column(
-      children: [
-        if (!desktop)
-          Container(
-            margin: const EdgeInsets.fromLTRB(12, 10, 12, 0),
-            padding: const EdgeInsets.fromLTRB(6, 8, 6, 10),
-            decoration: BoxDecoration(
-              color: AppColors.white,
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: AppColors.border),
-              boxShadow: AppShadows.card,
-            ),
-            child: _MobileHeader(shop: shop),
+    // Soft gradient background (static decoration, no custom paint —
+    // that caused black tiles on the owner's phone). Header has no
+    // bar/card like the reference; on scroll it collapses away and
+    // only small round buttons float at the top.
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFFFFE9D2), Color(0xFFFFF3E6), Color(0xFFFFF8F1)],
+          stops: [0.0, 0.35, 1.0],
+        ),
+      ),
+      child: Stack(
+        children: [
+          Column(
+            children: [
+              AnimatedContainer(
+                duration: AppMotion.normal,
+                curve: AppMotion.easeOut,
+                height: desktop || _collapsed ? 0 : 104,
+                clipBehavior: Clip.hardEdge,
+                decoration: const BoxDecoration(),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
+                  child: _MobileHeader(shop: shop),
+                ),
+              ),
+              Expanded(
+                child: RefreshIndicator(
+                  color: AppColors.terracotta,
+                  onRefresh: () async {
+                    ref.invalidate(productsProvider);
+                    ref.invalidate(categoriesProvider);
+                    ref.invalidate(bannersProvider);
+                    await ref.read(productsProvider.future);
+                  },
+                  child: CustomScrollView(
+                    controller: _scroll,
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    slivers: [
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(
+                            AppSpacing.page,
+                            AppSpacing.sm,
+                            AppSpacing.page,
+                            0,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _SearchBar(department: shop.department),
+                              const SizedBox(height: AppSpacing.md),
+                              _DepartmentSelector(
+                                selected: shop.department,
+                                onChanged: (d) => ref
+                                    .read(shopProvider.notifier)
+                                    .setDepartment(d),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      SliverToBoxAdapter(
+                        child: AnimatedSwitcher(
+                          duration: AppMotion.normal,
+                          switchInCurve: AppMotion.easeOut,
+                          switchOutCurve: AppMotion.easeInOut,
+                          child: KeyedSubtree(
+                            key: ValueKey(shop.department),
+                            child: _DepartmentContent(
+                              department: shop.department,
+                              productsAsync: productsAsync,
+                              categoriesAsync: categoriesAsync,
+                              bannersAsync: bannersAsync,
+                              recentlyViewed: shop.recentlyViewed,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SliverToBoxAdapter(
+                        child: SizedBox(height: AppSpacing.xxl),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ),
-        Expanded(
-          child: RefreshIndicator(
-            color: AppColors.terracotta,
-            onRefresh: () async {
-              ref.invalidate(productsProvider);
-              ref.invalidate(categoriesProvider);
-              ref.invalidate(bannersProvider);
-              await ref.read(productsProvider.future);
-            },
-            child: CustomScrollView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              slivers: [
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.page,
-                      AppSpacing.md,
-                      AppSpacing.page,
-                      0,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+          // Floating round buttons appear when the header collapses.
+          if (!desktop)
+            Positioned(
+              top: 10,
+              left: 14,
+              right: 14,
+              child: AnimatedSlide(
+                duration: AppMotion.normal,
+                curve: AppMotion.easeOut,
+                offset: _collapsed ? Offset.zero : const Offset(0, -1.6),
+                child: AnimatedOpacity(
+                  duration: AppMotion.normal,
+                  opacity: _collapsed ? 1 : 0,
+                  child: IgnorePointer(
+                    ignoring: !_collapsed,
+                    child: Row(
                       children: [
-                        _SearchBar(department: shop.department),
-                        const SizedBox(height: AppSpacing.md),
-                        _DepartmentSelector(
-                          selected: shop.department,
-                          onChanged: (d) =>
-                              ref.read(shopProvider.notifier).setDepartment(d),
+                        _RoundButton(
+                          icon: Icons.menu,
+                          onTap: () => context.go('/profile'),
+                        ),
+                        const Spacer(),
+                        _RoundButton(
+                          icon: Icons.notifications_none_outlined,
+                          dot: true,
+                          onTap: () => _MobileHeader.showOffers(context),
+                        ),
+                        const SizedBox(width: 10),
+                        _RoundButton(
+                          icon: Icons.shopping_bag_outlined,
+                          badge: shop.cartCount,
+                          onTap: () => context.go('/cart'),
                         ),
                       ],
                     ),
                   ),
                 ),
-                SliverToBoxAdapter(
-                  child: AnimatedSwitcher(
-                    duration: AppMotion.normal,
-                    switchInCurve: AppMotion.easeOut,
-                    switchOutCurve: AppMotion.easeInOut,
-                    child: KeyedSubtree(
-                      key: ValueKey(shop.department),
-                      child: _DepartmentContent(
-                        department: shop.department,
-                        productsAsync: productsAsync,
-                        categoriesAsync: categoriesAsync,
-                        bannersAsync: bannersAsync,
-                        recentlyViewed: shop.recentlyViewed,
-                      ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Small floating round button shown after scrolling.
+class _RoundButton extends StatelessWidget {
+  const _RoundButton({
+    required this.icon,
+    required this.onTap,
+    this.dot = false,
+    this.badge = 0,
+  });
+  final IconData icon;
+  final VoidCallback onTap;
+  final bool dot;
+  final int badge;
+
+  @override
+  Widget build(BuildContext context) {
+    return Pressable(
+      onTap: onTap,
+      child: Container(
+        width: 46,
+        height: 46,
+        decoration: BoxDecoration(
+          color: AppColors.white,
+          shape: BoxShape.circle,
+          border: Border.all(color: AppColors.border),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x2A8A5A3B),
+              blurRadius: 16,
+              offset: Offset(0, 6),
+            ),
+          ],
+        ),
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Icon(icon, size: 23, color: AppColors.charcoal),
+            if (dot)
+              Positioned(
+                right: 11,
+                top: 10,
+                child: Container(
+                  width: 8,
+                  height: 8,
+                  decoration: const BoxDecoration(
+                    color: AppColors.terracotta,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ),
+            if (badge > 0)
+              Positioned(
+                right: 4,
+                top: 4,
+                child: Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: const BoxDecoration(
+                    color: AppColors.terracotta,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Text(
+                    '$badge',
+                    style: const TextStyle(
+                      color: AppColors.white,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
                 ),
-                const SliverToBoxAdapter(
-                  child: SizedBox(height: AppSpacing.xxl),
-                ),
-              ],
-            ),
-          ),
+              ),
+          ],
         ),
-      ],
+      ),
     );
   }
 }
@@ -125,7 +281,7 @@ class _MobileHeader extends ConsumerWidget {
               children: [
                 IconButton(
                   tooltip: 'Offers',
-                  onPressed: () => _showOffers(context),
+                  onPressed: () => _MobileHeader.showOffers(context),
                   icon: const Icon(Icons.notifications_none_outlined, size: 27),
                 ),
                 Positioned(
@@ -240,7 +396,7 @@ class _MobileHeader extends ConsumerWidget {
     );
   }
 
-  void _showOffers(BuildContext context) {
+  static void showOffers(BuildContext context) {
     showModalBottomSheet<void>(
       context: context,
       builder: (context) => SafeArea(
@@ -378,9 +534,9 @@ class _DepartmentSelector extends StatelessWidget {
   final ValueChanged<Department> onChanged;
 
   static const _icons = {
-    Department.men: Icons.man_outlined,
-    Department.women: Icons.woman_outlined,
-    Department.kids: Icons.child_care_outlined,
+    Department.men: 'men',
+    Department.women: 'women',
+    Department.kids: 'kids',
   };
 
   @override
@@ -393,8 +549,9 @@ class _DepartmentSelector extends StatelessWidget {
               onTap: () => onChanged(department),
               child: _GradientPill(
                 selected: selected == department,
-                icon: _icons[department]!,
+                iconKind: _icons[department]!,
                 label: department.label,
+                clay: department == Department.kids,
               ),
             ),
           ),
@@ -405,69 +562,166 @@ class _DepartmentSelector extends StatelessWidget {
   }
 }
 
-/// Clean department pill: soft orange gradient when selected,
-/// plain white otherwise. (3D gloss + petal print removed 19 Dec —
-/// owner found it too much.)
+/// Department pill with a hand-drawn icon and subtle texture.
+/// Kids = claymorphism (puffy, soft inner light, big soft shadow).
+/// Men/Women = classy (flat, fine border, quiet shadow).
 class _GradientPill extends StatelessWidget {
   const _GradientPill({
     required this.selected,
-    required this.icon,
+    required this.iconKind,
     required this.label,
+    required this.clay,
   });
   final bool selected;
-  final IconData icon;
+  final String iconKind;
   final String label;
+  final bool clay;
 
   @override
   Widget build(BuildContext context) {
+    final fg = selected ? AppColors.white : AppColors.charcoal;
     return AnimatedContainer(
       duration: AppMotion.normal,
       curve: AppMotion.easeOut,
-      height: 52,
+      height: 54,
       decoration: BoxDecoration(
-        gradient: selected
-            ? const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [Color(0xFFF6A15C), Color(0xFFE2703A)],
-              )
-            : null,
-        color: selected ? null : AppColors.white,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: selected
+              ? (clay
+                    ? const [
+                        Color(0xFFFFB877),
+                        Color(0xFFF28C4B),
+                        Color(0xFFE2703A),
+                      ]
+                    : const [Color(0xFFF6A15C), Color(0xFFE2703A)])
+              : (clay
+                    ? const [
+                        Color(0xFFFFFFFF),
+                        Color(0xFFFFEFE0),
+                        Color(0xFFFBE0C4),
+                      ]
+                    : const [Color(0xFFFFFFFF), Color(0xFFFFF6EC)]),
+        ),
         borderRadius: BorderRadius.circular(AppRadius.pill),
         border: Border.all(
-          color: selected ? Colors.transparent : AppColors.border,
+          color: selected
+              ? Colors.transparent
+              : (clay ? const Color(0xFFF6DFC6) : AppColors.border),
+          width: clay ? 1.6 : 1,
         ),
-        boxShadow: selected
-            ? const [
+        boxShadow: clay
+            ? [
                 BoxShadow(
-                  color: Color(0x40E2703A),
-                  blurRadius: 14,
-                  offset: Offset(0, 6),
+                  color: selected
+                      ? const Color(0x59E2703A)
+                      : const Color(0x2AF2A477),
+                  blurRadius: 20,
+                  offset: const Offset(0, 9),
+                ),
+                const BoxShadow(
+                  color: Color(0xCCFFFFFF),
+                  blurRadius: 8,
+                  offset: Offset(-3, -3),
                 ),
               ]
-            : AppShadows.card,
+            : (selected
+                  ? const [
+                      BoxShadow(
+                        color: Color(0x40E2703A),
+                        blurRadius: 14,
+                        offset: Offset(0, 6),
+                      ),
+                    ]
+                  : AppShadows.card),
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
         children: [
-          Icon(
-            icon,
-            size: 21,
-            color: selected ? AppColors.white : AppColors.charcoal,
+          // Fine woven texture: faint diagonal threads.
+          Positioned.fill(
+            child: CustomPaint(
+              painter: _TexturePainter(
+                color: selected
+                    ? Colors.white.withValues(alpha: 0.10)
+                    : AppColors.softOrange.withValues(alpha: 0.12),
+              ),
+            ),
           ),
-          const SizedBox(width: 7),
-          Text(
-            label,
-            style: TextStyle(
-              fontWeight: FontWeight.w800,
-              fontSize: 15.5,
-              color: selected ? AppColors.white : AppColors.charcoal,
+          if (clay)
+            Positioned(
+              left: 12,
+              right: 12,
+              top: 4,
+              height: 18,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.white.withValues(alpha: 0.55),
+                      Colors.white.withValues(alpha: 0),
+                    ],
+                  ),
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                ),
+              ),
+            ),
+          Center(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ClothingIcon(
+                    kind: iconKind,
+                    size: 26,
+                    color: selected
+                        ? AppColors.white
+                        : AppColors.terracottaDark,
+                  ),
+                  const SizedBox(width: 7),
+                  Text(
+                    label,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 15.5,
+                      color: fg,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ],
       ),
     );
   }
+}
+
+/// Subtle diagonal weave texture for buttons.
+class _TexturePainter extends CustomPainter {
+  const _TexturePainter({required this.color});
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 1;
+    for (var x = -size.height; x < size.width; x += 7) {
+      canvas.drawLine(
+        Offset(x, size.height),
+        Offset(x + size.height, 0),
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_TexturePainter old) => old.color != color;
 }
 
 class _DepartmentContent extends StatelessWidget {
@@ -530,6 +784,7 @@ class _DepartmentContent extends StatelessWidget {
               ),
             const SizedBox(height: AppSpacing.lg),
             const _TrustStrip(),
+            _OccasionStrip(department: department),
             SectionHeader(
               title: 'New Arrivals',
               actionLabel: 'View all',
@@ -568,6 +823,91 @@ class _DepartmentContent extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+/// Occasion shopping cards so the home feels full and useful.
+class _OccasionStrip extends StatelessWidget {
+  const _OccasionStrip({required this.department});
+  final Department department;
+
+  @override
+  Widget build(BuildContext context) {
+    final items = switch (department) {
+      Department.men => const [
+        ('Winter Layers', 'jackets', Color(0xFFF2A477)),
+        ('Festive Kurtas', 'traditional', Color(0xFFD9774E)),
+        ('Everyday Tees', 't-shirts', Color(0xFFF8D5BE)),
+        ('Denim Days', 'jeans', Color(0xFFB85A35)),
+      ],
+      Department.women => const [
+        ('Festive Edit', 'kurtis', Color(0xFFD9774E)),
+        ('Saree Stories', 'sarees', Color(0xFFF2A477)),
+        ('Glow & Beauty', 'makeup', Color(0xFFF8D5BE)),
+        ('Dress Up', 'dresses', Color(0xFFB85A35)),
+      ],
+      Department.kids => const [
+        ('Winter Warmth', 'jackets', Color(0xFFF2A477)),
+        ('Play Sets', 'sets', Color(0xFFD9774E)),
+        ('Festive Looks', 'seasonal', Color(0xFFF8D5BE)),
+        ('Daily Tees', 't-shirts', Color(0xFFB85A35)),
+      ],
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SectionHeader(title: 'Shop by occasion'),
+        SizedBox(
+          height: 116,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
+            itemCount: items.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 12),
+            itemBuilder: (context, index) {
+              final item = items[index];
+              return Pressable(
+                onTap: () =>
+                    context.push('/shop/${department.name}/${item.$2}'),
+                child: Container(
+                  width: 168,
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [item.$3.withValues(alpha: 0.55), item.$3],
+                    ),
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
+                    boxShadow: AppShadows.card,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      ClothingIcon(
+                        kind: item.$2,
+                        size: 30,
+                        color: AppColors.white,
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        item.$1,
+                        style: const TextStyle(
+                          color: AppColors.white,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 15,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 }
@@ -702,25 +1042,6 @@ class _CategoryRail extends StatelessWidget {
   final Department department;
   final List<Category> categories;
 
-  static IconData _iconFor(String slug) => switch (slug) {
-    'jackets' => Icons.checkroom_outlined,
-    'hoodies' => Icons.dry_cleaning_outlined,
-    't-shirts' => Icons.checkroom_outlined,
-    'shirts' => Icons.iron_outlined,
-    'jeans' || 'trousers' => Icons.straighten_outlined,
-    'kurtis' || 'suits' || 'dresses' || 'sarees' => Icons.spa_outlined,
-    'makeup' || 'beauty' => Icons.face_retouching_natural_outlined,
-    'accessories' => Icons.diamond_outlined,
-    'sets' => Icons.grid_view_outlined,
-    'seasonal' => Icons.ac_unit_outlined,
-    'traditional' => Icons.temple_hindu_outlined,
-    'boys' => Icons.boy_outlined,
-    'girls' => Icons.girl_outlined,
-    'sweatshirts' => Icons.dry_cleaning_outlined,
-    'tops' => Icons.checkroom_outlined,
-    _ => Icons.category_outlined,
-  };
-
   @override
   Widget build(BuildContext context) {
     final shown = categories.take(5).toList();
@@ -754,12 +1075,9 @@ class _CategoryRail extends StatelessWidget {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(
-                      isMore
-                          ? Icons.grid_view_rounded
-                          : _iconFor(category!.slug),
-                      size: 34,
-                      color: AppColors.terracottaDark,
+                    ClothingIcon(
+                      kind: isMore ? 'more' : category!.slug,
+                      size: 40,
                     ),
                     const SizedBox(height: 9),
                     Padding(
