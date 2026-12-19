@@ -47,10 +47,10 @@ abstract final class AppMotion {
 
 abstract final class AppShadows {
   static const soft = [
-    BoxShadow(color: Color(0x14292522), blurRadius: 24, offset: Offset(0, 10)),
+    BoxShadow(color: Color(0x12292522), blurRadius: 12, offset: Offset(0, 5)),
   ];
   static const card = [
-    BoxShadow(color: Color(0x0F292522), blurRadius: 16, offset: Offset(0, 6)),
+    BoxShadow(color: Color(0x0D292522), blurRadius: 8, offset: Offset(0, 3)),
   ];
 }
 

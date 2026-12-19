@@ -38,10 +38,10 @@ abstract final class AppGradients {
 
 abstract final class AppGlow {
   static const terracotta = [
-    BoxShadow(color: Color(0x59D9774E), blurRadius: 28, offset: Offset(0, 12)),
+    BoxShadow(color: Color(0x40D9774E), blurRadius: 14, offset: Offset(0, 6)),
   ];
   static const soft = [
-    BoxShadow(color: Color(0x33F2A477), blurRadius: 36, offset: Offset(0, 14)),
+    BoxShadow(color: Color(0x26F2A477), blurRadius: 16, offset: Offset(0, 7)),
   ];
 }
 

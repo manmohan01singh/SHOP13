@@ -639,16 +639,6 @@ class _GradientPill extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: Stack(
         children: [
-          // Fine woven texture: faint diagonal threads.
-          Positioned.fill(
-            child: CustomPaint(
-              painter: _TexturePainter(
-                color: selected
-                    ? Colors.white.withValues(alpha: 0.10)
-                    : AppColors.softOrange.withValues(alpha: 0.12),
-              ),
-            ),
-          ),
           if (clay)
             Positioned(
               left: 12,
@@ -699,29 +689,6 @@ class _GradientPill extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Subtle diagonal weave texture for buttons.
-class _TexturePainter extends CustomPainter {
-  const _TexturePainter({required this.color});
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..strokeWidth = 1;
-    for (var x = -size.height; x < size.width; x += 7) {
-      canvas.drawLine(
-        Offset(x, size.height),
-        Offset(x + size.height, 0),
-        paint,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_TexturePainter old) => old.color != color;
 }
 
 class _DepartmentContent extends StatelessWidget {
@@ -1077,7 +1044,7 @@ class _CategoryRail extends StatelessWidget {
                   children: [
                     ClothingIcon(
                       kind: isMore ? 'more' : category!.slug,
-                      size: 40,
+                      size: 52,
                     ),
                     const SizedBox(height: 9),
                     Padding(

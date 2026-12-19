@@ -73,20 +73,10 @@ class FadeSlideIn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (reducedMotion(context)) return child;
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: 1),
-      duration: AppMotion.slow + Duration(milliseconds: 60 * (index % 8)),
-      curve: AppMotion.easeOut,
-      builder: (context, t, child) => Opacity(
-        opacity: t.clamp(0, 1),
-        child: Transform.translate(
-          offset: Offset(0, 18 * (1 - t)),
-          child: child,
-        ),
-      ),
-      child: child,
-    );
+    // Instant render: per-item entry animations made scrolling feel
+    // unstable on phone web (owner review 19 Dec). Kept as a wrapper
+    // so call sites stay unchanged.
+    return child;
   }
 }
 
