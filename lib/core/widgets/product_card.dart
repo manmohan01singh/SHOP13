@@ -184,8 +184,8 @@ class _ProductCardState extends ConsumerState<ProductCard> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontSize: 10.5,
-                        letterSpacing: 1.1,
+                        fontSize: 9.5,
+                        letterSpacing: 0.6,
                         fontWeight: FontWeight.w700,
                         color: AppColors.warmGrey,
                       ),

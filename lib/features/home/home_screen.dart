@@ -277,7 +277,7 @@ class _MobileHeader extends ConsumerWidget {
               icon: const Icon(Icons.menu, size: 27),
             ),
             const Expanded(
-              child: Center(child: ShopLogo(fontSize: 24, showTagline: true)),
+              child: Center(child: ShopLogo(fontSize: 24, showTagline: false)),
             ),
             Stack(
               children: [
@@ -795,19 +795,19 @@ class _OccasionStrip extends StatelessWidget {
       Department.men => const [
         ('Winter Layers', 'jackets', Color(0xFF6B6B6B)),
         ('Festive Kurtas', 'traditional', Color(0xFF222222)),
-        ('Everyday Tees', 't-shirts', Color(0xFFBDBDBD)),
+        ('Everyday Tees', 't-shirts', Color(0xFF8A8A8A)),
         ('Denim Days', 'jeans', Color(0xFF000000)),
       ],
       Department.women => const [
         ('Festive Edit', 'kurtis', Color(0xFF222222)),
         ('Saree Stories', 'sarees', Color(0xFF6B6B6B)),
-        ('Glow & Beauty', 'makeup', Color(0xFFBDBDBD)),
+        ('Glow & Beauty', 'makeup', Color(0xFF8A8A8A)),
         ('Dress Up', 'dresses', Color(0xFF000000)),
       ],
       Department.kids => const [
         ('Winter Warmth', 'jackets', Color(0xFF6B6B6B)),
         ('Play Sets', 'sets', Color(0xFF222222)),
-        ('Festive Looks', 'seasonal', Color(0xFFBDBDBD)),
+        ('Festive Looks', 'seasonal', Color(0xFF8A8A8A)),
         ('Daily Tees', 't-shirts', Color(0xFF000000)),
       ],
     };

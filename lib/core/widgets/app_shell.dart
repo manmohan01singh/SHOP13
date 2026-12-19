@@ -31,6 +31,8 @@ class AppShell extends ConsumerWidget {
     final shop = ref.watch(shopProvider);
 
     return Scaffold(
+      extendBody: true,
+      backgroundColor: AppColors.white,
       body: Column(
         children: [
           if (desktop) _DesktopHeader(index: index, shop: shop),
