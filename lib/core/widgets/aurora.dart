@@ -167,9 +167,8 @@ class GlassPanel extends StatelessWidget {
       padding: const EdgeInsets.all(1.4),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(radius - 1),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
-          child: Container(
+        child: _maybeBlur(
+          Container(
             padding: padding,
             decoration: BoxDecoration(
               gradient: LinearGradient(
@@ -186,6 +185,14 @@ class GlassPanel extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _maybeBlur(Widget child) {
+    if (blur <= 0) return child;
+    return BackdropFilter(
+      filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
+      child: child,
     );
   }
 }
@@ -274,8 +281,8 @@ class _ShineSweepState extends State<ShineSweep>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
     vsync: this,
-    duration: const Duration(seconds: 5),
-  )..repeat();
+    duration: const Duration(milliseconds: 1600),
+  )..forward();
 
   @override
   void dispose() {
@@ -296,8 +303,7 @@ class _ShineSweepState extends State<ShineSweep>
               child: AnimatedBuilder(
                 animation: _controller,
                 builder: (context, _) {
-                  // Sweep during first 28% of each cycle, rest is pause.
-                  final t = (_controller.value / 0.28).clamp(0.0, 1.0);
+                  final t = _controller.value;
                   if (t >= 1) return const SizedBox.shrink();
                   return CustomPaint(painter: _ShinePainter(t));
                 },

@@ -6,6 +6,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/product_card.dart';
 import '../catalog/domain/models.dart';
+import '../catalog/domain/search.dart';
 import '../shop/shop_state.dart';
 
 enum _Sort { featured, priceLow, priceHigh, rating, discount }
@@ -70,15 +71,28 @@ class _ListingScreenState extends ConsumerState<ListingScreen> {
       (_discountOnly ? 1 : 0) +
       ((_priceRange.start > 0 || _priceRange.end < 5000) ? 1 : 0);
 
-  List<Product> _apply(List<Product> products, Category? category) {
+  List<Product> _apply(
+    List<Product> products,
+    Category? category,
+    Map<String, String> categoryNames,
+  ) {
+    final searching = _query.trim().isNotEmpty;
+    final scores = <String, int>{};
     var result = products.where((p) {
       if (p.department != widget.department || !p.isActive) return false;
-      if (category != null && p.categoryId != category.id) return false;
-      if (_query.isNotEmpty &&
-          !'${p.name} ${p.brand}'.toLowerCase().contains(
-            _query.toLowerCase(),
-          )) {
+      // While searching, ignore the category filter so "shirt" finds
+      // shirts even from the Jackets page.
+      if (!searching && category != null && p.categoryId != category.id) {
         return false;
+      }
+      if (searching) {
+        final score = productSearchScore(
+          p,
+          _query,
+          categoryName: categoryNames[p.categoryId],
+        );
+        if (score == 0) return false;
+        scores[p.id] = score;
       }
       final rupees = p.pricePaise / 100;
       if (rupees < _priceRange.start || rupees > _priceRange.end) return false;
@@ -92,6 +106,10 @@ class _ListingScreenState extends ConsumerState<ListingScreen> {
       return true;
     }).toList();
 
+    if (searching && _sort == _Sort.featured) {
+      result.sort((a, b) => (scores[b.id] ?? 0).compareTo(scores[a.id] ?? 0));
+      return result;
+    }
     result.sort(switch (_sort) {
       _Sort.featured => (a, b) => (b.isFeatured ? 1 : 0).compareTo(
         a.isFeatured ? 1 : 0,
@@ -154,7 +172,9 @@ class _ListingScreenState extends ConsumerState<ListingScreen> {
               message: 'Please check your connection and try again.',
             ),
             data: (allProducts) {
-              final products = _apply(allProducts, category);
+              final products = _apply(allProducts, category, {
+                for (final c in categories) c.id: c.name,
+              });
               final width = MediaQuery.sizeOf(context).width;
               final columns = width >= 1100
                   ? 4

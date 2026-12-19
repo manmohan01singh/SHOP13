@@ -613,8 +613,8 @@ const seedBanners = <BannerItem>[
   BannerItem(
     id: 'b-men',
     department: Department.men,
-    title: 'New Season\nEssentials',
-    subtitle: 'Hoodies, jackets & everyday layers',
+    title: 'Winter\nCollection',
+    subtitle: 'Stay Warm • Stay Stylish',
     imageAsset: '$_img/banner-men.jpg',
     categorySlug: 'hoodies',
   ),

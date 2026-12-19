@@ -89,54 +89,86 @@ class _MobileHeader extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return Row(
+    return Column(
       children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const ShopLogo(fontSize: 21),
-              const SizedBox(height: 4),
-              InkWell(
-                borderRadius: BorderRadius.circular(AppRadius.sm),
-                onTap: () => _pickLocation(context, ref),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.location_on_outlined,
-                      size: 16,
-                      color: AppColors.terracotta,
-                    ),
-                    const SizedBox(width: 3),
-                    Flexible(
-                      child: Text(
-                        'Deliver to ${shop.location}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: Color(0xFF5C534C),
-                        ),
-                      ),
-                    ),
-                    const Icon(Icons.keyboard_arrow_down, size: 17),
-                  ],
+        Row(
+          children: [
+            IconButton(
+              tooltip: 'Menu',
+              onPressed: () => context.go('/profile'),
+              icon: const Icon(Icons.menu, size: 27),
+            ),
+            const Expanded(
+              child: Center(child: ShopLogo(fontSize: 24, showTagline: true)),
+            ),
+            Stack(
+              children: [
+                IconButton(
+                  tooltip: 'Offers',
+                  onPressed: () => _showOffers(context),
+                  icon: const Icon(Icons.notifications_none_outlined, size: 27),
                 ),
-              ),
-            ],
+                Positioned(
+                  right: 10,
+                  top: 9,
+                  child: Container(
+                    width: 9,
+                    height: 9,
+                    decoration: const BoxDecoration(
+                      color: AppColors.terracotta,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            CartIconButton(
+              count: shop.cartCount,
+              pulse: shop.cartPulse,
+              onTap: () => context.go('/cart'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 2),
+        InkWell(
+          borderRadius: BorderRadius.circular(AppRadius.sm),
+          onTap: () => _pickLocation(context, ref),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.local_shipping_outlined,
+                  size: 17,
+                  color: AppColors.terracotta,
+                ),
+                const SizedBox(width: 5),
+                const Text(
+                  'Deliver to',
+                  style: TextStyle(fontSize: 13.5, color: Color(0xFF5C534C)),
+                ),
+                const SizedBox(width: 8),
+                const Icon(
+                  Icons.location_on_outlined,
+                  size: 17,
+                  color: AppColors.terracotta,
+                ),
+                const SizedBox(width: 3),
+                Flexible(
+                  child: Text(
+                    shop.location,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                const Icon(Icons.keyboard_arrow_down, size: 18),
+              ],
+            ),
           ),
-        ),
-        IconButton(
-          tooltip: 'Offers',
-          onPressed: () => _showOffers(context),
-          icon: const Icon(Icons.notifications_none_outlined, size: 26),
-        ),
-        CartIconButton(
-          count: shop.cartCount,
-          pulse: shop.cartPulse,
-          onTap: () => context.go('/cart'),
         ),
       ],
     );
@@ -263,42 +295,59 @@ class _SearchBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Pressable(
-      semanticLabel: 'Search products',
-      onTap: () => context.push('/shop/${department.name}/all?focusSearch=1'),
-      child: GlassPanel(
-        radius: AppRadius.pill,
-        blur: 16,
-        opacity: 0.72,
-        padding: const EdgeInsets.symmetric(horizontal: 18),
-        child: SizedBox(
-          height: 54,
-          child: Row(
-            children: [
-              const Icon(Icons.search, color: AppColors.warmGrey),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  'Search hoodies, kurtis, jackets…',
-                  style: TextStyle(color: AppColors.warmGrey, fontSize: 15),
-                ),
+    return Row(
+      children: [
+        Expanded(
+          child: Pressable(
+            semanticLabel: 'Search products',
+            onTap: () =>
+                context.push('/shop/${department.name}/all?focusSearch=1'),
+            child: Container(
+              height: 54,
+              padding: const EdgeInsets.symmetric(horizontal: 18),
+              decoration: BoxDecoration(
+                color: AppColors.white,
+                borderRadius: BorderRadius.circular(AppRadius.pill),
+                border: Border.all(color: AppColors.border),
+                boxShadow: AppShadows.card,
               ),
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: const BoxDecoration(
-                  color: AppColors.peach,
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.tune,
-                  size: 18,
-                  color: AppColors.terracottaDark,
-                ),
+              child: const Row(
+                children: [
+                  Icon(Icons.search, color: AppColors.charcoal, size: 24),
+                  SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Search for clothes, makeup, accessories...',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: AppColors.warmGrey,
+                        fontSize: 14.5,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
-      ),
+        const SizedBox(width: 10),
+        Pressable(
+          semanticLabel: 'Filters',
+          onTap: () => context.push('/shop/${department.name}/all'),
+          child: Container(
+            width: 54,
+            height: 54,
+            decoration: BoxDecoration(
+              color: AppColors.white,
+              borderRadius: BorderRadius.circular(AppRadius.pill),
+              border: Border.all(color: AppColors.border),
+              boxShadow: AppShadows.card,
+            ),
+            child: const Icon(Icons.tune, color: AppColors.charcoal),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -308,54 +357,186 @@ class _DepartmentSelector extends StatelessWidget {
   final Department selected;
   final ValueChanged<Department> onChanged;
 
+  static const _icons = {
+    Department.men: Icons.man_outlined,
+    Department.women: Icons.woman_outlined,
+    Department.kids: Icons.child_care_outlined,
+  };
+
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(5),
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(AppRadius.pill),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Row(
-        children: [
-          for (final department in Department.values)
-            Expanded(
-              child: Pressable(
-                onTap: () => onChanged(department),
-                child: AnimatedContainer(
-                  duration: AppMotion.normal,
-                  curve: AppMotion.easeOut,
-                  padding: const EdgeInsets.symmetric(vertical: 13),
-                  decoration: BoxDecoration(
-                    gradient: selected == department
-                        ? AppGradients.primary
-                        : null,
-                    color: selected == department ? null : Colors.transparent,
-                    borderRadius: BorderRadius.circular(AppRadius.pill),
-                    boxShadow: selected == department
-                        ? AppGlow.terracotta
-                        : null,
-                  ),
-                  alignment: Alignment.center,
-                  child: Text(
-                    department.label.toUpperCase(),
-                    style: TextStyle(
-                      letterSpacing: 1.6,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 14,
-                      color: selected == department
-                          ? AppColors.white
-                          : AppColors.warmGrey,
-                    ),
-                  ),
-                ),
+    return Row(
+      children: [
+        for (final department in Department.values) ...[
+          Expanded(
+            child: Pressable(
+              onTap: () => onChanged(department),
+              child: _GradientPill(
+                selected: selected == department,
+                icon: _icons[department]!,
+                label: department.label,
               ),
             ),
+          ),
+          if (department != Department.values.last) const SizedBox(width: 10),
+        ],
+      ],
+    );
+  }
+}
+
+/// 3D gradient pill with a soft petal print in the corner.
+/// Selected: orange gradient, glossy top highlight, deep soft shadow.
+/// Unselected: cream gradient with a peach petal watermark.
+class _GradientPill extends StatelessWidget {
+  const _GradientPill({
+    required this.selected,
+    required this.icon,
+    required this.label,
+  });
+  final bool selected;
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedContainer(
+      duration: AppMotion.normal,
+      curve: AppMotion.easeOut,
+      height: 52,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: selected
+              ? const [Color(0xFFFFC08A), Color(0xFFF28C4B), Color(0xFFDE6A2E)]
+              : const [Color(0xFFFFFFFF), Color(0xFFFFF3E6), Color(0xFFFBE3CC)],
+          stops: const [0.0, 0.55, 1.0],
+        ),
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+        border: Border.all(
+          color: selected ? const Color(0xFFFFD9B0) : const Color(0xFFF3DFC9),
+          width: 1.2,
+        ),
+        boxShadow: selected
+            ? const [
+                BoxShadow(
+                  color: Color(0x59DE6A2E),
+                  blurRadius: 18,
+                  offset: Offset(0, 8),
+                ),
+                BoxShadow(
+                  color: Color(0x33FFFFFF),
+                  blurRadius: 6,
+                  offset: Offset(0, -2),
+                ),
+              ]
+            : const [
+                BoxShadow(
+                  color: Color(0x1A8A5A3B),
+                  blurRadius: 12,
+                  offset: Offset(0, 5),
+                ),
+              ],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
+        children: [
+          // Petal print, tucked into the right corner.
+          Positioned(
+            right: -6,
+            top: -8,
+            child: CustomPaint(
+              size: const Size(52, 52),
+              painter: _PetalPrintPainter(
+                color: selected
+                    ? Colors.white.withValues(alpha: 0.28)
+                    : AppColors.softOrange.withValues(alpha: 0.35),
+              ),
+            ),
+          ),
+          // Glossy 3D highlight along the top.
+          Positioned(
+            left: 10,
+            right: 10,
+            top: 3,
+            height: 16,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.white.withValues(alpha: selected ? 0.45 : 0.8),
+                    Colors.white.withValues(alpha: 0),
+                  ],
+                ),
+                borderRadius: BorderRadius.circular(AppRadius.pill),
+              ),
+            ),
+          ),
+          Center(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  icon,
+                  size: 21,
+                  color: selected ? AppColors.white : AppColors.charcoal,
+                ),
+                const SizedBox(width: 7),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 15.5,
+                    color: selected ? AppColors.white : AppColors.charcoal,
+                    shadows: selected
+                        ? const [
+                            Shadow(
+                              color: Color(0x40000000),
+                              blurRadius: 4,
+                              offset: Offset(0, 1),
+                            ),
+                          ]
+                        : null,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );
   }
+}
+
+/// Three overlapping petals, like a small floral print.
+class _PetalPrintPainter extends CustomPainter {
+  const _PetalPrintPainter({required this.color});
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = color;
+    final center = Offset(size.width * 0.62, size.height * 0.42);
+    for (var i = 0; i < 3; i++) {
+      canvas.save();
+      canvas.translate(center.dx, center.dy);
+      canvas.rotate(i * 2.1);
+      final petal = Path()
+        ..moveTo(0, 0)
+        ..quadraticBezierTo(9, -7, 20, -2)
+        ..quadraticBezierTo(9, 6, 0, 0)
+        ..close();
+      canvas.drawPath(petal, paint);
+      canvas.restore();
+    }
+    canvas.drawCircle(center, 3.2, paint);
+  }
+
+  @override
+  bool shouldRepaint(_PetalPrintPainter old) => old.color != color;
 }
 
 class _DepartmentContent extends StatelessWidget {
@@ -407,6 +588,8 @@ class _DepartmentContent extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const SizedBox(height: AppSpacing.lg),
+            _CategoryRail(department: department, categories: categories),
+            const SizedBox(height: AppSpacing.lg),
             if (banner != null)
               Padding(
                 padding: const EdgeInsets.symmetric(
@@ -414,15 +597,10 @@ class _DepartmentContent extends StatelessWidget {
                 ),
                 child: _PromoBanner(banner: banner),
               ),
+            const SizedBox(height: AppSpacing.lg),
+            const _TrustStrip(),
             SectionHeader(
-              title: 'Shop by category',
-              subtitle: '${department.label} collection',
-              actionLabel: 'View all',
-              onAction: () => context.push('/shop/${department.name}/all'),
-            ),
-            _CategoryRail(department: department, categories: categories),
-            SectionHeader(
-              title: 'New arrivals',
+              title: 'New Arrivals',
               actionLabel: 'View all',
               onAction: () => context.push('/shop/${department.name}/all'),
             ),
@@ -456,8 +634,6 @@ class _DepartmentContent extends StatelessWidget {
               const SectionHeader(title: 'Recently viewed'),
               ProductRail(products: recent),
             ],
-            const SizedBox(height: AppSpacing.xl),
-            const _TrustStrip(),
           ],
         );
       },
@@ -479,7 +655,7 @@ class _PromoBanner extends StatelessWidget {
           '/shop/${banner.department.name}/${banner.categorySlug}',
         ),
         child: Container(
-          height: wide ? 340 : 268,
+          height: wide ? 340 : 252,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(AppRadius.xl),
             boxShadow: AppShadows.soft,
@@ -495,78 +671,93 @@ class _PromoBanner extends StatelessWidget {
                     begin: Alignment.centerLeft,
                     end: Alignment.centerRight,
                     colors: [
-                      AppColors.charcoal.withValues(alpha: 0.68),
-                      const Color(0xFFB85A35).withValues(alpha: 0.28),
-                      AppColors.charcoal.withValues(alpha: 0.02),
+                      AppColors.cream.withValues(alpha: 0.94),
+                      AppColors.peach.withValues(alpha: 0.55),
+                      AppColors.cream.withValues(alpha: 0.0),
                     ],
                   ),
                 ),
               ),
               Padding(
                 padding: EdgeInsets.all(wide ? 30 : 22),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.softOrange,
-                        borderRadius: BorderRadius.circular(AppRadius.pill),
-                      ),
-                      child: Text(
-                        '${banner.department.label.toUpperCase()} COLLECTION',
-                        style: const TextStyle(
-                          fontSize: 11,
-                          letterSpacing: 1.2,
-                          fontWeight: FontWeight.w800,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        banner.title,
+                        style: TextStyle(
+                          fontFamily: 'serif',
+                          fontStyle: FontStyle.italic,
+                          fontWeight: FontWeight.w600,
                           color: AppColors.charcoal,
+                          fontSize: wide ? 52 : 33,
+                          height: 1.05,
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 14),
-                    Text(
-                      banner.title,
-                      style: Theme.of(context).textTheme.displayMedium
-                          ?.copyWith(
-                            color: AppColors.white,
-                            fontSize: wide ? 46 : 30,
-                          ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      banner.subtitle,
-                      style: const TextStyle(
-                        color: AppColors.peach,
-                        fontSize: 15,
+                      const SizedBox(height: 8),
+                      Text(
+                        banner.subtitle,
+                        style: const TextStyle(
+                          color: Color(0xFF5C534C),
+                          fontSize: 15,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 18),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 18,
-                        vertical: 11,
+                      const SizedBox(height: 18),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 12,
+                        ),
+                        decoration: BoxDecoration(
+                          gradient: AppGradients.primary,
+                          borderRadius: BorderRadius.circular(AppRadius.pill),
+                          boxShadow: AppGlow.terracotta,
+                        ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              'Shop Now',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w800,
+                                color: AppColors.white,
+                              ),
+                            ),
+                            SizedBox(width: 7),
+                            Icon(
+                              Icons.arrow_forward,
+                              size: 17,
+                              color: AppColors.white,
+                            ),
+                          ],
+                        ),
                       ),
-                      decoration: BoxDecoration(
-                        color: AppColors.white,
-                        borderRadius: BorderRadius.circular(AppRadius.pill),
-                      ),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
+                      const SizedBox(height: 16),
+                      Row(
                         children: [
-                          Text(
-                            'Shop Now',
-                            style: TextStyle(fontWeight: FontWeight.w800),
-                          ),
-                          SizedBox(width: 6),
-                          Icon(Icons.arrow_forward, size: 17),
+                          for (var i = 0; i < 3; i++)
+                            Container(
+                              width: i == 0 ? 18 : 7,
+                              height: 7,
+                              margin: const EdgeInsets.only(right: 5),
+                              decoration: BoxDecoration(
+                                color: i == 0
+                                    ? AppColors.terracotta
+                                    : AppColors.white.withValues(alpha: 0.85),
+                                borderRadius: BorderRadius.circular(
+                                  AppRadius.pill,
+                                ),
+                              ),
+                            ),
                         ],
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ],
@@ -582,50 +773,100 @@ class _CategoryRail extends StatelessWidget {
   final Department department;
   final List<Category> categories;
 
+  static IconData _iconFor(String slug) => switch (slug) {
+    'jackets' => Icons.checkroom_outlined,
+    'hoodies' => Icons.dry_cleaning_outlined,
+    't-shirts' => Icons.checkroom_outlined,
+    'shirts' => Icons.iron_outlined,
+    'jeans' || 'trousers' => Icons.straighten_outlined,
+    'kurtis' || 'suits' || 'dresses' || 'sarees' => Icons.spa_outlined,
+    'makeup' || 'beauty' => Icons.face_retouching_natural_outlined,
+    'accessories' => Icons.diamond_outlined,
+    'sets' => Icons.grid_view_outlined,
+    'seasonal' => Icons.ac_unit_outlined,
+    'traditional' => Icons.temple_hindu_outlined,
+    'boys' => Icons.boy_outlined,
+    'girls' => Icons.girl_outlined,
+    'sweatshirts' => Icons.dry_cleaning_outlined,
+    'tops' => Icons.checkroom_outlined,
+    _ => Icons.category_outlined,
+  };
+
   @override
   Widget build(BuildContext context) {
+    final shown = categories.take(5).toList();
     return SizedBox(
-      height: 118,
+      height: 104,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
-        itemCount: categories.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 14),
+        itemCount: shown.length + 1,
+        separatorBuilder: (_, _) => const SizedBox(width: 12),
         itemBuilder: (context, index) {
-          final category = categories[index];
+          final isMore = index == shown.length;
+          final category = isMore ? null : shown[index];
           return FadeSlideIn(
             index: index,
             child: Pressable(
-              semanticLabel: category.name,
-              onTap: () =>
-                  context.push('/shop/${department.name}/${category.slug}'),
-              child: SizedBox(
-                width: 82,
-                child: Column(
+              semanticLabel: isMore ? 'More categories' : category!.name,
+              onTap: () => context.push(
+                isMore
+                    ? '/shop/${department.name}/all'
+                    : '/shop/${department.name}/${category!.slug}',
+              ),
+              child: Container(
+                width: 84,
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      Color(0xFFFFFFFF),
+                      Color(0xFFFFF3E6),
+                      Color(0xFFFBE7D2),
+                    ],
+                  ),
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
+                  border: Border.all(color: const Color(0xFFF3DFC9)),
+                  boxShadow: AppShadows.card,
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: Stack(
                   children: [
-                    Container(
-                      width: 78,
-                      height: 78,
-                      padding: const EdgeInsets.all(2.4),
-                      decoration: BoxDecoration(
-                        gradient: AppGradients.sunset,
-                        borderRadius: BorderRadius.circular(AppRadius.lg + 2),
-                        boxShadow: AppGlow.soft,
-                      ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(AppRadius.lg),
-                        child: ShopImage(source: category.imageAsset),
+                    Positioned(
+                      right: -8,
+                      top: -10,
+                      child: CustomPaint(
+                        size: const Size(44, 44),
+                        painter: _PetalPrintPainter(
+                          color: AppColors.softOrange.withValues(alpha: 0.30),
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 8),
-                    Text(
-                      category.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                      ),
+                    Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          isMore
+                              ? Icons.grid_view_rounded
+                              : _iconFor(category!.slug),
+                          size: 34,
+                          color: AppColors.terracottaDark,
+                        ),
+                        const SizedBox(height: 9),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          child: Text(
+                            isMore ? 'More' : category!.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -644,62 +885,43 @@ class _TrustStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const items = [
-      (Icons.verified_outlined, 'Quality checked', 'Every piece inspected'),
-      (Icons.local_shipping_outlined, 'Fast local delivery', 'Free above ₹999'),
-      (Icons.assignment_return_outlined, 'Easy returns', '7-day exchange'),
-      (Icons.payments_outlined, 'Cash on Delivery', 'Pay at your door'),
+      (Icons.local_shipping_outlined, 'Free\nShipping'),
+      (Icons.assignment_return_outlined, 'Easy\nReturns'),
+      (Icons.verified_user_outlined, 'Secure\nPayment'),
+      (Icons.headset_mic_outlined, '24/7\nSupport'),
     ];
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final columns = constraints.maxWidth >= 900 ? 4 : 2;
-          return GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: items.length,
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: columns,
-              mainAxisExtent: 96,
-              crossAxisSpacing: 12,
-              mainAxisSpacing: 12,
-            ),
-            itemBuilder: (context, index) => Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: AppColors.white,
-                borderRadius: BorderRadius.circular(AppRadius.lg),
-                border: Border.all(color: AppColors.border),
-              ),
-              child: Row(
-                children: [
-                  Icon(items[index].$1, color: AppColors.terracotta, size: 27),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          items[index].$2,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontWeight: FontWeight.w800),
-                        ),
-                        Text(
-                          items[index].$3,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                      ],
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 8),
+        decoration: BoxDecoration(
+          color: AppColors.white,
+          borderRadius: BorderRadius.circular(AppRadius.xl),
+          border: Border.all(color: AppColors.border),
+          boxShadow: AppShadows.card,
+        ),
+        child: Row(
+          children: [
+            for (final item in items)
+              Expanded(
+                child: Column(
+                  children: [
+                    Icon(item.$1, color: AppColors.terracotta, size: 28),
+                    const SizedBox(height: 7),
+                    Text(
+                      item.$2,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        height: 1.25,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          );
-        },
+          ],
+        ),
       ),
     );
   }

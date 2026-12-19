@@ -90,7 +90,7 @@ class _FlyingProductState extends State<_FlyingProduct>
       (start.dx + end.dx) / 2,
       math.min(start.dy, end.dy) - 140,
     );
-    final startSize = widget.from.shortestSide.clamp(64.0, 150.0);
+    final startSize = widget.from.shortestSide.clamp(96.0, 190.0);
 
     return IgnorePointer(
       child: AnimatedBuilder(
@@ -113,6 +113,52 @@ class _FlyingProductState extends State<_FlyingProduct>
 
           return Stack(
             children: [
+              // Soft trail of fading dots behind the flying garment.
+              for (var i = 1; i <= 5; i++)
+                Builder(
+                  builder: (context) {
+                    final tt = Curves.easeInOutCubic.transform(
+                      (raw - i * 0.045).clamp(0.0, 1.0),
+                    );
+                    final aa = Offset.lerp(start, control, tt)!;
+                    final bb = Offset.lerp(control, end, tt)!;
+                    final pp = Offset.lerp(aa, bb, tt)!;
+                    final dotSize = 14.0 - i * 2;
+                    return Positioned(
+                      left: pp.dx - dotSize / 2,
+                      top: pp.dy - dotSize / 2,
+                      child: Container(
+                        width: dotSize,
+                        height: dotSize,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: AppColors.softOrange.withValues(
+                            alpha: (0.5 - i * 0.08).clamp(0.0, 1.0),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              // Landing ring pulse around the bag icon.
+              if (raw > 0.82)
+                Positioned(
+                  left: end.dx - 26 - (raw - 0.82) * 90,
+                  top: end.dy - 26 - (raw - 0.82) * 90,
+                  child: Container(
+                    width: 52 + (raw - 0.82) * 180,
+                    height: 52 + (raw - 0.82) * 180,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: AppColors.terracotta.withValues(
+                          alpha: ((1 - raw) / 0.18).clamp(0.0, 1.0) * 0.8,
+                        ),
+                        width: 3,
+                      ),
+                    ),
+                  ),
+                ),
               Positioned(
                 left: pos.dx - size / 2,
                 top: pos.dy - size / 2,

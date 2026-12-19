@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shop13/app.dart';
 import 'package:shop13/features/catalog/data/seed_data.dart';
 import 'package:shop13/features/catalog/domain/models.dart';
+import 'package:shop13/features/catalog/domain/search.dart';
 import 'package:shop13/features/shop/shop_state.dart';
 
 void main() {
@@ -82,8 +83,25 @@ void main() {
     await tester.tap(find.text('Browse the store first'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 800));
-    expect(find.text('MEN'), findsWidgets);
-    expect(find.text('WOMEN'), findsWidgets);
-    expect(find.text('KIDS'), findsWidgets);
+    expect(find.text('Men'), findsWidgets);
+    expect(find.text('Women'), findsWidgets);
+    expect(find.text('Kids'), findsWidgets);
+  });
+  test('fuzzy search finds shirts from partial and typo queries', () {
+    final men = seedProducts.where((p) => p.department == Department.men);
+    int score(String q, Product p) => productSearchScore(p, q);
+    // Single letter prefix: "s" must return results, not "No matches".
+    expect(men.where((p) => score('s', p) > 0), isNotEmpty);
+    // Partial word and typo.
+    expect(men.where((p) => score('shir', p) > 0), isNotEmpty);
+    expect(men.where((p) => score('shrt', p) > 0), isNotEmpty);
+    expect(men.where((p) => score('hodie', p) > 0), isNotEmpty);
+    // Synonym: tee finds the t-shirt.
+    expect(
+      men.where((p) => score('tee', p) > 0).map((p) => p.name),
+      contains(contains('Tee')),
+    );
+    // Nonsense still returns nothing.
+    expect(men.where((p) => score('xyzqq', p) > 0), isEmpty);
   });
 }

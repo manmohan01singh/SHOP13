@@ -10,13 +10,22 @@ import 'common.dart';
 import 'fly_to_cart.dart';
 
 /// Premium product card used in rails and grids everywhere.
-class ProductCard extends ConsumerWidget {
+class ProductCard extends ConsumerStatefulWidget {
   const ProductCard({super.key, required this.product, this.width});
   final Product product;
   final double? width;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ProductCard> createState() => _ProductCardState();
+}
+
+class _ProductCardState extends ConsumerState<ProductCard> {
+  final _imageKey = GlobalKey();
+
+  @override
+  Widget build(BuildContext context) {
+    final product = widget.product;
+    final width = widget.width;
     final wishlisted = ref.watch(
       shopProvider.select((s) => s.wishlist.contains(product.id)),
     );
@@ -44,6 +53,7 @@ class ProductCard extends ConsumerWidget {
                   Hero(
                     tag: 'product-${product.id}',
                     child: ShopImage(
+                      key: _imageKey,
                       source: product.imageAsset,
                       borderRadius: const BorderRadius.vertical(
                         top: Radius.circular(AppRadius.lg),
@@ -137,7 +147,7 @@ class ProductCard extends ConsumerWidget {
                   Row(
                     children: [
                       Expanded(child: PriceText(product: product)),
-                      _AddButton(product: product),
+                      _AddButton(product: product, imageKey: _imageKey),
                     ],
                   ),
                 ],
@@ -191,8 +201,9 @@ class _WishlistButton extends ConsumerWidget {
 }
 
 class _AddButton extends ConsumerWidget {
-  const _AddButton({required this.product});
+  const _AddButton({required this.product, required this.imageKey});
   final Product product;
+  final GlobalKey imageKey;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -211,13 +222,24 @@ class _AddButton extends ConsumerWidget {
           onTap: product.inStock
               ? () {
                   ref.read(shopProvider.notifier).addToCart(product);
-                  flyToCartFrom(context, product.imageAsset);
-                  showShopToast(
-                    context,
-                    '${product.name} added to bag',
-                    actionLabel: 'View bag',
-                    onAction: () => context.go('/cart'),
-                  );
+                  // Fly from the product photo itself, not the small button,
+                  // so the packing flight is unmistakable.
+                  final imageContext = imageKey.currentContext;
+                  if (imageContext != null) {
+                    flyToCartFrom(imageContext, product.imageAsset);
+                  } else {
+                    flyToCartFrom(context, product.imageAsset);
+                  }
+                  Future<void>.delayed(const Duration(milliseconds: 650), () {
+                    if (context.mounted) {
+                      showShopToast(
+                        context,
+                        '${product.name} added to bag',
+                        actionLabel: 'View bag',
+                        onAction: () => context.go('/cart'),
+                      );
+                    }
+                  });
                 }
               : null,
           child: const Padding(
@@ -253,9 +275,11 @@ class ProductRail extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
         itemCount: products.length,
         separatorBuilder: (_, _) => const SizedBox(width: 14),
-        itemBuilder: (context, index) => FadeSlideIn(
-          index: index,
-          child: ProductCard(product: products[index], width: 196),
+        itemBuilder: (context, index) => RepaintBoundary(
+          child: FadeSlideIn(
+            index: index,
+            child: ProductCard(product: products[index], width: 196),
+          ),
         ),
       ),
     );

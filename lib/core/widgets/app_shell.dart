@@ -1,7 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'dart:ui';
-
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -9,7 +7,6 @@ import '../../features/catalog/domain/models.dart';
 import '../../features/shop/shop_state.dart';
 import '../config/app_config.dart';
 import '../theme/app_theme.dart';
-import 'aurora.dart';
 import 'common.dart';
 import 'fly_to_cart.dart';
 
@@ -18,11 +15,11 @@ import 'fly_to_cart.dart';
 class AppShell extends ConsumerWidget {
   const AppShell({super.key, required this.index, required this.child});
 
-  /// 0 Home, 1 Shop, 2 Wishlist, 3 Bag, 4 Profile
+  /// 0 Home, 1 Categories, 2 Wishlist, 3 Orders, 4 Profile
   final int index;
   final Widget child;
 
-  static const _routes = ['/home', '/shop', '/wishlist', '/cart', '/profile'];
+  static const _routes = ['/home', '/shop', '/wishlist', '/orders', '/profile'];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -62,102 +59,65 @@ class _MobileNav extends StatelessWidget {
   Widget build(BuildContext context) {
     const items = [
       (Icons.home_outlined, Icons.home, 'Home'),
-      (Icons.grid_view_outlined, Icons.grid_view_rounded, 'Shop'),
+      (Icons.grid_view_outlined, Icons.grid_view_rounded, 'Categories'),
       (Icons.favorite_border, Icons.favorite, 'Wishlist'),
-      (Icons.shopping_bag_outlined, Icons.shopping_bag, 'Bag'),
+      (Icons.inventory_2_outlined, Icons.inventory_2, 'Orders'),
       (Icons.person_outline, Icons.person, 'Profile'),
     ];
-    return ClipRect(
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-        child: Container(
-          decoration: BoxDecoration(
-            color: AppColors.white.withValues(alpha: 0.78),
-            border: const Border(top: BorderSide(color: AppColors.border)),
-          ),
-          child: SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-              child: Row(
-                children: [
-                  for (var i = 0; i < items.length; i++)
-                    Expanded(
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(AppRadius.md),
-                        onTap: () => context.go(AppShell._routes[i]),
-                        child: AnimatedContainer(
-                          duration: AppMotion.normal,
-                          curve: AppMotion.easeOut,
-                          padding: const EdgeInsets.symmetric(vertical: 7),
-                          decoration: BoxDecoration(
-                            gradient: index == i ? AppGradients.sunset : null,
-                            color: index == i ? null : Colors.transparent,
-                            borderRadius: BorderRadius.circular(AppRadius.md),
-                            boxShadow: index == i ? AppGlow.soft : null,
-                          ),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Stack(
-                                clipBehavior: Clip.none,
-                                children: [
-                                  Icon(
-                                    index == i ? items[i].$2 : items[i].$1,
-                                    size: 24,
-                                    color: index == i
-                                        ? AppColors.terracottaDark
-                                        : AppColors.warmGrey,
-                                  ),
-                                  if (i == 3 && cartCount > 0)
-                                    Positioned(
-                                      right: -9,
-                                      top: -6,
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 5,
-                                          vertical: 1,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: AppColors.terracotta,
-                                          borderRadius: BorderRadius.circular(
-                                            AppRadius.pill,
-                                          ),
-                                        ),
-                                        child: Text(
-                                          '$cartCount',
-                                          style: const TextStyle(
-                                            color: AppColors.white,
-                                            fontSize: 10,
-                                            fontWeight: FontWeight.w800,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                ],
-                              ),
-                              const SizedBox(height: 3),
-                              Text(
-                                items[i].$3,
-                                style: TextStyle(
-                                  fontSize: 11.5,
-                                  fontWeight: index == i
-                                      ? FontWeight.w800
-                                      : FontWeight.w500,
-                                  color: index == i
-                                      ? AppColors.charcoal
-                                      : AppColors.warmGrey,
-                                ),
-                              ),
-                            ],
-                          ),
+    // Floating rounded bar like the reference. Solid white — no backdrop
+    // blur over scrolling content (that was the sticky-scroll cause).
+    return SafeArea(
+      top: false,
+      child: Container(
+        margin: const EdgeInsets.fromLTRB(14, 6, 14, 12),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+        decoration: BoxDecoration(
+          color: AppColors.white,
+          borderRadius: BorderRadius.circular(28),
+          border: Border.all(color: AppColors.border),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x1F8A5A3B),
+              blurRadius: 24,
+              offset: Offset(0, 8),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            for (var i = 0; i < items.length; i++)
+              Expanded(
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                  onTap: () => context.go(AppShell._routes[i]),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        index == i ? items[i].$2 : items[i].$1,
+                        size: 26,
+                        color: index == i
+                            ? AppColors.terracotta
+                            : AppColors.charcoal,
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        items[i].$3,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: index == i
+                              ? FontWeight.w800
+                              : FontWeight.w500,
+                          color: index == i
+                              ? AppColors.terracotta
+                              : AppColors.charcoal,
                         ),
                       ),
-                    ),
-                ],
+                    ],
+                  ),
+                ),
               ),
-            ),
-          ),
+          ],
         ),
       ),
     );
@@ -247,40 +207,46 @@ class _DesktopHeader extends ConsumerWidget {
 }
 
 class ShopLogo extends StatelessWidget {
-  const ShopLogo({super.key, this.light = false, this.fontSize = 24});
+  const ShopLogo({
+    super.key,
+    this.light = false,
+    this.fontSize = 24,
+    this.showTagline = false,
+  });
   final bool light;
   final double fontSize;
+  final bool showTagline;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    final name = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          width: fontSize * 1.25,
-          height: fontSize * 1.25,
-          decoration: BoxDecoration(
-            color: AppColors.terracotta,
-            borderRadius: BorderRadius.circular(fontSize * 0.36),
-          ),
-          alignment: Alignment.center,
-          child: Text(
-            '13',
-            style: TextStyle(
-              color: AppColors.white,
-              fontSize: fontSize * 0.62,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-        ),
-        const SizedBox(width: 9),
+        Icon(Icons.eco, size: fontSize * 1.05, color: AppColors.terracotta),
+        const SizedBox(width: 5),
         Text(
           AppConfig.storeName,
           style: TextStyle(
             fontSize: fontSize,
             fontWeight: FontWeight.w900,
-            letterSpacing: 2.2,
+            letterSpacing: 1.6,
             color: light ? AppColors.white : AppColors.charcoal,
+          ),
+        ),
+      ],
+    );
+    if (!showTagline) return name;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        name,
+        Text(
+          'Fashion Store',
+          style: TextStyle(
+            fontSize: fontSize * 0.52,
+            fontWeight: FontWeight.w500,
+            letterSpacing: 0.4,
+            color: light ? AppColors.peach : const Color(0xFF5C534C),
           ),
         ),
       ],
@@ -288,7 +254,6 @@ class ShopLogo extends StatelessWidget {
   }
 }
 
-/// Simple app bar for standalone screens (product, checkout, orders…).
 class ShopAppBar extends ConsumerWidget implements PreferredSizeWidget {
   const ShopAppBar({super.key, required this.title, this.showCart = true});
   final String title;
