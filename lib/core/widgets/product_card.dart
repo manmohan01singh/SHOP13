@@ -12,9 +12,15 @@ import 'fly_to_cart.dart';
 
 /// Premium product card used in rails and grids everywhere.
 class ProductCard extends ConsumerStatefulWidget {
-  const ProductCard({super.key, required this.product, this.width});
+  const ProductCard({
+    super.key,
+    required this.product,
+    this.width,
+    this.heroSuffix = '',
+  });
   final Product product;
   final double? width;
+  final String heroSuffix;
 
   @override
   ConsumerState<ProductCard> createState() => _ProductCardState();
@@ -51,7 +57,7 @@ class _ProductCardState extends ConsumerState<ProductCard> {
                 fit: StackFit.expand,
                 children: [
                   Hero(
-                    tag: 'product-${product.id}',
+                    tag: 'product-${product.id}${widget.heroSuffix}',
                     child: ShopImage(
                       key: _imageKey,
                       source: product.imageAsset,
@@ -294,8 +300,9 @@ class _AddButton extends ConsumerWidget {
 
 /// Horizontal product rail with staggered entrances.
 class ProductRail extends StatelessWidget {
-  const ProductRail({super.key, required this.products});
+  const ProductRail({super.key, required this.products, this.heroSuffix = ''});
   final List<Product> products;
+  final String heroSuffix;
 
   @override
   Widget build(BuildContext context) {
@@ -318,7 +325,11 @@ class ProductRail extends StatelessWidget {
         itemBuilder: (context, index) => RepaintBoundary(
           child: FadeSlideIn(
             index: index,
-            child: ProductCard(product: products[index], width: 196),
+            child: ProductCard(
+              product: products[index],
+              width: 196,
+              heroSuffix: heroSuffix,
+            ),
           ),
         ),
       ),

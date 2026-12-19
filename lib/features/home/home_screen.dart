@@ -68,8 +68,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           Column(
             children: [
               AnimatedContainer(
-                duration: AppMotion.normal,
-                curve: AppMotion.easeOut,
+                duration: Duration.zero,
                 height: desktop || _collapsed ? 0 : 88,
                 clipBehavior: Clip.hardEdge,
                 decoration: const BoxDecoration(),
@@ -123,9 +122,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           recentlyViewed: shop.recentlyViewed,
                         ),
                       ),
-                      const SliverToBoxAdapter(
-                        child: SizedBox(height: AppSpacing.xxl),
-                      ),
+                      const SliverToBoxAdapter(child: SizedBox(height: 120)),
                     ],
                   ),
                 ),
@@ -715,8 +712,22 @@ class _DepartmentContent extends StatelessWidget {
             ...allProducts.where((p) => p.id == id),
         ];
 
-        List<Product> pick(bool Function(Product) test) =>
-            products.where(test).toList();
+        // Each product appears in ONE rail only (audit P0-2): first
+        // matching rail wins, so home renders ~8 cards, not 19-21.
+        final used = <String>{};
+        List<Product> pick(bool Function(Product) test) {
+          final out = <Product>[];
+          for (final p in products) {
+            if (test(p) && used.add(p.id)) out.add(p);
+          }
+          return out;
+        }
+
+        final newArrivals = pick((p) => p.isNew || p.isFeatured);
+        final trending = pick((p) => p.isTrending);
+        final bestSellers = pick((p) => p.isBestSeller);
+        final deals = pick((p) => p.discountPercent > 0)
+          ..sort((a, b) => b.discountPercent.compareTo(a.discountPercent));
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -734,40 +745,44 @@ class _DepartmentContent extends StatelessWidget {
             const SizedBox(height: AppSpacing.lg),
             const _TrustStrip(),
             _OccasionStrip(department: department),
-            SectionHeader(
-              title: 'New Arrivals',
-              actionLabel: 'View all',
-              onAction: () => context.push('/shop/${department.name}/all'),
-            ),
-            ProductRail(products: pick((p) => p.isNew || p.isFeatured)),
-            SectionHeader(
-              title: 'Trending now',
-              subtitle: 'Loved by shoppers this week',
-              actionLabel: 'View all',
-              onAction: () => context.push('/shop/${department.name}/all'),
-            ),
-            ProductRail(products: pick((p) => p.isTrending)),
-            SectionHeader(
-              title: 'Best sellers',
-              actionLabel: 'View all',
-              onAction: () => context.push('/shop/${department.name}/all'),
-            ),
-            ProductRail(products: pick((p) => p.isBestSeller)),
-            SectionHeader(
-              title: 'Deals worth grabbing',
-              subtitle: 'Biggest discounts in ${department.label}',
-              actionLabel: 'View all',
-              onAction: () =>
-                  context.push('/shop/${department.name}/all?deals=1'),
-            ),
-            ProductRail(
-              products: [
-                ...products,
-              ]..sort((a, b) => b.discountPercent.compareTo(a.discountPercent)),
-            ),
+            if (newArrivals.isNotEmpty) ...[
+              SectionHeader(
+                title: 'New Arrivals',
+                actionLabel: 'View all',
+                onAction: () => context.push('/shop/${department.name}/all'),
+              ),
+              ProductRail(products: newArrivals, heroSuffix: '-new'),
+            ],
+            if (trending.isNotEmpty) ...[
+              SectionHeader(
+                title: 'Trending now',
+                subtitle: 'Loved by shoppers this week',
+                actionLabel: 'View all',
+                onAction: () => context.push('/shop/${department.name}/all'),
+              ),
+              ProductRail(products: trending, heroSuffix: '-trend'),
+            ],
+            if (bestSellers.isNotEmpty) ...[
+              SectionHeader(
+                title: 'Best sellers',
+                actionLabel: 'View all',
+                onAction: () => context.push('/shop/${department.name}/all'),
+              ),
+              ProductRail(products: bestSellers, heroSuffix: '-best'),
+            ],
+            if (deals.isNotEmpty) ...[
+              SectionHeader(
+                title: 'Deals worth grabbing',
+                subtitle: 'Biggest discounts in ${department.label}',
+                actionLabel: 'View all',
+                onAction: () =>
+                    context.push('/shop/${department.name}/all?deals=1'),
+              ),
+              ProductRail(products: deals, heroSuffix: '-deals'),
+            ],
             if (recent.isNotEmpty) ...[
               const SectionHeader(title: 'Recently viewed'),
-              ProductRail(products: recent),
+              ProductRail(products: recent, heroSuffix: '-recent'),
             ],
           ],
         );

@@ -129,12 +129,13 @@ class ShopNotifier extends Notifier<ShopState> {
     );
     final cart = [...state.cart];
     final index = cart.indexWhere((c) => c.key == item.key);
+    // Stock cap (audit P0-11): never let the bag exceed stock.
+    final cap = product.stock < 1 ? 1 : product.stock;
     if (index >= 0) {
-      cart[index] = cart[index].copyWith(
-        quantity: cart[index].quantity + quantity,
-      );
+      final next = cart[index].quantity + quantity;
+      cart[index] = cart[index].copyWith(quantity: next > cap ? cap : next);
     } else {
-      cart.add(item);
+      cart.add(item.copyWith(quantity: quantity > cap ? cap : quantity));
     }
     state = state.copyWith(cart: cart, cartPulse: state.cartPulse + 1);
   }
