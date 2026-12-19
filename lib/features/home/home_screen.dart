@@ -15,15 +15,15 @@ import '../shop/shop_state.dart';
 /// Department palettes (owner): Men Warm Sand, Women Blush Pink,
 /// Kids Powder Blue. Black primary everywhere.
 Color deptBackground(Department d) => switch (d) {
-  Department.men => const Color(0xFFFBF6EE),
-  Department.women => const Color(0xFFFEF7F5),
-  Department.kids => const Color(0xFFF2F7FC),
+  Department.men => const Color(0xFFFFFFFF),
+  Department.women => const Color(0xFFFFFFFF),
+  Department.kids => const Color(0xFFFFFFFF),
 };
 
 Color deptSurface(Department d) => switch (d) {
-  Department.men => const Color(0xFFEADBC8),
-  Department.women => const Color(0xFFF9DDE0),
-  Department.kids => const Color(0xFFD6E6F2),
+  Department.men => const Color(0xFFF1F1F1),
+  Department.women => const Color(0xFFF1F1F1),
+  Department.kids => const Color(0xFFF1F1F1),
 };
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -904,7 +904,7 @@ class _OccasionStrip extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: AppColors.white,
                     borderRadius: BorderRadius.circular(AppRadius.md),
-                    border: Border.all(color: const Color(0xFFEADBC8)),
+                    border: Border.all(color: const Color(0xFFF1F1F1)),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -1072,7 +1072,7 @@ class _CategoryRail extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: AppColors.white,
                   borderRadius: BorderRadius.circular(AppRadius.md),
-                  border: Border.all(color: const Color(0xFFEADBC8)),
+                  border: Border.all(color: const Color(0xFFF1F1F1)),
                 ),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,

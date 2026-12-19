@@ -1,21 +1,21 @@
 import 'package:material_ui/material_ui.dart';
 
-/// SHOP13 design tokens — Warm Sand + Terracotta
+/// SHOP13 design tokens — White + Grey (owner revert)
 /// palette (owner reference 19 Dec night), black kept for primary.
 /// Every screen must use these tokens instead of hard-coded values.
 abstract final class AppColors {
-  static const cream = Color(0xFFFBF6EE); // Ivory background
-  static const white = Color(0xFFFBF6EE); // Ivory white
+  static const cream = Color(0xFFFFFFFF); // Ivory background
+  static const white = Color(0xFFFFFFFF); // Ivory white
   // Audit P1-5 contrast: softOrange #9E9E9E (2.7:1 on white) and
   // warmGrey #767676 (4.0:1 on peach) darkened; success darkened for
   // its light tint; border darkened so indicators are visible.
-  static const softOrange = Color(0xFFB07A56); // Dusty Rose dark
-  static const peach = Color(0xFFEADBC8); // Dusty Rose surface
+  static const softOrange = Color(0xFF616161); // Dusty Rose dark
+  static const peach = Color(0xFFF1F1F1); // Dusty Rose surface
   static const terracotta = Color(0xFF111111);
   static const terracottaDark = Color(0xFF000000);
   static const charcoal = Color(0xFF111111);
-  static const warmGrey = Color(0xFF7A6A5F); // warm taupe text
-  static const border = Color(0xFFEADBC8); // Rose border
+  static const warmGrey = Color(0xFF595959); // warm taupe text
+  static const border = Color(0xFFF1F1F1); // Rose border
   static const success = Color(0xFF2F6B3E);
   static const error = Color(0xFFB3261E);
 
@@ -28,7 +28,7 @@ abstract final class AppColors {
 
   /// Form/control outlines: >=3:1 on white so fields, chips and radio
   /// borders read as interactive (audit P1-5).
-  static const indicator = Color(0xFFB07A56);
+  static const indicator = Color(0xFF616161);
 }
 
 abstract final class AppSpacing {
@@ -51,10 +51,10 @@ abstract final class AppSpacing {
 
 abstract final class AppRadius {
   // ASOS-sharp corners; the old 26/34 radii read soft/bubbly.
-  static const sm = 10.0;
-  static const md = 14.0;
-  static const lg = 20.0;
-  static const xl = 26.0;
+  static const sm = 14.0;
+  static const md = 20.0;
+  static const lg = 26.0;
+  static const xl = 32.0;
   static const pill = 999.0;
 }
 
@@ -108,7 +108,7 @@ ThemeData buildAppTheme() {
   const display = TextStyle(
     fontWeight: FontWeight.w800,
     color: AppColors.charcoal,
-    letterSpacing: -0.5,
+    letterSpacing: -0.2,
     height: 1.08,
   );
 
