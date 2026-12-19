@@ -1,0 +1,263 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../features/catalog/domain/models.dart';
+import '../../features/shop/shop_state.dart';
+import '../theme/app_theme.dart';
+import 'aurora.dart';
+import 'common.dart';
+import 'fly_to_cart.dart';
+
+/// Premium product card used in rails and grids everywhere.
+class ProductCard extends ConsumerWidget {
+  const ProductCard({super.key, required this.product, this.width});
+  final Product product;
+  final double? width;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final wishlisted = ref.watch(
+      shopProvider.select((s) => s.wishlist.contains(product.id)),
+    );
+    final card = Pressable(
+      semanticLabel: '${product.name}, ${formatRupees(product.pricePaise)}',
+      onTap: () {
+        ref.read(shopProvider.notifier).markViewed(product.id);
+        context.push('/product/${product.id}');
+      },
+      child: Container(
+        width: width,
+        decoration: BoxDecoration(
+          color: AppColors.white,
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          border: Border.all(color: AppColors.border),
+          boxShadow: AppShadows.card,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Hero(
+                    tag: 'product-${product.id}',
+                    child: ShopImage(
+                      source: product.imageAsset,
+                      borderRadius: const BorderRadius.vertical(
+                        top: Radius.circular(AppRadius.lg),
+                      ),
+                    ),
+                  ),
+                  if (product.discountPercent > 0)
+                    Positioned(
+                      left: 10,
+                      top: 10,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          gradient: AppGradients.primary,
+                          borderRadius: BorderRadius.circular(AppRadius.pill),
+                          boxShadow: AppGlow.terracotta,
+                        ),
+                        child: Text(
+                          '-${product.discountPercent}%',
+                          style: const TextStyle(
+                            color: AppColors.white,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ),
+                  if (!product.inStock)
+                    Positioned.fill(
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: AppColors.cream.withValues(alpha: 0.72),
+                          borderRadius: const BorderRadius.vertical(
+                            top: Radius.circular(AppRadius.lg),
+                          ),
+                        ),
+                        alignment: Alignment.center,
+                        child: const Text(
+                          'Out of stock',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 15,
+                          ),
+                        ),
+                      ),
+                    ),
+                  Positioned(
+                    right: 8,
+                    top: 8,
+                    child: _WishlistButton(
+                      product: product,
+                      wishlisted: wishlisted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    product.brand.toUpperCase(),
+                    style: const TextStyle(
+                      fontSize: 10.5,
+                      letterSpacing: 1.1,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.warmGrey,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    product.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  RatingStars(
+                    rating: product.rating,
+                    count: product.ratingCount,
+                  ),
+                  const SizedBox(height: 7),
+                  Row(
+                    children: [
+                      Expanded(child: PriceText(product: product)),
+                      _AddButton(product: product),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    return card;
+  }
+}
+
+class _WishlistButton extends ConsumerWidget {
+  const _WishlistButton({required this.product, required this.wishlisted});
+  final Product product;
+  final bool wishlisted;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Material(
+      color: AppColors.white.withValues(alpha: 0.92),
+      shape: const CircleBorder(),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: () {
+          final added = ref
+              .read(shopProvider.notifier)
+              .toggleWishlist(product.id);
+          showShopToast(
+            context,
+            added ? 'Saved to your wishlist' : 'Removed from wishlist',
+          );
+        },
+        child: Padding(
+          padding: const EdgeInsets.all(8),
+          child: AnimatedScale(
+            scale: wishlisted ? 1.18 : 1,
+            duration: AppMotion.normal,
+            curve: Curves.easeOutBack,
+            child: Icon(
+              wishlisted ? Icons.favorite : Icons.favorite_border,
+              size: 20,
+              color: wishlisted ? AppColors.terracotta : AppColors.charcoal,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AddButton extends ConsumerWidget {
+  const _AddButton({required this.product});
+  final Product product;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Container(
+      decoration: BoxDecoration(
+        gradient: product.inStock ? AppGradients.primary : null,
+        color: product.inStock ? null : AppColors.border,
+        shape: BoxShape.circle,
+        boxShadow: product.inStock ? AppGlow.terracotta : null,
+      ),
+      child: Material(
+        color: Colors.transparent,
+        shape: const CircleBorder(),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: product.inStock
+              ? () {
+                  ref.read(shopProvider.notifier).addToCart(product);
+                  flyToCartFrom(context, product.imageAsset);
+                  showShopToast(
+                    context,
+                    '${product.name} added to bag',
+                    actionLabel: 'View bag',
+                    onAction: () => context.go('/cart'),
+                  );
+                }
+              : null,
+          child: const Padding(
+            padding: EdgeInsets.all(9),
+            child: Icon(Icons.add, size: 20, color: AppColors.white),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Horizontal product rail with staggered entrances.
+class ProductRail extends StatelessWidget {
+  const ProductRail({super.key, required this.products});
+  final List<Product> products;
+
+  @override
+  Widget build(BuildContext context) {
+    if (products.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(
+          horizontal: AppSpacing.page,
+          vertical: 12,
+        ),
+        child: Text('Nothing here yet — check back soon.'),
+      );
+    }
+    return SizedBox(
+      height: 342,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
+        itemCount: products.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 14),
+        itemBuilder: (context, index) => FadeSlideIn(
+          index: index,
+          child: ProductCard(product: products[index], width: 196),
+        ),
+      ),
+    );
+  }
+}

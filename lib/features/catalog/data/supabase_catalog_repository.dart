@@ -1,0 +1,170 @@
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../domain/models.dart';
+import 'catalog_repository.dart';
+
+/// Supabase-backed catalogue. Used only when SUPABASE_URL and
+/// SUPABASE_PUBLISHABLE_KEY are provided (see docs/backend-setup.md).
+/// Row Level Security limits anon reads to active catalogue rows.
+/// NOTE: written against supabase/migrations schema; not yet verified
+/// against a live project.
+class SupabaseCatalogRepository implements CatalogRepository {
+  SupabaseCatalogRepository(this._client);
+  final SupabaseClient _client;
+
+  String _imageUrl(String? path) {
+    if (path == null || path.isEmpty) return '';
+    if (path.startsWith('http')) return path;
+    return _client.storage.from('product-images').getPublicUrl(path);
+  }
+
+  @override
+  Future<List<Category>> fetchCategories() async {
+    final rows = await _client
+        .from('categories')
+        .select(
+          'id, name, slug, image_path, parent_id, is_active, departments(slug)',
+        )
+        .eq('is_active', true)
+        .order('sort_order');
+    return [
+      for (final row in rows)
+        Category(
+          id: row['id'] as String,
+          department: Department.fromSlug(
+            (row['departments'] as Map?)?['slug'] as String? ?? 'men',
+          ),
+          name: row['name'] as String,
+          slug: row['slug'] as String,
+          imageAsset: _imageUrl(row['image_path'] as String?),
+          parentId: row['parent_id'] as String?,
+          isActive: row['is_active'] as bool? ?? true,
+        ),
+    ];
+  }
+
+  @override
+  Future<List<Product>> fetchProducts() async {
+    final rows = await _client
+        .from('products')
+        .select(
+          'id, category_id, brand, name, description, base_price, '
+          'compare_at_price, rating_avg, rating_count, sku, is_featured, '
+          'is_active, created_at, '
+          'departments(slug), product_images(storage_path, is_primary, sort_order), '
+          'product_variants(size, colour_name, colour_hex, is_active, inventory(quantity))',
+        )
+        .eq('is_active', true)
+        .order('created_at', ascending: false);
+    return [for (final row in rows) _productFromRow(row)];
+  }
+
+  Product _productFromRow(Map<String, dynamic> row) {
+    final images =
+        ((row['product_images'] as List?) ?? const [])
+            .cast<Map<String, dynamic>>()
+          ..sort(
+            (a, b) => ((a['sort_order'] as num?) ?? 0).compareTo(
+              (b['sort_order'] as num?) ?? 0,
+            ),
+          );
+    final variants = ((row['product_variants'] as List?) ?? const [])
+        .cast<Map<String, dynamic>>()
+        .where((v) => v['is_active'] != false)
+        .toList();
+    final sizes = <String>{
+      for (final v in variants)
+        if (v['size'] != null) v['size'] as String,
+    }.toList();
+    final colours = <String, ProductColour>{};
+    var stock = 0;
+    for (final v in variants) {
+      final name = v['colour_name'] as String? ?? 'Default';
+      final hex =
+          int.tryParse(
+            (v['colour_hex'] as String? ?? '#D9774E').replaceAll('#', 'FF'),
+            radix: 16,
+          ) ??
+          0xFFD9774E;
+      colours[name] = ProductColour(name, hex);
+      final inventory = v['inventory'];
+      if (inventory is Map) {
+        stock += (inventory['quantity'] as num?)?.toInt() ?? 0;
+      }
+    }
+    int paise(Object? value) =>
+        (((value as num?)?.toDouble() ?? 0) * 100).round();
+
+    return Product(
+      id: row['id'] as String,
+      department: Department.fromSlug(
+        (row['departments'] as Map?)?['slug'] as String? ?? 'men',
+      ),
+      categoryId: row['category_id'] as String,
+      brand: row['brand'] as String? ?? 'SHOP13',
+      name: row['name'] as String,
+      description: row['description'] as String? ?? '',
+      pricePaise: paise(row['base_price']),
+      compareAtPaise: row['compare_at_price'] == null
+          ? null
+          : paise(row['compare_at_price']),
+      rating: (row['rating_avg'] as num?)?.toDouble() ?? 0,
+      ratingCount: (row['rating_count'] as num?)?.toInt() ?? 0,
+      imageAsset: images.isEmpty
+          ? ''
+          : _imageUrl(images.first['storage_path'] as String?),
+      galleryAssets: [
+        for (final image in images) _imageUrl(image['storage_path'] as String?),
+      ],
+      sizes: sizes.isEmpty ? const ['Standard'] : sizes,
+      colours: colours.isEmpty
+          ? const [ProductColour('Default', 0xFFD9774E)]
+          : colours.values.toList(),
+      stock: stock,
+      sku: row['sku'] as String? ?? '',
+      isFeatured: row['is_featured'] as bool? ?? false,
+      isNew:
+          DateTime.tryParse(row['created_at'] as String? ?? '')
+              ?.isAfter(DateTime.now().subtract(const Duration(days: 30))) ??
+          false,
+      isTrending: ((row['rating_count'] as num?)?.toInt() ?? 0) >= 150,
+      isBestSeller:
+          ((row['rating_avg'] as num?)?.toDouble() ?? 0) >= 4.7 &&
+          ((row['rating_count'] as num?)?.toInt() ?? 0) >= 100,
+      isActive: row['is_active'] as bool? ?? true,
+    );
+  }
+
+  @override
+  Future<List<BannerItem>> fetchBanners() async {
+    final rows = await _client
+        .from('banners')
+        .select(
+          'id, title, subtitle, image_path, departments(slug), categories(slug)',
+        )
+        .eq('is_active', true)
+        .order('sort_order');
+    return [
+      for (final row in rows)
+        BannerItem(
+          id: row['id'] as String,
+          department: Department.fromSlug(
+            (row['departments'] as Map?)?['slug'] as String? ?? 'men',
+          ),
+          title: row['title'] as String,
+          subtitle: row['subtitle'] as String? ?? '',
+          imageAsset: _imageUrl(row['image_path'] as String?),
+          categorySlug:
+              (row['categories'] as Map?)?['slug'] as String? ?? 'all',
+        ),
+    ];
+  }
+
+  @override
+  Future<List<Coupon>> fetchCoupons() async {
+    // Coupons are validated server-side in place_order(); the client only
+    // needs display hints, so an empty list is safe until a public
+    // "active offers" view is exposed.
+    return const [];
+  }
+}
