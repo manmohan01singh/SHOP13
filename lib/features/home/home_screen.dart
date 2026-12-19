@@ -12,6 +12,14 @@ import '../../core/widgets/product_card.dart';
 import '../catalog/domain/models.dart';
 import '../shop/shop_state.dart';
 
+/// Department palettes (owner): Men Warm Sand, Women Blush Pink,
+/// Kids Powder Blue. Black primary everywhere.
+Color deptSurface(Department d) => switch (d) {
+  Department.men => const Color(0xFFEADBC8),
+  Department.women => const Color(0xFFF9DDE0),
+  Department.kids => const Color(0xFFD6E6F2),
+};
+
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
@@ -536,7 +544,7 @@ class _SearchBar extends StatelessWidget {
               height: 50,
               padding: const EdgeInsets.symmetric(horizontal: 18),
               decoration: BoxDecoration(
-                color: AppColors.peach,
+                color: deptSurface(department),
                 borderRadius: BorderRadius.circular(AppRadius.pill),
               ),
               child: Row(
@@ -597,6 +605,7 @@ class _DepartmentSelector extends StatelessWidget {
               child: _DepartmentPill(
                 selected: selected == department,
                 label: department.label,
+                department: department,
               ),
             ),
           ),
@@ -611,9 +620,14 @@ class _DepartmentSelector extends StatelessWidget {
 /// person avatars, not garments, and clay/gradient texture fought the
 /// white/grey/black direction.)
 class _DepartmentPill extends StatelessWidget {
-  const _DepartmentPill({required this.selected, required this.label});
+  const _DepartmentPill({
+    required this.selected,
+    required this.label,
+    required this.department,
+  });
   final bool selected;
   final String label;
+  final Department department;
 
   @override
   Widget build(BuildContext context) {
@@ -623,7 +637,7 @@ class _DepartmentPill extends StatelessWidget {
       height: 48,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: selected ? AppColors.charcoal : AppColors.peach,
+        color: selected ? AppColors.charcoal : deptSurface(department),
         borderRadius: BorderRadius.circular(AppRadius.pill),
       ),
       child: Text(
@@ -755,7 +769,7 @@ List<Widget> _departmentSlivers(
             ),
           ),
         const SliverToBoxAdapter(child: SizedBox(height: 16)),
-        const SliverToBoxAdapter(child: _TrustStrip()),
+        SliverToBoxAdapter(child: _TrustStrip(department: department)),
         SliverToBoxAdapter(
           key: ValueKey('home-occasion-${department.name}'),
           child: _OccasionStrip(department: department),
@@ -1086,7 +1100,8 @@ class _CategoryRail extends StatelessWidget {
 }
 
 class _TrustStrip extends StatelessWidget {
-  const _TrustStrip();
+  const _TrustStrip({required this.department});
+  final Department department;
 
   @override
   Widget build(BuildContext context) {
@@ -1101,7 +1116,7 @@ class _TrustStrip extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
         decoration: BoxDecoration(
-          color: AppColors.peach,
+          color: deptSurface(department),
           borderRadius: BorderRadius.circular(AppRadius.md),
         ),
         child: Row(
