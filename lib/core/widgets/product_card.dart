@@ -119,57 +119,6 @@ class _ProductCardState extends ConsumerState<ProductCard> {
                         ),
                       ),
                     ),
-                  // Frosted blur strip at the photo bottom, text on it
-                  // (owner reference: har photo thalle blur strip, os
-                  // uper text). Translucent gradient, no BackdropFilter
-                  // (stability on phone web).
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    // Frosted glass strip. NOT BackdropFilter: real blur
-                    // on every card killed scroll FPS on the owner's
-                    // phone (2/10). Nav keeps the one real blur.
-                    child: Container(
-                      padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
-                      decoration: BoxDecoration(
-                        // Near-solid strip: name/price contrast no longer
-                        // depends on how dark the photo is underneath.
-                        color: AppColors.white.withValues(alpha: 0.94),
-                        border: const Border(
-                          top: BorderSide(color: Color(0xFFE5E5E5)),
-                        ),
-                      ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  product.name,
-                                  // 2 lines (audit P1-6): names were cut
-                                  // to "Oversized Clo…" on one line.
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontSize: 14.5,
-                                    fontWeight: FontWeight.w800,
-                                    color: AppColors.charcoal,
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                PriceText(product: product),
-                              ],
-                            ),
-                          ),
-                          _AddButton(product: product, imageKey: _imageKey),
-                        ],
-                      ),
-                    ),
-                  ),
                   Positioned(
                     right: 4,
                     top: 4,
@@ -181,8 +130,51 @@ class _ProductCardState extends ConsumerState<ProductCard> {
                 ],
               ),
             ),
+            // Frosted blur strip at the photo bottom, text on it
+            // (owner reference: har photo thalle blur strip, os
+            // uper text). Translucent gradient, no BackdropFilter
+            // (stability on phone web).
+            // Info strip BELOW the photo (owner: photo poori dikhe,
+            // naam-price thalle strip ch).
+            Container(
+              padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
+              decoration: BoxDecoration(
+                // Near-solid strip: name/price contrast no longer
+                // depends on how dark the photo is underneath.
+                color: AppColors.white,
+                border: const Border(top: BorderSide(color: Color(0xFFE5E5E5))),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          product.name,
+                          // 2 lines (audit P1-6): names were cut
+                          // to "Oversized Clo…" on one line.
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.charcoal,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        PriceText(product: product),
+                      ],
+                    ),
+                  ),
+                  _AddButton(product: product, imageKey: _imageKey),
+                ],
+              ),
+            ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(14, 9, 14, 12),
+              padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
               child: Row(
                 children: [
                   Expanded(
@@ -392,7 +384,7 @@ class ProductRail extends StatelessWidget {
     final textScale = (MediaQuery.textScalerOf(context).scale(14.5) / 14.5)
         .clamp(1.0, 1.6);
     return SizedBox(
-      height: 348 + (textScale - 1) * 72,
+      height: 408 + (textScale - 1) * 72,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         // ~half a card of lookahead instead of the 250px default:
