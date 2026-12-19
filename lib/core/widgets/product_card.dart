@@ -1,8 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import 'dart:ui';
-
 import 'package:material_ui/material_ui.dart';
 
 import '../../features/catalog/domain/models.dart';
@@ -43,7 +41,6 @@ class _ProductCardState extends ConsumerState<ProductCard> {
           color: AppColors.white,
           borderRadius: BorderRadius.circular(AppRadius.lg),
           border: Border.all(color: AppColors.border),
-          boxShadow: AppShadows.card,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -113,53 +110,51 @@ class _ProductCardState extends ConsumerState<ProductCard> {
                     left: 0,
                     right: 0,
                     bottom: 0,
-                    child: ClipRect(
-                      child: BackdropFilter(
-                        filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-                        child: Container(
-                          padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [
-                                AppColors.white.withValues(alpha: 0.25),
-                                AppColors.white.withValues(alpha: 0.62),
-                              ],
-                            ),
-                            border: Border(
-                              top: BorderSide(
-                                color: AppColors.white.withValues(alpha: 0.7),
-                              ),
-                            ),
-                          ),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      product.name,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        fontSize: 14.5,
-                                        fontWeight: FontWeight.w800,
-                                        color: AppColors.charcoal,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    PriceText(product: product),
-                                  ],
-                                ),
-                              ),
-                              _AddButton(product: product, imageKey: _imageKey),
-                            ],
+                    // Frosted glass strip. NOT BackdropFilter: real blur
+                    // on every card killed scroll FPS on the owner's
+                    // phone (2/10). Nav keeps the one real blur.
+                    child: Container(
+                      padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            AppColors.white.withValues(alpha: 0.45),
+                            AppColors.white.withValues(alpha: 0.88),
+                          ],
+                        ),
+                        border: Border(
+                          top: BorderSide(
+                            color: AppColors.white.withValues(alpha: 0.7),
                           ),
                         ),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  product.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 14.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: AppColors.charcoal,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                PriceText(product: product),
+                              ],
+                            ),
+                          ),
+                          _AddButton(product: product, imageKey: _imageKey),
+                        ],
                       ),
                     ),
                   ),

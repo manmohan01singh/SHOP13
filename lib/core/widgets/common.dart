@@ -27,7 +27,7 @@ class ShopImage extends StatelessWidget {
       image = CachedNetworkImage(
         imageUrl: source,
         fit: fit,
-        memCacheWidth: 400,
+        memCacheWidth: 320,
         placeholder: (_, _) => const _ImagePlaceholder(),
         errorWidget: (_, _, _) => const _ImagePlaceholder(),
       );
@@ -37,7 +37,7 @@ class ShopImage extends StatelessWidget {
       image = Image.asset(
         source,
         fit: fit,
-        cacheWidth: 400,
+        cacheWidth: 320,
         frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
           if (wasSynchronouslyLoaded || frame != null) return child;
           return const _ImagePlaceholder();

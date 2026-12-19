@@ -70,7 +70,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               AnimatedContainer(
                 duration: AppMotion.normal,
                 curve: AppMotion.easeOut,
-                height: desktop || _collapsed ? 0 : 104,
+                height: desktop || _collapsed ? 0 : 88,
                 clipBehavior: Clip.hardEdge,
                 decoration: const BoxDecoration(),
                 child: Padding(
@@ -115,20 +115,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         ),
                       ),
                       SliverToBoxAdapter(
-                        child: AnimatedSwitcher(
-                          duration: AppMotion.normal,
-                          switchInCurve: AppMotion.easeOut,
-                          switchOutCurve: AppMotion.easeInOut,
-                          child: KeyedSubtree(
-                            key: ValueKey(shop.department),
-                            child: _DepartmentContent(
-                              department: shop.department,
-                              productsAsync: productsAsync,
-                              categoriesAsync: categoriesAsync,
-                              bannersAsync: bannersAsync,
-                              recentlyViewed: shop.recentlyViewed,
-                            ),
-                          ),
+                        child: _DepartmentContent(
+                          department: shop.department,
+                          productsAsync: productsAsync,
+                          categoriesAsync: categoriesAsync,
+                          bannersAsync: bannersAsync,
+                          recentlyViewed: shop.recentlyViewed,
                         ),
                       ),
                       const SliverToBoxAdapter(
