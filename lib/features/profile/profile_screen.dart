@@ -25,7 +25,7 @@ class ProfileScreen extends ConsumerWidget {
             gradient: const LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [AppColors.charcoal, Color(0xFF4A3A30)],
+              colors: [Color(0xFF2B2B2B), AppColors.charcoal],
             ),
             borderRadius: BorderRadius.circular(AppRadius.xl),
             boxShadow: AppShadows.soft,

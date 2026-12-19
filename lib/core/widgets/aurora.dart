@@ -22,16 +22,16 @@ abstract final class AppGradients {
   static const dark = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFF3A2E28), Color(0xFF292522)],
+    colors: [Color(0xFF2B2B2B), Color(0xFF111111)],
   );
   static const glassBorder = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
     colors: [
       Color(0xE6FFFFFF),
-      Color(0x66F8D5BE),
+      Color(0x66E7E7E7),
       Color(0x33FFFFFF),
-      Color(0x99F2A477),
+      Color(0x99BDBDBD),
     ],
   );
 }
