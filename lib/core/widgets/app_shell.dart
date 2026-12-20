@@ -117,14 +117,13 @@ class _MobileNav extends StatelessWidget {
                           : context.go(AppShell._routes[i]),
                       child: Container(
                         padding: const EdgeInsets.symmetric(
-                          vertical: 12,
+                          vertical: 14,
                           horizontal: 2,
                         ),
                         decoration: index == i
                             ? BoxDecoration(
-                                // Light patch, not whole-black tab
-                                // (owner: Orders turned fully black).
-                                color: const Color(0xFFEDEDED),
+                                // Exact mockup: black sewn patch.
+                                color: AppColors.charcoal,
                                 borderRadius: BorderRadius.circular(20),
                                 boxShadow: const [
                                   BoxShadow(
@@ -140,7 +139,7 @@ class _MobileNav extends StatelessWidget {
                           // clear of icon/text (exact mockup).
                           foregroundPainter: index == i
                               ? const _StitchPainter(
-                                  color: Color(0xFF9A9A9A),
+                                  color: Color(0xFFD8D8D8),
                                   radius: 16,
                                   inset: 5,
                                   insetX: 9,
@@ -152,7 +151,9 @@ class _MobileNav extends StatelessWidget {
                               Icon(
                                 index == i ? items[i].$2 : items[i].$1,
                                 size: 24,
-                                color: AppColors.charcoal,
+                                color: index == i
+                                    ? AppColors.white
+                                    : AppColors.charcoal,
                               ),
                               const SizedBox(height: 3),
                               FittedBox(
@@ -167,8 +168,8 @@ class _MobileNav extends StatelessWidget {
                                         ? FontWeight.w700
                                         : FontWeight.w500,
                                     color: index == i
-                                        ? AppColors.charcoal
-                                        : AppColors.warmGrey,
+                                        ? AppColors.white
+                                        : AppColors.charcoal,
                                   ),
                                 ),
                               ),
