@@ -146,58 +146,39 @@ class _MobileNav extends ConsumerWidget {
                                     ),
                                   )
                                 : null,
-                            child: Stack(
-                              alignment: Alignment.center,
-                              children: [
-                                // White stitch ring on the PATCH edge,
-                                // inset clear of icon/label. Positioned
-                                // fill so it sizes to the patch, never
-                                // to the text (the old oval bug).
-                                if (index == i)
-                                  const Positioned.fill(
-                                    child: CustomPaint(
-                                      foregroundPainter: _StitchPainter(
-                                        color: Color(0xFFE8E8E8),
-                                        radius: 17,
-                                        inset: 5,
-                                      ),
-                                    ),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                vertical: 7,
+                                horizontal: 5,
+                              ),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    items[i].$1,
+                                    size: 20,
+                                    color: index == i
+                                        ? AppColors.white
+                                        : AppColors.charcoal,
                                   ),
-                                Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 7,
-                                    horizontal: 5,
-                                  ),
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(
-                                        items[i].$1,
-                                        size: 20,
+                                  const SizedBox(height: 4),
+                                  FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      items[i].$2,
+                                      maxLines: 1,
+                                      softWrap: false,
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w500,
                                         color: index == i
                                             ? AppColors.white
                                             : AppColors.charcoal,
                                       ),
-                                      const SizedBox(height: 4),
-                                      FittedBox(
-                                        fit: BoxFit.scaleDown,
-                                        child: Text(
-                                          items[i].$2,
-                                          maxLines: 1,
-                                          softWrap: false,
-                                          style: TextStyle(
-                                            fontSize: 10,
-                                            fontWeight: FontWeight.w500,
-                                            color: index == i
-                                                ? AppColors.white
-                                                : AppColors.charcoal,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
+                                    ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
                         ),
