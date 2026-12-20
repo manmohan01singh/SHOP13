@@ -12,18 +12,18 @@ import '../../core/widgets/product_card.dart';
 import '../catalog/domain/models.dart';
 import '../shop/shop_state.dart';
 
-/// White/grey palette on every department (owner, 20 Dec: coloured
-/// version rejected). Black primary everywhere.
+/// Men/Women white/grey, black primary. Kids-only exception
+/// (owner, 20 Dec night): soft pastel, premium not tacky.
 Color deptBackground(Department d) => switch (d) {
   Department.men => const Color(0xFFFFFFFF),
   Department.women => const Color(0xFFFFFFFF),
-  Department.kids => const Color(0xFFFFFFFF),
+  Department.kids => const Color(0xFFFFF7ED),
 };
 
 Color deptSurface(Department d) => switch (d) {
   Department.men => const Color(0xFFF1F1F1),
   Department.women => const Color(0xFFF1F1F1),
-  Department.kids => const Color(0xFFF1F1F1),
+  Department.kids => const Color(0xFFE3F0FF),
 };
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -681,7 +681,11 @@ class _DepartmentPill extends StatelessWidget {
       height: 48,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: selected ? AppColors.charcoal : deptSurface(department),
+        color: selected
+            ? (department == Department.kids
+                  ? const Color(0xFF7FB3E8)
+                  : AppColors.charcoal)
+            : deptSurface(department),
         borderRadius: BorderRadius.circular(AppRadius.pill),
       ),
       child: Text(
