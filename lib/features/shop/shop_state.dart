@@ -1,7 +1,11 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../core/config/app_config.dart';
 
 import '../catalog/data/catalog_repository.dart';
 import '../catalog/data/mock_catalog_repository.dart';
@@ -526,7 +530,39 @@ class AdminNotifier extends Notifier<AdminState> {
     state = next;
   }
 
+  /// Best-effort Supabase sync for admin product edits. Only runs
+  /// when Supabase is configured AND an admin is signed in; RLS
+  /// decides. Local state stays the storefront source either way,
+  /// and a sync failure is logged, never hidden as success.
+  void _syncProduct(Product product) {
+    if (!AppConfig.hasSupabase) return;
+    final client = Supabase.instance.client;
+    if (client.auth.currentUser == null) return;
+    final uuid = RegExp(
+      r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
+    );
+    if (!uuid.hasMatch(product.id)) return; // local-only new item
+    client
+        .from('products')
+        .update({
+          'name': product.name,
+          'brand': product.brand,
+          'description': product.description,
+          'base_price': product.pricePaise / 100,
+          'compare_at_price': (product.compareAtPaise ?? 0) / 100,
+          'is_active': product.isActive,
+          'is_featured': product.isFeatured,
+        })
+        .eq('id', product.id)
+        .then(
+          (_) {},
+          onError: (Object e) =>
+              debugPrint('SHOP13 admin product sync failed: $e'),
+        );
+  }
+
   void upsertProduct(Product product) {
+    _syncProduct(product);
     final products = [...state.products];
     final index = products.indexWhere((p) => p.id == product.id);
     if (index >= 0) {
@@ -537,14 +573,19 @@ class AdminNotifier extends Notifier<AdminState> {
     _set(state.copyWith(products: products));
   }
 
-  void archiveProduct(String id) => _set(
-    state.copyWith(
-      products: [
-        for (final p in state.products)
-          if (p.id == id) p.copyWith(isActive: false) else p,
-      ],
-    ),
-  );
+  void archiveProduct(String id) {
+    for (final p in state.products) {
+      if (p.id == id) _syncProduct(p.copyWith(isActive: false));
+    }
+    _set(
+      state.copyWith(
+        products: [
+          for (final p in state.products)
+            if (p.id == id) p.copyWith(isActive: false) else p,
+        ],
+      ),
+    );
+  }
 
   void toggleCategory(String id) => _set(
     state.copyWith(
@@ -555,14 +596,19 @@ class AdminNotifier extends Notifier<AdminState> {
     ),
   );
 
-  void setProductActive(String id, bool active) => _set(
-    state.copyWith(
-      products: [
-        for (final p in state.products)
-          if (p.id == id) p.copyWith(isActive: active) else p,
-      ],
-    ),
-  );
+  void setProductActive(String id, bool active) {
+    for (final p in state.products) {
+      if (p.id == id) _syncProduct(p.copyWith(isActive: active));
+    }
+    _set(
+      state.copyWith(
+        products: [
+          for (final p in state.products)
+            if (p.id == id) p.copyWith(isActive: active) else p,
+        ],
+      ),
+    );
+  }
 
   void addCategory(Category category) =>
       _set(state.copyWith(categories: [...state.categories, category]));

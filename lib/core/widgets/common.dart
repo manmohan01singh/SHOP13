@@ -125,7 +125,7 @@ class FadeSlideIn extends StatelessWidget {
 /// a minimum 44x44dp hit area even when the visual child is smaller.
 /// Nested controls (e.g. wishlist/add inside a card) keep their own
 /// semantics nodes via [Semantics.explicitChildNodes].
-class Pressable extends StatelessWidget {
+class Pressable extends StatefulWidget {
   const Pressable({
     super.key,
     required this.child,
@@ -137,7 +137,17 @@ class Pressable extends StatelessWidget {
   final String? semanticLabel;
 
   @override
+  State<Pressable> createState() => _PressableState();
+}
+
+class _PressableState extends State<Pressable> {
+  bool _down = false;
+
+  @override
   Widget build(BuildContext context) {
+    final child = widget.child;
+    final onTap = widget.onTap;
+    final semanticLabel = widget.semanticLabel;
     return Semantics(
       button: true,
       label: semanticLabel,
@@ -156,13 +166,21 @@ class Pressable extends StatelessWidget {
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: onTap,
+          onTapDown: (_) => setState(() => _down = true),
+          onTapUp: (_) => setState(() => _down = false),
+          onTapCancel: () => setState(() => _down = false),
           child: ConstrainedBox(
             constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
             child: Align(
               alignment: Alignment.center,
               widthFactor: 1,
               heightFactor: 1,
-              child: child,
+              child: AnimatedScale(
+                scale: _down ? 0.97 : 1,
+                duration: const Duration(milliseconds: 120),
+                curve: Curves.easeOut,
+                child: child,
+              ),
             ),
           ),
         ),
