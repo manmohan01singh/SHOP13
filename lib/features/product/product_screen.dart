@@ -200,13 +200,18 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
 
   Widget _stickyBuyBar(BuildContext context, Product product) {
     final selection = _selection(product);
-    return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.white,
-        border: Border(top: BorderSide(color: AppColors.border)),
-      ),
-      child: SafeArea(
-        top: false,
+    return SafeArea(
+      top: false,
+      child: Container(
+        // Floating above the bottom edge / nav, like the main floating
+        // nav, so the buy actions never sit flush against it.
+        margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+        decoration: BoxDecoration(
+          color: AppColors.white,
+          borderRadius: BorderRadius.circular(AppRadius.xl),
+          border: Border.all(color: AppColors.border),
+          boxShadow: AppShadows.soft,
+        ),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
           child: Column(
@@ -376,24 +381,73 @@ class _GalleryState extends State<_Gallery> {
         final wide = constraints.maxWidth >= 600;
         return Column(
           children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(wide ? AppRadius.lg : 0),
-              child: AspectRatio(
-                // Fashion portrait crop; the old 0.92 near-square cut
-                // garments off and pushed price/CTA far down mobile.
-                aspectRatio: wide ? 0.85 : 0.82,
-                child: PageView.builder(
-                  controller: _controller,
-                  itemCount: images.length,
-                  onPageChanged: onIndexChanged,
-                  itemBuilder: (context, i) => Hero(
-                    tag: i == 0
-                        ? 'product-${product.id}'
-                        : 'product-${product.id}-$i',
-                    child: ShopImage(source: images[i]),
+            Stack(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(wide ? AppRadius.lg : 0),
+                  child: AspectRatio(
+                    // Fashion portrait crop; the old 0.92 near-square cut
+                    // garments off and pushed price/CTA far down mobile.
+                    aspectRatio: wide ? 0.85 : 0.82,
+                    child: PageView.builder(
+                      controller: _controller,
+                      itemCount: images.length,
+                      onPageChanged: onIndexChanged,
+                      itemBuilder: (context, i) => Hero(
+                        tag: i == 0
+                            ? 'product-${product.id}'
+                            : 'product-${product.id}-$i',
+                        child: ShopImage(source: images[i]),
+                      ),
+                    ),
                   ),
                 ),
-              ),
+                Positioned(
+                  right: 14,
+                  bottom: 14,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.charcoal.withValues(alpha: 0.82),
+                      borderRadius: BorderRadius.circular(AppRadius.pill),
+                    ),
+                    child: Text(
+                      '${index + 1} / ${images.length}',
+                      style: const TextStyle(
+                        color: AppColors.white,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+                if (product.discountPercent > 0)
+                  Positioned(
+                    left: 14,
+                    top: 14,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.charcoal,
+                        borderRadius: BorderRadius.circular(AppRadius.pill),
+                      ),
+                      child: Text(
+                        '${product.discountPercent}% OFF',
+                        style: const TextStyle(
+                          color: AppColors.white,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
             ),
             if (images.length > 1) ...[
               const SizedBox(height: 12),
@@ -606,6 +660,26 @@ class _Details extends ConsumerWidget {
             ),
           ],
         ),
+        const SizedBox(height: AppSpacing.md),
+        // Feature pills: only facts from this product's own data/flags,
+        // no invented fabric or quality claims.
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            if (product.isNew) const _FeaturePill('New arrival'),
+            if (product.isBestSeller) const _FeaturePill('Best seller'),
+            if (product.isTrending) const _FeaturePill('Trending'),
+            if (product.isFeatured) const _FeaturePill('Featured'),
+            _FeaturePill(
+              '${product.sizes.length} size${product.sizes.length == 1 ? '' : 's'}',
+            ),
+            _FeaturePill(
+              '${product.colours.length} colour${product.colours.length == 1 ? '' : 's'}',
+            ),
+            const _FeaturePill('Cash on Delivery'),
+          ],
+        ),
         const SizedBox(height: AppSpacing.lg),
         Text(
           'Colour: $colour',
@@ -621,7 +695,7 @@ class _Details extends ConsumerWidget {
         ],
         const SizedBox(height: AppSpacing.sm),
         Wrap(
-          spacing: 6,
+          spacing: 8,
           runSpacing: 8,
           children: [
             for (final c in product.colours)
@@ -629,56 +703,50 @@ class _Details extends ConsumerWidget {
                 semanticLabel:
                     'Colour ${c.name}${colour == c.name ? ', selected' : ''}',
                 onTap: () => onColour(c.name),
-                child: SizedBox(
-                  width: 64,
-                  child: Column(
+                child: AnimatedContainer(
+                  duration: AppMotion.normal,
+                  constraints: const BoxConstraints(minHeight: 48),
+                  padding: const EdgeInsets.fromLTRB(8, 7, 14, 7),
+                  decoration: BoxDecoration(
+                    color: colour == c.name ? AppColors.peach : AppColors.white,
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                    border: Border.all(
+                      color: colour == c.name
+                          ? AppColors.charcoal
+                          : AppColors.border,
+                      width: colour == c.name ? 2 : 1.2,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      AnimatedContainer(
-                        duration: AppMotion.normal,
-                        width: 46,
-                        height: 46,
-                        padding: const EdgeInsets.all(3),
+                      Container(
+                        width: 30,
+                        height: 30,
                         decoration: BoxDecoration(
+                          color: Color(c.hex),
                           shape: BoxShape.circle,
-                          border: Border.all(
-                            color: colour == c.name
-                                ? AppColors.charcoal
-                                : AppColors.border,
-                            width: colour == c.name ? 2.4 : 1.2,
-                          ),
+                          border: Border.all(color: AppColors.border),
                         ),
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: Color(c.hex),
-                            shape: BoxShape.circle,
-                          ),
-                          child: colour == c.name
-                              ? Icon(
-                                  Icons.check,
-                                  // Dark check on light swatches (e.g. Cream)
-                                  // so the selection stays visible.
-                                  color: Color(c.hex).computeLuminance() > 0.6
-                                      ? AppColors.charcoal
-                                      : AppColors.white,
-                                  size: 18,
-                                )
-                              : null,
-                        ),
+                        child: colour == c.name
+                            ? Icon(
+                                Icons.check,
+                                color: Color(c.hex).computeLuminance() > 0.6
+                                    ? AppColors.charcoal
+                                    : AppColors.white,
+                                size: 16,
+                              )
+                            : null,
                       ),
-                      const SizedBox(height: 5),
+                      const SizedBox(width: 8),
                       Text(
                         c.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: 14,
                           fontWeight: colour == c.name
                               ? FontWeight.w800
-                              : FontWeight.w500,
-                          color: colour == c.name
-                              ? AppColors.charcoal
-                              : AppColors.warmGrey,
+                              : FontWeight.w600,
+                          color: AppColors.charcoal,
                         ),
                       ),
                     ],
@@ -697,12 +765,12 @@ class _Details extends ConsumerWidget {
             const Spacer(),
             // The chest/waist guide only fits adult letter sizes; showing
             // it for kids ages, waist inches, saree or makeup was wrong.
-            if (_hasAdultSizeGuide)
-              TextButton(
-                onPressed: () => _showSizeGuide(context),
-                style: TextButton.styleFrom(minimumSize: const Size(44, 44)),
-                child: const Text('Size guide'),
-              ),
+            TextButton.icon(
+              onPressed: () => _showSizeGuide(context),
+              style: TextButton.styleFrom(minimumSize: const Size(44, 44)),
+              icon: const Icon(Icons.straighten_outlined, size: 18),
+              label: const Text('Size guide'),
+            ),
           ],
         ),
         Wrap(
@@ -821,35 +889,11 @@ class _Details extends ConsumerWidget {
           ),
         ],
         const SizedBox(height: AppSpacing.xl),
-        const Divider(),
-        const SizedBox(height: AppSpacing.md),
-        Text('About this piece', style: Theme.of(context).textTheme.titleLarge),
-        const SizedBox(height: AppSpacing.sm),
-        Text(product.description, style: Theme.of(context).textTheme.bodyLarge),
-        const SizedBox(height: AppSpacing.md),
-        _InfoRow(
-          icon: Icons.local_shipping_outlined,
-          title: 'Delivery',
-          text:
-              'Free delivery above '
-              '${formatRupees(DeliveryPolicy.freeStandardAbovePaise)} · '
-              'arrives in ${DeliveryPolicy.standardWindowLabel}',
-        ),
-        _InfoRow(
-          icon: Icons.assignment_return_outlined,
-          title: 'Returns & exchange',
-          text: '7-day size/colour exchange planned at launch',
-        ),
-        _InfoRow(
-          icon: Icons.payments_outlined,
-          title: 'Cash on Delivery',
-          text: 'Pay when your order reaches you',
-        ),
-        _InfoRow(
-          icon: Icons.qr_code_2_outlined,
-          title: 'SKU',
-          text: product.sku,
-        ),
+        const _TrustStrip(),
+        const SizedBox(height: AppSpacing.lg),
+        const _PincodeCheck(),
+        const SizedBox(height: AppSpacing.xl),
+        _ProductTabs(product: product),
         const SizedBox(height: AppSpacing.lg),
         Text(
           'Ratings & reviews',
@@ -890,72 +934,516 @@ class _Details extends ConsumerWidget {
     );
   }
 
-  bool get _hasAdultSizeGuide =>
-      product.sizes.isNotEmpty &&
-      product.sizes.every(
-        (s) => const {'XS', 'S', 'M', 'L', 'XL', 'XXL'}.contains(s),
-      );
-
   void _showSizeGuide(BuildContext context) {
     showModalBottomSheet<void>(
       context: context,
-      builder: (context) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.page),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Size guide',
-                style: Theme.of(context).textTheme.headlineSmall,
-              ),
-              const SizedBox(height: AppSpacing.md),
-              const _SizeRow(size: 'S', chest: '38"', waist: '30"'),
-              const _SizeRow(size: 'M', chest: '40"', waist: '32"'),
-              const _SizeRow(size: 'L', chest: '42"', waist: '34"'),
-              const _SizeRow(size: 'XL', chest: '44"', waist: '36"'),
-              const SizedBox(height: AppSpacing.sm),
-              const Text(
-                'General adult guide, not this product\'s exact '
-                'measurements. Between sizes? We recommend sizing up '
-                'for a relaxed fit.',
-                style: TextStyle(color: AppColors.warmGrey),
-              ),
-            ],
-          ),
-        ),
+      isScrollControlled: true,
+      builder: (context) => _SizeGuideSheet(product: product),
+    );
+  }
+}
+
+class _FeaturePill extends StatelessWidget {
+  const _FeaturePill(this.label);
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+      decoration: BoxDecoration(
+        color: AppColors.peach,
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Text(
+        label,
+        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
       ),
     );
   }
 }
 
-class _SizeRow extends StatelessWidget {
-  const _SizeRow({
-    required this.size,
-    required this.chest,
-    required this.waist,
-  });
-  final String size;
-  final String chest;
-  final String waist;
+/// Honest trust strip: only policies that exist / are clearly marked
+/// planned. No fake secure-payment or 24/7 claims in demo mode.
+class _TrustStrip extends StatelessWidget {
+  const _TrustStrip();
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+    final items = <(IconData, String)>[
+      (Icons.payments_outlined, 'Cash on Delivery'),
+      (
+        Icons.local_shipping_outlined,
+        'Free delivery ${formatRupees(DeliveryPolicy.freeStandardAbovePaise)}+',
+      ),
+      (Icons.assignment_return_outlined, '7-day exchange planned'),
+      (Icons.verified_outlined, 'Garment-only photos'),
+    ];
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
+      decoration: BoxDecoration(
+        color: AppColors.peach,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        border: Border.all(color: AppColors.border),
+      ),
       child: Row(
         children: [
-          SizedBox(
-            width: 60,
-            child: Text(
-              size,
-              style: const TextStyle(fontWeight: FontWeight.w800),
+          for (final item in items)
+            Expanded(
+              child: Column(
+                children: [
+                  Icon(item.$1, size: 24, color: AppColors.charcoal),
+                  const SizedBox(height: 6),
+                  Text(
+                    item.$2,
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      height: 1.25,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One-time demo pincode check: validates the PIN and states the
+/// planned delivery window. No live courier lookup exists yet, and
+/// the copy says so instead of faking a serviceability result.
+class _PincodeCheck extends StatefulWidget {
+  const _PincodeCheck();
+
+  @override
+  State<_PincodeCheck> createState() => _PincodeCheckState();
+}
+
+class _PincodeCheckState extends State<_PincodeCheck> {
+  final _pin = TextEditingController();
+  String? _result;
+  bool _error = false;
+
+  @override
+  void dispose() {
+    _pin.dispose();
+    super.dispose();
+  }
+
+  void _check() {
+    final pin = _pin.text.trim();
+    setState(() {
+      if (!RegExp(r'^[1-9][0-9]{5}$').hasMatch(pin)) {
+        _error = true;
+        _result = 'Enter a valid 6-digit PIN code.';
+      } else {
+        _error = false;
+        _result =
+            'Demo check: delivery to $pin is planned in '
+            '${DeliveryPolicy.standardWindowLabel}, Cash on Delivery '
+            'available. Live courier check is not connected yet.';
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Check delivery',
+          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: _pin,
+                keyboardType: TextInputType.number,
+                maxLength: 6,
+                autofillHints: const [AutofillHints.postalCode],
+                onSubmitted: (_) => _check(),
+                decoration: const InputDecoration(
+                  labelText: 'PIN code',
+                  hintText: 'e.g. 152002',
+                  counterText: '',
+                  prefixIcon: Icon(Icons.location_on_outlined),
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            FilledButton(
+              onPressed: _check,
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(0, 56),
+                padding: const EdgeInsets.symmetric(horizontal: 22),
+              ),
+              child: const Text('Check'),
+            ),
+          ],
+        ),
+        if (_result != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  _error ? Icons.error_outline : Icons.check_circle_outline,
+                  size: 19,
+                  color: _error ? AppColors.error : AppColors.success,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    _result!,
+                    style: TextStyle(
+                      color: _error ? AppColors.error : AppColors.charcoal,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
-          Expanded(child: Text('Chest $chest')),
-          Expanded(child: Text('Waist $waist')),
-        ],
+      ],
+    );
+  }
+}
+
+/// Details / Washcare / Shipping tabs. Washcare stays general and
+/// points at the garment label — the catalogue has no per-product
+/// fabric data to claim more than that.
+class _ProductTabs extends StatefulWidget {
+  const _ProductTabs({required this.product});
+  final Product product;
+
+  @override
+  State<_ProductTabs> createState() => _ProductTabsState();
+}
+
+class _ProductTabsState extends State<_ProductTabs> {
+  int _tab = 0;
+  static const _tabs = ['Details', 'Washcare', 'Shipping'];
+
+  @override
+  Widget build(BuildContext context) {
+    final product = widget.product;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(
+            color: AppColors.peach,
+            borderRadius: BorderRadius.circular(AppRadius.pill),
+            border: Border.all(color: AppColors.border),
+          ),
+          child: Row(
+            children: [
+              for (var i = 0; i < _tabs.length; i++)
+                Expanded(
+                  child: Pressable(
+                    semanticLabel:
+                        '${_tabs[i]} tab${_tab == i ? ', selected' : ''}',
+                    onTap: () => setState(() => _tab = i),
+                    child: AnimatedContainer(
+                      duration: AppMotion.fast,
+                      constraints: const BoxConstraints(minHeight: 44),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: _tab == i
+                            ? AppColors.charcoal
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(AppRadius.pill),
+                      ),
+                      child: Text(
+                        _tabs[i],
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          color: _tab == i
+                              ? AppColors.white
+                              : AppColors.charcoal,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        switch (_tab) {
+          0 => Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                product.description,
+                style: Theme.of(context).textTheme.bodyLarge,
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              _InfoRow(
+                icon: Icons.qr_code_2_outlined,
+                title: 'SKU',
+                text: product.sku,
+              ),
+              _InfoRow(
+                icon: Icons.category_outlined,
+                title: 'Department',
+                text: product.department.label,
+              ),
+              _InfoRow(
+                icon: Icons.straighten_outlined,
+                title: 'Sizes',
+                text: product.sizes.join(', '),
+              ),
+              _InfoRow(
+                icon: Icons.palette_outlined,
+                title: 'Colours',
+                text: product.colours.map((c) => c.name).join(', '),
+              ),
+            ],
+          ),
+          1 => Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                _washcareText(product),
+                style: Theme.of(context).textTheme.bodyLarge,
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              const _InfoRow(
+                icon: Icons.local_laundry_service_outlined,
+                title: 'Always check the label',
+                text:
+                    'The garment label is the final word for this piece; '
+                    'this guide is general care only.',
+              ),
+            ],
+          ),
+          _ => Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _InfoRow(
+                icon: Icons.local_shipping_outlined,
+                title: 'Delivery',
+                text:
+                    'Free delivery above '
+                    '${formatRupees(DeliveryPolicy.freeStandardAbovePaise)} · '
+                    'arrives in ${DeliveryPolicy.standardWindowLabel}. '
+                    'Standard fee ${formatRupees(DeliveryPolicy.standardFeePaise)} below that.',
+              ),
+              _InfoRow(
+                icon: Icons.bolt_outlined,
+                title: 'Express',
+                text:
+                    'Express delivery ${formatRupees(DeliveryPolicy.expressFeePaise)} '
+                    'where available at checkout.',
+              ),
+              const _InfoRow(
+                icon: Icons.payments_outlined,
+                title: 'Cash on Delivery',
+                text: 'Pay when your order reaches you.',
+              ),
+              const _InfoRow(
+                icon: Icons.assignment_return_outlined,
+                title: 'Returns & exchange',
+                text: '7-day size/colour exchange planned at launch.',
+              ),
+            ],
+          ),
+        },
+      ],
+    );
+  }
+
+  String _washcareText(Product product) {
+    final id = product.categoryId;
+    if (id.contains('makeup') || id.contains('beauty')) {
+      return 'Keep away from water and direct sunlight. Close caps '
+          'tightly after use and check the expiry date on the pack.';
+    }
+    if (id.contains('accessories')) {
+      return 'Wipe clean with a soft dry cloth. Keep away from water '
+          'and store stuffed so it holds its shape.';
+    }
+    if (id.contains('saree') || id.contains('suit')) {
+      return 'Dry clean recommended for festive pieces. Store folded '
+          'with the embroidery facing in, away from direct sunlight.';
+    }
+    return 'Machine wash cold with similar colours, inside out. '
+        'Do not bleach. Dry in shade and iron on medium heat.';
+  }
+}
+
+/// Size guide with IN/CM toggle. The table adapts to the size system
+/// this product actually uses: adult letters, waist inches, or kids
+/// age sizes. Values are a general guide, labelled as such.
+class _SizeGuideSheet extends StatefulWidget {
+  const _SizeGuideSheet({required this.product});
+  final Product product;
+
+  @override
+  State<_SizeGuideSheet> createState() => _SizeGuideSheetState();
+}
+
+class _SizeGuideSheetState extends State<_SizeGuideSheet> {
+  bool _cm = false;
+
+  String _v(double inches) =>
+      _cm ? '${(inches * 2.54).round()} cm' : '${inches.round()}"';
+
+  @override
+  Widget build(BuildContext context) {
+    final sizes = widget.product.sizes;
+    final isKids = sizes.any((s) => s.contains('Y'));
+    final isWaist = sizes.every((s) => int.tryParse(s) != null);
+    // (size, chestIn, waistIn) adult; kids reuse columns as height/waist.
+    final rows = <(String, double, double)>[
+      if (isKids) ...[
+        ('4-5Y', 43, 21),
+        ('6-7Y', 48, 22.5),
+        ('8-9Y', 53, 24),
+        ('10-11Y', 58, 25.5),
+      ] else if (isWaist)
+        for (final s in sizes) (s, double.parse(s) + 8, double.parse(s))
+      else ...[
+        ('S', 38, 30),
+        ('M', 40, 32),
+        ('L', 42, 34),
+        ('XL', 44, 36),
+        ('XXL', 46, 38),
+      ],
+    ];
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.page),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Size guide',
+                    style: Theme.of(context).textTheme.headlineSmall,
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    color: AppColors.peach,
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                    border: Border.all(color: AppColors.border),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (final cm in [false, true])
+                        Pressable(
+                          semanticLabel:
+                              '${cm ? 'Centimetres' : 'Inches'}'
+                              '${_cm == cm ? ', selected' : ''}',
+                          onTap: () => setState(() => _cm = cm),
+                          child: AnimatedContainer(
+                            duration: AppMotion.fast,
+                            constraints: const BoxConstraints(
+                              minWidth: 52,
+                              minHeight: 44,
+                            ),
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: _cm == cm
+                                  ? AppColors.charcoal
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(
+                                AppRadius.pill,
+                              ),
+                            ),
+                            child: Text(
+                              cm ? 'CM' : 'IN',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w800,
+                                color: _cm == cm
+                                    ? AppColors.white
+                                    : AppColors.charcoal,
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.md),
+            Row(
+              children: [
+                const SizedBox(
+                  width: 72,
+                  child: Text(
+                    'Size',
+                    style: TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                ),
+                Expanded(
+                  child: Text(
+                    isKids ? 'Height' : 'Chest',
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                ),
+                const Expanded(
+                  child: Text(
+                    'Waist',
+                    style: TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                ),
+              ],
+            ),
+            const Divider(),
+            for (final row in rows)
+              Container(
+                padding: const EdgeInsets.symmetric(vertical: 9),
+                decoration: BoxDecoration(
+                  color: sizes.contains(row.$1)
+                      ? AppColors.peach
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
+                ),
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 72,
+                      child: Padding(
+                        padding: const EdgeInsets.only(left: 8),
+                        child: Text(
+                          row.$1,
+                          style: const TextStyle(fontWeight: FontWeight.w800),
+                        ),
+                      ),
+                    ),
+                    Expanded(child: Text(_v(row.$2))),
+                    Expanded(child: Text(_v(row.$3))),
+                  ],
+                ),
+              ),
+            const SizedBox(height: AppSpacing.sm),
+            const Text(
+              'General guide, not this product\'s exact measurements. '
+              'Between sizes? Size up for a relaxed fit.',
+              style: TextStyle(color: AppColors.warmGrey),
+            ),
+          ],
+        ),
       ),
     );
   }

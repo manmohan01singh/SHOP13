@@ -98,6 +98,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 slivers: [
                   if (!desktop)
                     const SliverToBoxAdapter(child: SizedBox(height: 112)),
+                  const SliverToBoxAdapter(child: _AnnouncementStrip()),
                   SliverToBoxAdapter(
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(
@@ -136,6 +137,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     },
                   ),
                   const _RecentlyViewedSliver(),
+                  const SliverToBoxAdapter(child: _HomeFooter()),
                   const SliverToBoxAdapter(child: RotatingBagFooter()),
                   const SliverToBoxAdapter(child: SizedBox(height: 120)),
                 ],
@@ -758,11 +760,10 @@ List<Widget> _departmentSlivers(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SectionHeader(
+            _HomeSectionHeader(
               title: title,
               subtitle: subtitle,
-              actionLabel: 'View all',
-              onAction: () => context.push(route),
+              onViewAll: () => context.push(route),
             ),
             ProductRail(products: items, heroSuffix: heroSuffix),
           ],
@@ -770,13 +771,13 @@ List<Widget> _departmentSlivers(
       );
 
       return [
-        const SliverToBoxAdapter(child: SizedBox(height: 20)),
         if (categories.isNotEmpty)
           SliverToBoxAdapter(
             key: ValueKey('home-categories-${department.name}'),
-            child: _CategoryRail(
+            child: _BentoCategoryGrid(
               department: department,
               categories: categories,
+              products: products,
             ),
           ),
         if (banner != null)
@@ -861,7 +862,7 @@ class _RecentlyViewedSliver extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const SectionHeader(title: 'Recently viewed'),
+          const _HomeSectionHeader(title: 'Recently viewed'),
           ProductRail(products: recent, heroSuffix: '-recent'),
         ],
       ),
@@ -899,7 +900,10 @@ class _OccasionStrip extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SectionHeader(title: 'Shop by occasion'),
+        _HomeSectionHeader(
+          title: 'Shop by occasion',
+          onViewAll: () => context.push('/shop/${department.name}/all'),
+        ),
         SizedBox(
           height: 112,
           child: ListView.separated(
@@ -1050,72 +1054,131 @@ class _PromoBanner extends StatelessWidget {
   }
 }
 
-class _CategoryRail extends StatelessWidget {
-  const _CategoryRail({required this.department, required this.categories});
+/// Bento category grid (Bluorng-inspired, Manjit style): one large
+/// garment tile, two stacked, three across the bottom. Static layout,
+/// no marquee/blur — scroll cost is six images, same as the old rail.
+class _BentoCategoryGrid extends StatelessWidget {
+  const _BentoCategoryGrid({
+    required this.department,
+    required this.categories,
+    required this.products,
+  });
   final Department department;
   final List<Category> categories;
+  final List<Product> products;
+
+  // Category's own garment photo (v2 set); product photo as fallback.
+  String? _imageFor(Category c) => c.imageAsset.isNotEmpty
+      ? c.imageAsset
+      : products.where((p) => p.categoryId == c.id).firstOrNull?.imageAsset;
 
   @override
   Widget build(BuildContext context) {
     final shown = categories.take(5).toList();
-    final textScale = (MediaQuery.textScalerOf(context).scale(13) / 13).clamp(
-      1.0,
-      1.6,
-    );
-    return SizedBox(
-      height: 96 + (textScale - 1) * 36,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        scrollCacheExtent: const ScrollCacheExtent.pixels(120),
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
-        itemCount: shown.length + 1,
-        separatorBuilder: (_, _) => const SizedBox(width: 12),
-        itemBuilder: (context, index) {
-          final isMore = index == shown.length;
-          final category = isMore ? null : shown[index];
-          return FadeSlideIn(
-            index: index,
-            child: Pressable(
-              semanticLabel: isMore ? 'More categories' : category!.name,
-              onTap: () => context.push(
-                isMore
-                    ? '/shop/${department.name}/all'
-                    : '/shop/${department.name}/${category!.slug}',
-              ),
-              child: Container(
-                width: 80,
-                decoration: BoxDecoration(
-                  color: AppColors.white,
-                  borderRadius: BorderRadius.circular(AppRadius.md),
-                  border: Border.all(color: const Color(0xFFE7E7E7)),
+    Widget tile(int index, double height) {
+      if (index > shown.length) return SizedBox(height: height);
+      final isMore = index == shown.length;
+      final category = isMore ? null : shown[index];
+      final image = category == null ? null : _imageFor(category);
+      return Pressable(
+        semanticLabel: isMore ? 'More categories' : category!.name,
+        onTap: () => context.push(
+          isMore
+              ? '/shop/${department.name}/all'
+              : '/shop/${department.name}/${category!.slug}',
+        ),
+        child: Container(
+          height: height,
+          decoration: BoxDecoration(
+            color: deptSurface(department),
+            borderRadius: BorderRadius.circular(AppRadius.md),
+            border: Border.all(color: const Color(0xFFE7E7E7)),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              if (image != null)
+                ShopImage(source: image)
+              else
+                Center(
+                  child: ClothingIcon(
+                    kind: isMore ? 'more' : category!.slug,
+                    size: 44,
+                  ),
                 ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    ClothingIcon(
-                      kind: isMore ? 'more' : category!.slug,
-                      size: 44,
+              Positioned(
+                left: 10,
+                bottom: 10,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.white.withValues(alpha: 0.94),
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                  ),
+                  child: Text(
+                    isMore ? 'More' : category!.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.charcoal,
                     ),
-                    const SizedBox(height: 7),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      child: Text(
-                        isMore ? 'More' : category!.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
-            ),
-          );
-        },
-      ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _HomeSectionHeader(
+          title: 'Shop by category',
+          onViewAll: () => context.push('/shop/${department.name}/all'),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
+          child: Column(
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(flex: 5, child: tile(0, 292)),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    flex: 4,
+                    child: Column(
+                      children: [
+                        tile(1, 140),
+                        const SizedBox(height: 12),
+                        tile(2, 140),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(child: tile(3, 104)),
+                  const SizedBox(width: 12),
+                  Expanded(child: tile(4, 104)),
+                  const SizedBox(width: 12),
+                  Expanded(child: tile(5, 104)),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
@@ -1191,16 +1254,9 @@ class _HomeSkeleton extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              for (var i = 0; i < 4; i++) ...[
-                const Expanded(
-                  child: SkeletonBox(height: 96, radius: AppRadius.md),
-                ),
-                if (i < 3) const SizedBox(width: 12),
-              ],
-            ],
-          ),
+          const SkeletonBox(height: 24, width: 180),
+          const SizedBox(height: 16),
+          const SkeletonBox(height: 408, radius: AppRadius.md),
           const SizedBox(height: 20),
           const SkeletonBox(height: 236, radius: AppRadius.lg),
           const SizedBox(height: 16),
@@ -1246,6 +1302,331 @@ class _HelpBadge extends StatelessWidget {
           height: 1,
           fontWeight: FontWeight.w800,
           color: AppColors.charcoal,
+        ),
+      ),
+    );
+  }
+}
+
+/// Static announcement strip (no marquee — FPS rule). Black pill bar
+/// under the header with the store's real promises only.
+class _AnnouncementStrip extends StatelessWidget {
+  const _AnnouncementStrip();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.page,
+        4,
+        AppSpacing.page,
+        12,
+      ),
+      child: Container(
+        height: 38,
+        alignment: Alignment.center,
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        decoration: BoxDecoration(
+          color: AppColors.charcoal,
+          borderRadius: BorderRadius.circular(AppRadius.pill),
+        ),
+        child: const Text(
+          'Free delivery above ₹999  •  Cash on Delivery',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            color: AppColors.white,
+            fontSize: 12.5,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 0.2,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Section header: bold title left, "View all" pill right
+/// (Bluorng-style, white/grey/black).
+class _HomeSectionHeader extends StatelessWidget {
+  const _HomeSectionHeader({
+    required this.title,
+    this.subtitle,
+    this.onViewAll,
+  });
+  final String title;
+  final String? subtitle;
+  final VoidCallback? onViewAll;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.page,
+        28,
+        AppSpacing.page,
+        14,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Semantics(
+                  header: true,
+                  child: Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.3,
+                      color: AppColors.charcoal,
+                    ),
+                  ),
+                ),
+                if (subtitle != null) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle!,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: AppColors.warmGrey,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          if (onViewAll != null)
+            Pressable(
+              semanticLabel: 'View all $title',
+              onTap: onViewAll!,
+              child: Container(
+                height: 36,
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                decoration: BoxDecoration(
+                  color: AppColors.white,
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                  border: Border.all(color: const Color(0xFFC9C9C9)),
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'View all',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.charcoal,
+                      ),
+                    ),
+                    SizedBox(width: 4),
+                    Icon(
+                      Icons.arrow_forward,
+                      size: 15,
+                      color: AppColors.charcoal,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Home footer above the rotating bag: newsletter pill, link groups,
+/// social pills. Links go to real in-app routes; social/newsletter
+/// say honestly that they are coming soon / saved for launch.
+class _HomeFooter extends StatefulWidget {
+  const _HomeFooter();
+
+  @override
+  State<_HomeFooter> createState() => _HomeFooterState();
+}
+
+class _HomeFooterState extends State<_HomeFooter> {
+  final _email = TextEditingController();
+
+  @override
+  void dispose() {
+    _email.dispose();
+    super.dispose();
+  }
+
+  void _join() {
+    final value = _email.text.trim();
+    final valid = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(value);
+    if (!valid) {
+      showShopToast(context, 'Enter a valid email address');
+      return;
+    }
+    _email.clear();
+    showShopToast(context, 'Saved — launch offers will come to your inbox');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    Widget link(String label, String route) => Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Pressable(
+        semanticLabel: label,
+        onTap: () => context.go(route),
+        child: Text(
+          label,
+          style: const TextStyle(
+            fontSize: 13.5,
+            fontWeight: FontWeight.w500,
+            color: AppColors.charcoal,
+          ),
+        ),
+      ),
+    );
+    Widget group(String title, List<Widget> links) => Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0.6,
+              color: AppColors.charcoal,
+            ),
+          ),
+          const SizedBox(height: 12),
+          ...links,
+        ],
+      ),
+    );
+    Widget social(String initials, String name) => Padding(
+      padding: const EdgeInsets.only(right: 10),
+      child: Pressable(
+        semanticLabel: 'Manjit Collections on $name',
+        onTap: () =>
+            showShopToast(context, 'Manjit Collections on $name — coming soon'),
+        child: Container(
+          width: 42,
+          height: 42,
+          alignment: Alignment.center,
+          decoration: const BoxDecoration(
+            color: AppColors.white,
+            shape: BoxShape.circle,
+          ),
+          child: Text(
+            initials,
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w800,
+              color: AppColors.charcoal,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.page,
+        36,
+        AppSpacing.page,
+        0,
+      ),
+      child: Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: deptSurface(Department.men),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Get offers first',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+                color: AppColors.charcoal,
+              ),
+            ),
+            const SizedBox(height: 4),
+            const Text(
+              'New drops and sale alerts, no spam.',
+              style: TextStyle(fontSize: 13, color: AppColors.warmGrey),
+            ),
+            const SizedBox(height: 14),
+            Container(
+              height: 52,
+              padding: const EdgeInsets.fromLTRB(18, 4, 4, 4),
+              decoration: BoxDecoration(
+                color: AppColors.white,
+                borderRadius: BorderRadius.circular(AppRadius.pill),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _email,
+                      keyboardType: TextInputType.emailAddress,
+                      autofillHints: const [AutofillHints.email],
+                      textInputAction: TextInputAction.done,
+                      onSubmitted: (_) => _join(),
+                      decoration: const InputDecoration(
+                        hintText: 'Your email address',
+                        border: InputBorder.none,
+                        isDense: true,
+                      ),
+                      style: const TextStyle(fontSize: 14),
+                    ),
+                  ),
+                  FilledButton(
+                    onPressed: _join,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.charcoal,
+                      foregroundColor: AppColors.white,
+                      minimumSize: const Size(76, 44),
+                      shape: const StadiumBorder(),
+                    ),
+                    child: const Text(
+                      'Join',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 26),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                group('SHOP', [
+                  link('Men', '/shop/men/all'),
+                  link('Women', '/shop/women/all'),
+                  link('Kids', '/shop/kids/all'),
+                  link('All products', '/shop'),
+                ]),
+                group('HELP', [
+                  link('My orders', '/orders'),
+                  link('Wishlist', '/wishlist'),
+                  link('My bag', '/cart'),
+                  link('Profile', '/profile'),
+                ]),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                social('IG', 'Instagram'),
+                social('FB', 'Facebook'),
+                social('YT', 'YouTube'),
+                social('WA', 'WhatsApp'),
+              ],
+            ),
+          ],
         ),
       ),
     );

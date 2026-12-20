@@ -71,25 +71,27 @@ class _ProductCardState extends ConsumerState<ProductCard> {
                         ),
                       ),
                     ),
-                    if (product.discountPercent > 0)
+                    if (_badgeLabel(product) != null)
                       Positioned(
-                        left: 12,
-                        top: 12,
+                        left: 10,
+                        top: 10,
                         child: Container(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
+                            horizontal: 10,
+                            vertical: 5,
                           ),
                           decoration: BoxDecoration(
-                            color: AppColors.charcoal,
+                            color: AppColors.white,
                             borderRadius: BorderRadius.circular(AppRadius.pill),
+                            border: Border.all(color: AppColors.border),
                           ),
                           child: Text(
-                            '-${product.discountPercent}%',
+                            _badgeLabel(product)!,
                             style: const TextStyle(
-                              color: AppColors.white,
+                              color: AppColors.charcoal,
                               fontSize: 11,
                               fontWeight: FontWeight.w800,
+                              letterSpacing: 0.6,
                             ),
                           ),
                         ),
@@ -205,7 +207,7 @@ class _WishlistButton extends ConsumerWidget {
           ? 'Remove ${product.name} from wishlist'
           : 'Save ${product.name} to wishlist',
       child: Material(
-        color: AppColors.white.withValues(alpha: 0.92),
+        color: AppColors.white,
         shape: const CircleBorder(),
         child: InkWell(
           customBorder: const CircleBorder(),
@@ -228,7 +230,7 @@ class _WishlistButton extends ConsumerWidget {
               child: Icon(
                 wishlisted ? Icons.favorite : Icons.favorite_border,
                 size: 20,
-                color: wishlisted ? AppColors.terracotta : AppColors.charcoal,
+                color: AppColors.charcoal,
               ),
             ),
           ),
@@ -238,99 +240,270 @@ class _WishlistButton extends ConsumerWidget {
   }
 }
 
+String? _badgeLabel(Product product) {
+  if (product.isBestSeller) return 'BESTSELLER';
+  if (product.isNew) return 'NEW';
+  if (product.isTrending) return 'TRENDING';
+  if (product.discountPercent > 0) return '${product.discountPercent}% OFF';
+  return null;
+}
+
 class _AddButton extends ConsumerWidget {
   const _AddButton({required this.product, required this.imageKey});
   final Product product;
   final GlobalKey imageKey;
 
+  Future<void> _quickAdd(BuildContext context, WidgetRef ref) async {
+    // Quick-add sheet always opens (even sold out) so sizes show
+    // their sold-out state instead of a dead button.
+    final choice = await showModalBottomSheet<({String size, String? colour})>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheetContext) => _QuickAddSheet(product: product),
+    );
+    if (choice == null || !context.mounted || !product.inStock) return;
+    ref
+        .read(shopProvider.notifier)
+        .addToCart(product, size: choice.size, colourName: choice.colour);
+    final imageContext = imageKey.currentContext;
+    if (imageContext != null) {
+      flyToCartFrom(imageContext, product.imageAsset);
+    } else {
+      flyToCartFrom(context, product.imageAsset);
+    }
+    Future<void>.delayed(const Duration(milliseconds: 650), () {
+      if (context.mounted) {
+        showShopToast(
+          context,
+          'Added to bag · Size ${choice.size}',
+          actionLabel: 'View bag',
+          onAction: () => context.go('/cart'),
+        );
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Semantics(
       button: true,
-      enabled: product.inStock,
       label: product.inStock
-          ? 'Add ${product.name} to bag'
-          : '${product.name} out of stock',
+          ? 'Quick add ${product.name} to bag'
+          : '${product.name} sold out, view sizes',
       child: Container(
-        width: 36,
-        height: 36,
-        margin: const EdgeInsets.all(4),
+        // Bigger + (Bluorng v2): 44 visual, 24 icon.
+        width: 44,
+        height: 44,
         decoration: BoxDecoration(
-          color: product.inStock ? AppColors.charcoal : AppColors.border,
+          color: product.inStock ? AppColors.charcoal : AppColors.peach,
           shape: BoxShape.circle,
+          border: product.inStock ? null : Border.all(color: AppColors.border),
         ),
         child: Material(
           color: Colors.transparent,
           shape: const CircleBorder(),
           child: InkWell(
             customBorder: const CircleBorder(),
-            onTap: product.inStock
-                ? () async {
-                    // Size picker (audit P0-15): never silently pick S.
-                    String? chosenSize;
-                    if (product.sizes.length > 1) {
-                      chosenSize = await showModalBottomSheet<String>(
-                        context: context,
-                        builder: (sheetContext) => SafeArea(
-                          child: Padding(
-                            padding: const EdgeInsets.all(20),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Select size — ${product.name}',
-                                  style: const TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                                const SizedBox(height: 14),
-                                Wrap(
-                                  spacing: 10,
-                                  children: [
-                                    for (final size in product.sizes)
-                                      ChoiceChip(
-                                        label: Text(size),
-                                        selected: false,
-                                        onSelected: (_) =>
-                                            Navigator.pop(sheetContext, size),
-                                      ),
-                                  ],
-                                ),
-                              ],
+            onTap: () => _quickAdd(context, ref),
+            child: Icon(
+              Icons.add,
+              size: 24,
+              color: product.inStock ? AppColors.white : AppColors.warmGrey,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Bluorng-style quick add: thumb + name + price, colour chips when
+/// there is a choice, size pills; sold-out sizes are strikethrough
+/// and disabled. Stock is product-level in the catalogue, so a
+/// sold-out product strikes through every size honestly.
+class _QuickAddSheet extends StatefulWidget {
+  const _QuickAddSheet({required this.product});
+  final Product product;
+
+  @override
+  State<_QuickAddSheet> createState() => _QuickAddSheetState();
+}
+
+class _QuickAddSheetState extends State<_QuickAddSheet> {
+  String? _colour;
+
+  @override
+  void initState() {
+    super.initState();
+    _colour = widget.product.colours.firstOrNull?.name;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final product = widget.product;
+    final soldOut = !product.inStock;
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                SizedBox(
+                  width: 64,
+                  height: 80,
+                  child: ShopImage(
+                    source: product.imageAsset,
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        product.name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          height: 1.25,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      _CardPrice(product: product),
+                      if (soldOut) ...[
+                        const SizedBox(height: 4),
+                        const Text(
+                          'Sold out',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.error,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            if (product.colours.length > 1) ...[
+              const SizedBox(height: 18),
+              Text(
+                'Colour: ${_colour ?? ''}',
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                children: [
+                  for (final c in product.colours)
+                    Semantics(
+                      button: true,
+                      selected: _colour == c.name,
+                      label: 'Colour ${c.name}',
+                      child: InkWell(
+                        customBorder: const CircleBorder(),
+                        onTap: () => setState(() => _colour = c.name),
+                        child: Container(
+                          width: 40,
+                          height: 40,
+                          padding: const EdgeInsets.all(3),
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: _colour == c.name
+                                  ? AppColors.charcoal
+                                  : AppColors.border,
+                              width: _colour == c.name ? 2.2 : 1,
+                            ),
+                          ),
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: Color(c.hex),
+                              shape: BoxShape.circle,
+                              border: Border.all(color: AppColors.warmGrey),
                             ),
                           ),
                         ),
-                      );
-                      if (chosenSize == null || !context.mounted) return;
-                    }
-                    ref
-                        .read(shopProvider.notifier)
-                        .addToCart(product, size: chosenSize);
-                    // Fly from the product photo itself, not the small button,
-                    // so the packing flight is unmistakable.
-                    final imageContext = imageKey.currentContext;
-                    if (imageContext != null) {
-                      flyToCartFrom(imageContext, product.imageAsset);
-                    } else {
-                      flyToCartFrom(context, product.imageAsset);
-                    }
-                    Future<void>.delayed(const Duration(milliseconds: 650), () {
-                      if (context.mounted) {
-                        showShopToast(
-                          context,
-                          'Added to bag',
-                          actionLabel: 'View bag',
-                          onAction: () => context.go('/cart'),
-                        );
-                      }
-                    });
-                  }
-                : null,
-            // Small + like the reference; 36 visual + margin = 44 hit.
-            child: const Icon(Icons.add, size: 20, color: AppColors.white),
-          ),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+            const SizedBox(height: 18),
+            const Text(
+              'Select size',
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: [
+                for (final size in product.sizes)
+                  Semantics(
+                    button: true,
+                    enabled: !soldOut,
+                    label: soldOut ? 'Size $size, sold out' : 'Size $size',
+                    child: OutlinedButton(
+                      onPressed: soldOut
+                          ? null
+                          : () => Navigator.pop(context, (
+                              size: size,
+                              colour: _colour,
+                            )),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(60, 48),
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        foregroundColor: AppColors.charcoal,
+                        disabledForegroundColor: AppColors.warmGrey,
+                        backgroundColor: soldOut
+                            ? AppColors.peach
+                            : AppColors.white,
+                        side: BorderSide(
+                          color: soldOut
+                              ? AppColors.border
+                              : AppColors.charcoal,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(AppRadius.pill),
+                        ),
+                      ),
+                      child: Text(
+                        size,
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          decoration: soldOut
+                              ? TextDecoration.lineThrough
+                              : null,
+                          decorationThickness: 2,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            if (soldOut) ...[
+              const SizedBox(height: 16),
+              const Text(
+                'All sizes are sold out right now. Save it to your '
+                'wishlist and check back soon.',
+                style: TextStyle(fontSize: 13, color: AppColors.warmGrey),
+              ),
+            ],
+          ],
         ),
       ),
     );

@@ -68,33 +68,77 @@ class _CartScreenState extends ConsumerState<CartScreen> {
     final totals = cartTotals(cart, products, appliedCoupon);
 
     if (cart.isEmpty) {
-      // Audit P1-10: empty bag keeps its header.
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      // Bluorng empty bag: header, black Shop now pill, then
+      // recommendations + collections so the empty page still shops.
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.page,
+          AppSpacing.page,
+          AppSpacing.page,
+          AppSpacing.bottomNavClearance,
+        ),
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.page,
-              AppSpacing.page,
-              AppSpacing.page,
-              0,
-            ),
-            child: Semantics(
-              header: true,
-              child: Text(
-                'Your Bag',
-                style: Theme.of(context).textTheme.headlineLarge,
-              ),
+          Semantics(
+            header: true,
+            child: Text(
+              'Your Bag',
+              style: Theme.of(context).textTheme.headlineLarge,
             ),
           ),
-          Expanded(
-            child: EmptyState(
-              icon: Icons.shopping_bag_outlined,
-              title: 'Your bag is empty',
-              message: 'Beautiful things are waiting. Add something you love.',
-              actionLabel: 'Browse the store',
-              onAction: () => context.go('/home'),
+          const SizedBox(height: AppSpacing.xl),
+          const Icon(
+            Icons.shopping_bag_outlined,
+            size: 44,
+            color: AppColors.charcoal,
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Text(
+            'Your bag is empty',
+            style: Theme.of(context).textTheme.headlineSmall,
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Beautiful things are waiting. Add something you love.',
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(color: AppColors.warmGrey),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: FilledButton(
+              onPressed: () => context.go('/home'),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(0, AppSpacing.buttonHeight),
+                padding: const EdgeInsets.symmetric(horizontal: 32),
+              ),
+              child: const Text('Shop now'),
             ),
+          ),
+          _RecommendationRail(
+            title: 'Recommended for you',
+            products: _recommendations(products, excludeIds: const {}),
+          ),
+          const SizedBox(height: AppSpacing.xl),
+          Text(
+            'Shop collections',
+            style: Theme.of(context).textTheme.headlineSmall,
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final department in Department.values)
+                ActionChip(
+                  label: Text(department.label),
+                  backgroundColor: AppColors.peach,
+                  side: const BorderSide(color: AppColors.border),
+                  onPressed: () {
+                    ref.read(shopProvider.notifier).setDepartment(department);
+                    context.go('/shop/${department.name}/all');
+                  },
+                ),
+            ],
           ),
         ],
       );
@@ -127,6 +171,16 @@ class _CartScreenState extends ConsumerState<CartScreen> {
             // Archived/removed product: say so instead of silently
             // dropping the line while it stays in the bag.
             _UnavailableTile(key: ValueKey(cart[i].key), item: cart[i]),
+        _RecommendationRail(
+          title: 'Best paired with',
+          products: _recommendations(
+            products,
+            excludeIds: cart.map((c) => c.productId).toSet(),
+            preferDepartment: cart.isEmpty
+                ? null
+                : byId[cart.first.productId]?.department,
+          ),
+        ),
       ],
     );
 
@@ -549,6 +603,23 @@ class _SummaryCard extends StatelessWidget {
                 : formatRupees(totals.delivery),
             valueColor: totals.delivery == 0 ? AppColors.success : null,
           ),
+          if (toFreeDelivery <= 0 && totals.subtotal > 0) ...[
+            const SizedBox(height: 6),
+            const Row(
+              children: [
+                Icon(Icons.check_circle, size: 18, color: AppColors.success),
+                SizedBox(width: 6),
+                Text(
+                  'Free delivery unlocked',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.success,
+                  ),
+                ),
+              ],
+            ),
+          ],
           if (toFreeDelivery > 0) ...[
             const SizedBox(height: 6),
             Text(
@@ -662,4 +733,175 @@ class _SummaryRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Bluorng-style recommendation rail: empty bag and "best paired with"
+/// upsell share this. Plain horizontal list, no blur/carousel decode
+/// storm; each card has a quick-add that asks size first.
+class _RecommendationRail extends ConsumerWidget {
+  const _RecommendationRail({required this.title, required this.products});
+  final String title;
+  final List<Product> products;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (products.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: AppSpacing.xl),
+        Semantics(
+          header: true,
+          child: Text(title, style: Theme.of(context).textTheme.headlineSmall),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        SizedBox(
+          height: 232,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: products.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 12),
+            itemBuilder: (context, i) => _MiniProductCard(product: products[i]),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _MiniProductCard extends ConsumerWidget {
+  const _MiniProductCard({required this.product});
+  final Product product;
+
+  Future<void> _quickAdd(BuildContext context, WidgetRef ref) async {
+    String? size = product.sizes.length == 1 ? product.sizes.first : null;
+    if (size == null) {
+      size = await showModalBottomSheet<String>(
+        context: context,
+        showDragHandle: true,
+        builder: (sheetContext) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.page,
+              AppSpacing.lg,
+              AppSpacing.page,
+              AppSpacing.lg,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  product.name,
+                  style: Theme.of(sheetContext).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '${formatRupees(product.pricePaise)} · ${product.colours.first.name}',
+                  style: Theme.of(sheetContext).textTheme.bodySmall,
+                ),
+                const SizedBox(height: AppSpacing.md),
+                const Text(
+                  'Choose a size',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    for (final s in product.sizes)
+                      OutlinedButton(
+                        onPressed: () => Navigator.pop(sheetContext, s),
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(56, 48),
+                        ),
+                        child: Text(s),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      if (size == null || !context.mounted) return;
+    }
+    ref.read(shopProvider.notifier).addToCart(product, size: size);
+    showShopToast(
+      context,
+      'Added to bag',
+      actionLabel: 'View bag',
+      onAction: () => context.go('/cart'),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return SizedBox(
+      width: 148,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Pressable(
+            semanticLabel: 'View ${product.name}',
+            onTap: () => context.push('/product/${product.id}'),
+            child: SizedBox(
+              width: 148,
+              height: 150,
+              child: ShopImage(
+                source: product.imageAsset,
+                borderRadius: BorderRadius.circular(AppRadius.lg),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            product.name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+          ),
+          const SizedBox(height: 2),
+          Row(
+            children: [
+              Expanded(child: PriceText(product: product)),
+              IconButton(
+                tooltip: 'Add ${product.name} to bag',
+                onPressed: product.inStock
+                    ? () => _quickAdd(context, ref)
+                    : null,
+                style: IconButton.styleFrom(
+                  backgroundColor: AppColors.charcoal,
+                  foregroundColor: AppColors.white,
+                  minimumSize: const Size(44, 44),
+                ),
+                icon: const Icon(Icons.add, size: 20),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+List<Product> _recommendations(
+  List<Product> products, {
+  required Set<String> excludeIds,
+  Department? preferDepartment,
+  int take = 8,
+}) {
+  final pool = products
+      .where((p) => p.isActive && p.inStock && !excludeIds.contains(p.id))
+      .toList();
+  pool.sort((a, b) {
+    int score(Product p) =>
+        (preferDepartment != null && p.department == preferDepartment ? 4 : 0) +
+        (p.isFeatured ? 2 : 0) +
+        (p.isNew ? 1 : 0);
+    final byScore = score(b).compareTo(score(a));
+    return byScore != 0 ? byScore : a.name.compareTo(b.name);
+  });
+  return pool.take(take).toList();
 }

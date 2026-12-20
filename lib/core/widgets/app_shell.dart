@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:go_router/go_router.dart';
@@ -107,7 +108,10 @@ class _MobileNav extends StatelessWidget {
                     Expanded(
                       child: InkWell(
                         borderRadius: BorderRadius.circular(AppRadius.md),
-                        onTap: () => context.go(AppShell._routes[i]),
+                        // Categories opens the Bluorng-style menu sheet.
+                        onTap: () => i == 1
+                            ? showShopMenu(context)
+                            : context.go(AppShell._routes[i]),
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -295,11 +299,35 @@ class _DesktopHeader extends ConsumerWidget {
 }
 
 class ShopLogo extends StatelessWidget {
-  const ShopLogo({super.key,this.light=false,this.fontSize=24,this.showTagline=false});
-  final bool light; final double fontSize; final bool showTagline;
-  @override Widget build(BuildContext context){
-    final img=Image.memory(base64Decode(manjitLogoBase64),height:fontSize*1.85,fit:BoxFit.contain,filterQuality:FilterQuality.high);
-    return Semantics(label:'Manjit Collections',child:light?ColorFiltered(colorFilter:const ColorFilter.mode(Colors.white,BlendMode.srcIn),child:img):img);
+  const ShopLogo({
+    super.key,
+    this.light = false,
+    this.fontSize = 24,
+    this.showTagline = false,
+  });
+  final bool light;
+  final double fontSize;
+  final bool showTagline;
+  @override
+  Widget build(BuildContext context) {
+    final img = Image.memory(
+      base64Decode(manjitLogoBase64),
+      height: fontSize * 2.5,
+      fit: BoxFit.contain,
+      filterQuality: FilterQuality.high,
+    );
+    return Semantics(
+      label: 'Manjit Collections',
+      child: light
+          ? ColorFiltered(
+              colorFilter: const ColorFilter.mode(
+                Colors.white,
+                BlendMode.srcIn,
+              ),
+              child: img,
+            )
+          : img,
+    );
   }
 }
 
@@ -342,6 +370,266 @@ class ShopAppBar extends ConsumerWidget implements PreferredSizeWidget {
           ),
         const SizedBox(width: 6),
       ],
+    );
+  }
+}
+
+/// Bluorng-style menu: full-height grey sheet, search entry on top,
+/// Men/Women/Kids accordions opening white category chips, and clear
+/// Wishlist/Bag/Orders/Profile links (Bluorng hides those; we don't).
+/// Plain scrim, no backdrop blur (FPS rule).
+void showShopMenu(BuildContext context) {
+  showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    backgroundColor: AppColors.peach,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+    ),
+    builder: (_) => const _ShopMenuSheet(),
+  );
+}
+
+class _ShopMenuSheet extends ConsumerWidget {
+  const _ShopMenuSheet();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final categoriesAsync = ref.watch(categoriesProvider);
+    final (cartCount, wishlistCount) = ref.watch(
+      shopProvider.select((s) => (s.cartCount, s.wishlist.length)),
+    );
+    final height = MediaQuery.sizeOf(context).height * 0.92;
+    void go(String route) {
+      Navigator.pop(context);
+      context.go(route);
+    }
+
+    return SafeArea(
+      child: SizedBox(
+        height: height,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.page,
+            4,
+            AppSpacing.page,
+            AppSpacing.bottomNavClearance,
+          ),
+          children: [
+            Row(
+              children: [
+                const ShopLogo(),
+                const Spacer(),
+                IconButton(
+                  tooltip: 'Close menu',
+                  onPressed: () => Navigator.pop(context),
+                  icon: const Icon(Icons.close),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.md),
+            Pressable(
+              semanticLabel: 'Search products',
+              onTap: () => go('/shop/men/all?focusSearch=1'),
+              child: Container(
+                height: 52,
+                padding: const EdgeInsets.symmetric(horizontal: 18),
+                decoration: BoxDecoration(
+                  color: AppColors.white,
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                  border: Border.all(color: AppColors.border),
+                ),
+                child: const Row(
+                  children: [
+                    Icon(Icons.search, color: AppColors.warmGrey),
+                    SizedBox(width: 10),
+                    Text(
+                      'Search shirts, kurtas, tees…',
+                      style: TextStyle(color: AppColors.warmGrey),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            categoriesAsync.when(
+              loading: () => const Padding(
+                padding: EdgeInsets.all(AppSpacing.lg),
+                child: Center(
+                  child: CircularProgressIndicator(color: AppColors.charcoal),
+                ),
+              ),
+              error: (_, _) => LoadErrorState(
+                message: 'Categories could not be loaded.',
+                onRetry: () => ref.invalidate(categoriesProvider),
+              ),
+              data: (categories) => Column(
+                children: [
+                  for (final department in Department.values)
+                    _DepartmentAccordion(
+                      department: department,
+                      categories: categories
+                          .where(
+                            (c) => c.department == department && c.isActive,
+                          )
+                          .toList(),
+                      initiallyExpanded: department == Department.men,
+                      onCategory: (category) {
+                        ref
+                            .read(shopProvider.notifier)
+                            .setDepartment(department);
+                        go('/shop/${department.name}/${category.slug}');
+                      },
+                      onViewAll: () {
+                        ref
+                            .read(shopProvider.notifier)
+                            .setDepartment(department);
+                        go('/shop/${department.name}/all');
+                      },
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            const Divider(),
+            _MenuLink(
+              icon: Icons.favorite_border,
+              label: 'Wishlist',
+              trailing: wishlistCount > 0 ? '$wishlistCount' : null,
+              onTap: () => go('/wishlist'),
+            ),
+            _MenuLink(
+              icon: Icons.shopping_bag_outlined,
+              label: 'Bag',
+              trailing: cartCount > 0 ? '$cartCount' : null,
+              onTap: () => go('/cart'),
+            ),
+            _MenuLink(
+              icon: Icons.inventory_2_outlined,
+              label: 'Orders',
+              onTap: () => go('/orders'),
+            ),
+            _MenuLink(
+              icon: Icons.person_outline,
+              label: 'Profile',
+              onTap: () => go('/profile'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DepartmentAccordion extends StatelessWidget {
+  const _DepartmentAccordion({
+    required this.department,
+    required this.categories,
+    required this.initiallyExpanded,
+    required this.onCategory,
+    required this.onViewAll,
+  });
+
+  final Department department;
+  final List<Category> categories;
+  final bool initiallyExpanded;
+  final ValueChanged<Category> onCategory;
+  final VoidCallback onViewAll;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: ExpansionTile(
+        initiallyExpanded: initiallyExpanded,
+        shape: const Border(),
+        collapsedShape: const Border(),
+        tilePadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
+        childrenPadding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
+        title: Text(
+          department.label,
+          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+        ),
+        children: [
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                ActionChip(
+                  label: const Text('View all'),
+                  backgroundColor: AppColors.charcoal,
+                  labelStyle: const TextStyle(
+                    color: AppColors.white,
+                    fontWeight: FontWeight.w700,
+                  ),
+                  side: BorderSide.none,
+                  onPressed: onViewAll,
+                ),
+                for (final category in categories)
+                  ActionChip(
+                    label: Text(category.name),
+                    backgroundColor: AppColors.peach,
+                    side: const BorderSide(color: AppColors.border),
+                    onPressed: () => onCategory(category),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MenuLink extends StatelessWidget {
+  const _MenuLink({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.trailing,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final String? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+      minTileHeight: 52,
+      leading: Icon(icon, color: AppColors.charcoal),
+      title: Text(
+        label,
+        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+      ),
+      trailing: trailing == null
+          ? const Icon(Icons.chevron_right, color: AppColors.warmGrey)
+          : Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: AppColors.charcoal,
+                borderRadius: BorderRadius.circular(AppRadius.pill),
+              ),
+              child: Text(
+                trailing!,
+                style: const TextStyle(
+                  color: AppColors.white,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 12,
+                ),
+              ),
+            ),
+      onTap: onTap,
     );
   }
 }

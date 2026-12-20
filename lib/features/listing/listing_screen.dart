@@ -289,6 +289,21 @@ class _ListingScreenState extends ConsumerState<ListingScreen> {
                             if (!c.isActive) c.id,
                         },
                       );
+                      final hiddenIds = {
+                        for (final c in categories)
+                          if (!c.isActive) c.id,
+                      };
+                      final deptProducts = allProducts.where(
+                        (p) =>
+                            p.department == widget.department &&
+                            p.isActive &&
+                            !hiddenIds.contains(p.categoryId),
+                      );
+                      final categoryCounts = <String, int>{};
+                      for (final p in deptProducts) {
+                        categoryCounts[p.categoryId] =
+                            (categoryCounts[p.categoryId] ?? 0) + 1;
+                      }
                       final width = MediaQuery.sizeOf(context).width;
                       final columns = width >= 1100
                           ? 4
@@ -308,59 +323,73 @@ class _ListingScreenState extends ConsumerState<ListingScreen> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  TextField(
-                                    controller: _searchController,
-                                    autofocus: widget.focusSearch,
-                                    // Debounced so each keystroke does not
-                                    // re-score the whole listing (P1-22).
-                                    onChanged: (value) {
-                                      _searchDebounce?.cancel();
-                                      _searchDebounce = Timer(
-                                        const Duration(milliseconds: 200),
-                                        () {
-                                          if (mounted) {
-                                            setState(() => _query = value);
-                                          }
+                                  Semantics(
+                                    button: true,
+                                    label:
+                                        'Search in ${widget.department.label}',
+                                    child: InkWell(
+                                      borderRadius: BorderRadius.circular(
+                                        AppRadius.pill,
+                                      ),
+                                      onTap: () => _showSearch(
+                                        allProducts,
+                                        departmentCategories,
+                                        {
+                                          for (final c in categories)
+                                            c.id: c.name,
                                         },
-                                      );
-                                    },
-                                    decoration: InputDecoration(
-                                      filled: true,
-                                      fillColor: AppColors.peach,
-                                      hintText:
-                                          'Search in ${widget.department.label}…',
-                                      prefixIcon: const Icon(Icons.search),
-                                      suffixIcon: _query.isEmpty
-                                          ? null
-                                          : IconButton(
-                                              tooltip: 'Clear search',
-                                              icon: const Icon(Icons.clear),
-                                              onPressed: () {
-                                                _searchDebounce?.cancel();
-                                                setState(() {
-                                                  _query = '';
-                                                  _searchController.clear();
-                                                });
-                                              },
+                                        hiddenCategoryIds: hiddenIds,
+                                      ),
+                                      child: Container(
+                                        height: 52,
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 16,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: AppColors.peach,
+                                          borderRadius: BorderRadius.circular(
+                                            AppRadius.pill,
+                                          ),
+                                        ),
+                                        child: Row(
+                                          children: [
+                                            const Icon(
+                                              Icons.search,
+                                              color: AppColors.warmGrey,
                                             ),
-                                      border: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(
-                                          AppRadius.pill,
-                                        ),
-                                      ),
-                                      enabledBorder: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(
-                                          AppRadius.pill,
-                                        ),
-                                        borderSide: BorderSide.none,
-                                      ),
-                                      focusedBorder: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(
-                                          AppRadius.pill,
-                                        ),
-                                        borderSide: const BorderSide(
-                                          color: AppColors.charcoal,
-                                          width: 1.4,
+                                            const SizedBox(width: 10),
+                                            Expanded(
+                                              child: Text(
+                                                _query.trim().isEmpty
+                                                    ? 'Search in ${widget.department.label}…'
+                                                    : _query.trim(),
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: TextStyle(
+                                                  fontSize: 15,
+                                                  color: _query.trim().isEmpty
+                                                      ? AppColors.warmGrey
+                                                      : AppColors.charcoal,
+                                                  fontWeight:
+                                                      _query.trim().isEmpty
+                                                      ? FontWeight.w400
+                                                      : FontWeight.w600,
+                                                ),
+                                              ),
+                                            ),
+                                            if (_query.isNotEmpty)
+                                              IconButton(
+                                                tooltip: 'Clear search',
+                                                icon: const Icon(Icons.clear),
+                                                onPressed: () {
+                                                  _searchDebounce?.cancel();
+                                                  setState(() {
+                                                    _query = '';
+                                                    _searchController.clear();
+                                                  });
+                                                },
+                                              ),
+                                          ],
                                         ),
                                       ),
                                     ),
@@ -397,6 +426,7 @@ class _ListingScreenState extends ConsumerState<ListingScreen> {
                                       children: [
                                         _CategoryChip(
                                           label: 'All',
+                                          count: deptProducts.length,
                                           selected: category == null,
                                           onTap: () => context.go(
                                             '/shop/${widget.department.name}/all',
@@ -405,6 +435,7 @@ class _ListingScreenState extends ConsumerState<ListingScreen> {
                                         for (final c in departmentCategories)
                                           _CategoryChip(
                                             label: c.name,
+                                            count: categoryCounts[c.id] ?? 0,
                                             selected: category?.id == c.id,
                                             onTap: () => context.go(
                                               '/shop/${widget.department.name}/${c.slug}',
@@ -630,14 +661,44 @@ class _ListingScreenState extends ConsumerState<ListingScreen> {
     );
   }
 
+  Future<void> _showSearch(
+    List<Product> allProducts,
+    List<Category> departmentCategories,
+    Map<String, String> categoryNames, {
+    Set<String> hiddenCategoryIds = const {},
+  }) async {
+    final query = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheetContext) => _SearchSheet(
+        department: widget.department,
+        products: allProducts
+            .where(
+              (p) =>
+                  p.department == widget.department &&
+                  p.isActive &&
+                  !hiddenCategoryIds.contains(p.categoryId),
+            )
+            .toList(),
+        categories: departmentCategories,
+        categoryNames: categoryNames,
+        initialQuery: _query,
+      ),
+    );
+    if (query == null || !mounted) return;
+    setState(() {
+      _query = query;
+      _searchController.text = query;
+    });
+  }
+
   void _showFilters(
     List<Product> allProducts,
     Category? category,
     Map<String, String> categoryNames, {
     Set<String> hiddenCategoryIds = const {},
   }) {
-    // Facets come from what the user is actually browsing: the selected
-    // category, or the whole department while searching / on "All".
     final searching = _query.trim().isNotEmpty;
     final baseProducts = allProducts
         .where(
@@ -655,7 +716,6 @@ class _ListingScreenState extends ConsumerState<ListingScreen> {
         for (final c in p.colours) c.name: c.hex,
     };
     final colours = colourHex.keys.toList()..sort();
-    // Price ceiling derived from the catalogue (audit P1-23).
     final maxPrice = math.max(
       500.0,
       (baseProducts.fold<int>(0, (m, p) => math.max(m, p.pricePaise)) /
@@ -665,19 +725,32 @@ class _ListingScreenState extends ConsumerState<ListingScreen> {
           100.0,
     );
 
-    // Sheet-local state (audit P1-22): edits preview a live count here
-    // and only commit to the listing on "Show N products".
+    // Drawer-local state: edits preview a live count and only commit
+    // to the listing on Apply.
     final localSizes = {..._sizes};
     final localColours = {..._colours};
     var localInStock = _inStockOnly;
     var localDiscount = _discountOnly;
     RangeValues? localPrice = _priceRange;
+    var localSort = _sort;
 
-    showModalBottomSheet<void>(
+    // Bluorng-style filter drawer sliding in from the right, with a
+    // sticky Remove all / Apply footer. No blur.
+    showGeneralDialog<void>(
       context: context,
-      isScrollControlled: true,
-      builder: (sheetContext) => StatefulBuilder(
-        builder: (sheetContext, setSheetState) {
+      barrierDismissible: true,
+      barrierLabel: 'Close filters',
+      barrierColor: AppColors.charcoal.withValues(alpha: 0.45),
+      transitionDuration: const Duration(milliseconds: 260),
+      transitionBuilder: (context, animation, _, child) => SlideTransition(
+        position: Tween<Offset>(
+          begin: const Offset(1, 0),
+          end: Offset.zero,
+        ).animate(CurvedAnimation(parent: animation, curve: Curves.easeOut)),
+        child: child,
+      ),
+      pageBuilder: (drawerContext, _, _) => StatefulBuilder(
+        builder: (drawerContext, setDrawerState) {
           final sliderValues = localPrice ?? RangeValues(0, maxPrice);
           final previewCount = _apply(
             allProducts,
@@ -691,179 +764,257 @@ class _ListingScreenState extends ConsumerState<ListingScreen> {
             priceRangeSet: true,
             hiddenCategoryIds: hiddenCategoryIds,
           ).length;
-          return SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.page),
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Center(
-                      child: Container(
-                        width: 44,
-                        height: 5,
-                        margin: const EdgeInsets.only(bottom: 14),
-                        decoration: BoxDecoration(
-                          color: AppColors.border,
-                          borderRadius: BorderRadius.circular(AppRadius.pill),
-                        ),
-                      ),
-                    ),
-                    Row(
-                      children: [
-                        Text(
-                          'Filters',
-                          style: Theme.of(sheetContext).textTheme.headlineSmall,
-                        ),
-                        const Spacer(),
-                        TextButton(
-                          style: TextButton.styleFrom(
-                            minimumSize: const Size(44, 44),
-                          ),
-                          onPressed: () => setSheetState(() {
-                            localSizes.clear();
-                            localColours.clear();
-                            localInStock = false;
-                            localDiscount = false;
-                            localPrice = null;
-                          }),
-                          child: const Text('Clear all'),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    Text(
-                      'Price: ₹${sliderValues.start.round()} – '
-                      '₹${sliderValues.end.round()}',
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    RangeSlider(
-                      values: sliderValues,
-                      min: 0,
-                      max: maxPrice,
-                      divisions: math.max(1, (maxPrice / 100).round()),
-                      activeColor: AppColors.charcoal,
-                      labels: RangeLabels(
-                        '₹${sliderValues.start.round()}',
-                        '₹${sliderValues.end.round()}',
-                      ),
-                      onChanged: (values) => setSheetState(() {
-                        // Full range means no price filter at all.
-                        localPrice = values.start <= 0 && values.end >= maxPrice
-                            ? null
-                            : values;
-                      }),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    const Text(
-                      'Size',
-                      style: TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final size in sizes)
-                          FilterChip(
-                            label: Text(size),
-                            selected: localSizes.contains(size),
-                            materialTapTargetSize: MaterialTapTargetSize.padded,
-                            onSelected: (selected) => setSheetState(
-                              () => selected
-                                  ? localSizes.add(size)
-                                  : localSizes.remove(size),
+          final width = math.min(
+            380.0,
+            MediaQuery.sizeOf(drawerContext).width * 0.88,
+          );
+          return Align(
+            alignment: Alignment.centerRight,
+            child: Material(
+              color: AppColors.white,
+              child: SizedBox(
+                width: width,
+                height: double.infinity,
+                child: SafeArea(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 8, 8, 0),
+                        child: Row(
+                          children: [
+                            Text(
+                              'Filters',
+                              style: Theme.of(drawerContext)
+                                  .textTheme
+                                  .headlineSmall,
                             ),
+                            const Spacer(),
+                            IconButton(
+                              tooltip: 'Close filters',
+                              icon: const Icon(Icons.close),
+                              onPressed: () => Navigator.pop(drawerContext),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Divider(height: 1),
+                      Expanded(
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Sort by',
+                                style: TextStyle(fontWeight: FontWeight.w700),
+                              ),
+                              const SizedBox(height: AppSpacing.sm),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: [
+                                  for (final sort in _Sort.values)
+                                    ChoiceChip(
+                                      label: Text(sort.label),
+                                      selected: localSort == sort,
+                                      showCheckmark: false,
+                                      materialTapTargetSize:
+                                          MaterialTapTargetSize.padded,
+                                      labelStyle: TextStyle(
+                                        fontWeight: FontWeight.w600,
+                                        color: localSort == sort
+                                            ? AppColors.white
+                                            : AppColors.charcoal,
+                                      ),
+                                      onSelected: (_) => setDrawerState(
+                                        () => localSort = sort,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                              const Padding(
+                                padding: EdgeInsets.symmetric(vertical: 18),
+                                child: Divider(height: 1),
+                              ),
+                              Text(
+                                'Price: ₹${sliderValues.start.round()} – '
+                                '₹${sliderValues.end.round()}',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              RangeSlider(
+                                values: sliderValues,
+                                min: 0,
+                                max: maxPrice,
+                                divisions: math.max(
+                                  1,
+                                  (maxPrice / 100).round(),
+                                ),
+                                activeColor: AppColors.charcoal,
+                                labels: RangeLabels(
+                                  '₹${sliderValues.start.round()}',
+                                  '₹${sliderValues.end.round()}',
+                                ),
+                                onChanged: (values) => setDrawerState(() {
+                                  localPrice =
+                                      values.start <= 0 &&
+                                          values.end >= maxPrice
+                                      ? null
+                                      : values;
+                                }),
+                              ),
+                              const Padding(
+                                padding: EdgeInsets.symmetric(vertical: 18),
+                                child: Divider(height: 1),
+                              ),
+                              const Text(
+                                'Size',
+                                style: TextStyle(fontWeight: FontWeight.w700),
+                              ),
+                              const SizedBox(height: AppSpacing.sm),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: [
+                                  for (final size in sizes)
+                                    FilterChip(
+                                      label: Text(size),
+                                      selected: localSizes.contains(size),
+                                      materialTapTargetSize:
+                                          MaterialTapTargetSize.padded,
+                                      onSelected: (selected) => setDrawerState(
+                                        () => selected
+                                            ? localSizes.add(size)
+                                            : localSizes.remove(size),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                              const Padding(
+                                padding: EdgeInsets.symmetric(vertical: 18),
+                                child: Divider(height: 1),
+                              ),
+                              const Text(
+                                'Colour',
+                                style: TextStyle(fontWeight: FontWeight.w700),
+                              ),
+                              const SizedBox(height: AppSpacing.sm),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: [
+                                  for (final colour in colours)
+                                    FilterChip(
+                                      avatar: CircleAvatar(
+                                        backgroundColor: Color(
+                                          colourHex[colour]!,
+                                        ),
+                                        child: Container(
+                                          decoration: BoxDecoration(
+                                            shape: BoxShape.circle,
+                                            border: Border.all(
+                                              color: AppColors.warmGrey,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                      label: Text(colour),
+                                      selected: localColours.contains(colour),
+                                      materialTapTargetSize:
+                                          MaterialTapTargetSize.padded,
+                                      onSelected: (selected) => setDrawerState(
+                                        () => selected
+                                            ? localColours.add(colour)
+                                            : localColours.remove(colour),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                              const Padding(
+                                padding: EdgeInsets.only(top: 18, bottom: 6),
+                                child: Divider(height: 1),
+                              ),
+                              SwitchListTile(
+                                contentPadding: EdgeInsets.zero,
+                                title: const Text('In stock only'),
+                                value: localInStock,
+                                activeThumbColor: AppColors.charcoal,
+                                onChanged: (value) =>
+                                    setDrawerState(() => localInStock = value),
+                              ),
+                              SwitchListTile(
+                                contentPadding: EdgeInsets.zero,
+                                title: const Text('On discount only'),
+                                value: localDiscount,
+                                activeThumbColor: AppColors.charcoal,
+                                onChanged: (value) =>
+                                    setDrawerState(() => localDiscount = value),
+                              ),
+                            ],
                           ),
-                      ],
-                    ),
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 18),
-                      child: Divider(height: 1),
-                    ),
-                    const Text(
-                      'Colour',
-                      style: TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final colour in colours)
-                          FilterChip(
-                            avatar: CircleAvatar(
-                              backgroundColor: Color(colourHex[colour]!),
-                              // Ring so light colours (Cream) stay
-                              // visible on the white chip.
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  border: Border.all(color: AppColors.warmGrey),
+                        ),
+                      ),
+                      const Divider(height: 1),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: OutlinedButton(
+                                style: OutlinedButton.styleFrom(
+                                  minimumSize: const Size.fromHeight(54),
+                                  foregroundColor: AppColors.charcoal,
+                                  side: const BorderSide(
+                                    color: AppColors.charcoal,
+                                  ),
+                                ),
+                                onPressed: () => setDrawerState(() {
+                                  localSizes.clear();
+                                  localColours.clear();
+                                  localInStock = false;
+                                  localDiscount = false;
+                                  localPrice = null;
+                                  localSort = _Sort.featured;
+                                }),
+                                child: const Text('Remove all'),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              flex: 2,
+                              child: FilledButton(
+                                style: FilledButton.styleFrom(
+                                  minimumSize: const Size.fromHeight(54),
+                                ),
+                                onPressed: () {
+                                  setState(() {
+                                    _sizes
+                                      ..clear()
+                                      ..addAll(localSizes);
+                                    _colours
+                                      ..clear()
+                                      ..addAll(localColours);
+                                    _inStockOnly = localInStock;
+                                    _discountOnly = localDiscount;
+                                    _priceRange = localPrice;
+                                    _sort = localSort;
+                                  });
+                                  Navigator.pop(drawerContext);
+                                },
+                                child: Text(
+                                  previewCount == 1
+                                      ? 'Apply · 1 product'
+                                      : 'Apply · $previewCount products',
                                 ),
                               ),
                             ),
-                            label: Text(colour),
-                            selected: localColours.contains(colour),
-                            materialTapTargetSize: MaterialTapTargetSize.padded,
-                            onSelected: (selected) => setSheetState(
-                              () => selected
-                                  ? localColours.add(colour)
-                                  : localColours.remove(colour),
-                            ),
-                          ),
-                      ],
-                    ),
-                    const Padding(
-                      padding: EdgeInsets.only(top: 18, bottom: 6),
-                      child: Divider(height: 1),
-                    ),
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text('In stock only'),
-                      value: localInStock,
-                      activeThumbColor: AppColors.charcoal,
-                      onChanged: (value) =>
-                          setSheetState(() => localInStock = value),
-                    ),
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text('On discount only'),
-                      value: localDiscount,
-                      activeThumbColor: AppColors.charcoal,
-                      onChanged: (value) =>
-                          setSheetState(() => localDiscount = value),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    SizedBox(
-                      width: double.infinity,
-                      child: FilledButton(
-                        style: FilledButton.styleFrom(
-                          minimumSize: const Size.fromHeight(54),
-                        ),
-                        onPressed: () {
-                          setState(() {
-                            _sizes
-                              ..clear()
-                              ..addAll(localSizes);
-                            _colours
-                              ..clear()
-                              ..addAll(localColours);
-                            _inStockOnly = localInStock;
-                            _discountOnly = localDiscount;
-                            _priceRange = localPrice;
-                          });
-                          Navigator.pop(sheetContext);
-                        },
-                        child: Text(
-                          previewCount == 1
-                              ? 'Show 1 product'
-                              : 'Show $previewCount products',
+                          ],
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -879,17 +1030,19 @@ class _CategoryChip extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.onTap,
+    this.count,
   });
   final String label;
   final bool selected;
   final VoidCallback onTap;
+  final int? count;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(right: 8),
       child: ChoiceChip(
-        label: Text(label),
+        label: Text(count == null ? label : '$label · $count'),
         selected: selected,
         showCheckmark: false,
         materialTapTargetSize: MaterialTapTargetSize.padded,
@@ -925,6 +1078,298 @@ class _ActiveFilterChip extends StatelessWidget {
       deleteIconColor: AppColors.white,
       side: BorderSide.none,
       materialTapTargetSize: MaterialTapTargetSize.padded,
+    );
+  }
+}
+
+/// Bluorng-style search sheet: popular chips + recommended when the
+/// field is empty, live fuzzy results while typing, honest empty
+/// state with popular chips when nothing matches.
+class _SearchSheet extends StatefulWidget {
+  const _SearchSheet({
+    required this.department,
+    required this.products,
+    required this.categories,
+    required this.categoryNames,
+    required this.initialQuery,
+  });
+  final Department department;
+  final List<Product> products;
+  final List<Category> categories;
+  final Map<String, String> categoryNames;
+  final String initialQuery;
+
+  @override
+  State<_SearchSheet> createState() => _SearchSheetState();
+}
+
+class _SearchSheetState extends State<_SearchSheet> {
+  late final _controller = TextEditingController(text: widget.initialQuery);
+  Timer? _debounce;
+  late String _query = widget.initialQuery;
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  List<String> get _popular {
+    final terms = <String>[
+      for (final c in widget.categories) c.name,
+      'Shirt',
+      'Jeans',
+      'Hoodie',
+      'Jacket',
+      'T-Shirt',
+    ];
+    final seen = <String>{};
+    return [
+      for (final t in terms)
+        if (seen.add(t.toLowerCase())) t,
+    ].take(8).toList();
+  }
+
+  List<Product> get _recommended {
+    final flagged = widget.products
+        .where((p) => p.isBestSeller || p.isTrending || p.isFeatured)
+        .toList();
+    return (flagged.isEmpty ? widget.products : flagged).take(6).toList();
+  }
+
+  List<Product> get _results {
+    final scored = <(int, Product)>[];
+    for (final p in widget.products) {
+      final score = productSearchScore(
+        p,
+        _query,
+        categoryName: widget.categoryNames[p.categoryId],
+      );
+      if (score > 0) scored.add((score, p));
+    }
+    scored.sort((a, b) => b.$1.compareTo(a.$1));
+    return scored.take(12).map((e) => e.$2).toList();
+  }
+
+  void _setQuery(String value) {
+    _controller.text = value;
+    _controller.selection = TextSelection.collapsed(offset: value.length);
+    setState(() => _query = value);
+  }
+
+  Widget _popularChips() {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final term in _popular)
+          ActionChip(
+            label: Text(term),
+            materialTapTargetSize: MaterialTapTargetSize.padded,
+            backgroundColor: AppColors.peach,
+            side: BorderSide.none,
+            labelStyle: const TextStyle(
+              fontWeight: FontWeight.w600,
+              color: AppColors.charcoal,
+            ),
+            onPressed: () => _setQuery(term),
+          ),
+      ],
+    );
+  }
+
+  Widget _productRow(Product product) {
+    return InkWell(
+      onTap: () {
+        Navigator.pop(context);
+        context.push('/product/${product.id}');
+      },
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 52,
+              height: 64,
+              child: ShopImage(
+                source: product.imageAsset,
+                borderRadius: BorderRadius.circular(AppRadius.sm),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    product.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      height: 1.25,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    formatRupees(product.pricePaise),
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.north_west, size: 18, color: AppColors.warmGrey),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final searching = _query.trim().isNotEmpty;
+    final results = searching ? _results : const <Product>[];
+    return SafeArea(
+      child: SizedBox(
+        height: MediaQuery.sizeOf(context).height * 0.88,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              TextField(
+                controller: _controller,
+                autofocus: true,
+                textInputAction: TextInputAction.search,
+                onChanged: (value) {
+                  _debounce?.cancel();
+                  _debounce = Timer(const Duration(milliseconds: 200), () {
+                    if (mounted) setState(() => _query = value);
+                  });
+                },
+                onSubmitted: (value) => Navigator.pop(context, value.trim()),
+                decoration: InputDecoration(
+                  filled: true,
+                  fillColor: AppColors.peach,
+                  hintText: 'Search in ${widget.department.label}…',
+                  prefixIcon: const Icon(Icons.search),
+                  suffixIcon: _query.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: 'Clear search',
+                          icon: const Icon(Icons.clear),
+                          onPressed: () => _setQuery(''),
+                        ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                    borderSide: BorderSide.none,
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                    borderSide: BorderSide.none,
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                    borderSide: const BorderSide(
+                      color: AppColors.charcoal,
+                      width: 1.4,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 18),
+              Expanded(
+                child: !searching
+                    ? ListView(
+                        children: [
+                          const Text(
+                            'Popular searches',
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          _popularChips(),
+                          const SizedBox(height: 24),
+                          const Text(
+                            'Recommended for you',
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          for (final p in _recommended) _productRow(p),
+                        ],
+                      )
+                    : results.isEmpty
+                    ? ListView(
+                        children: [
+                          const SizedBox(height: 32),
+                          const Icon(
+                            Icons.search_off_outlined,
+                            size: 44,
+                            color: AppColors.warmGrey,
+                          ),
+                          const SizedBox(height: 14),
+                          Text(
+                            'No matches for "${_query.trim()}"',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          const Text(
+                            'Check the spelling or try a popular search.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(color: AppColors.warmGrey),
+                          ),
+                          const SizedBox(height: 20),
+                          _popularChips(),
+                        ],
+                      )
+                    : ListView(
+                        children: [
+                          Text(
+                            results.length == 1
+                                ? '1 result'
+                                : '${results.length} results',
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.warmGrey,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          for (final p in results) _productRow(p),
+                        ],
+                      ),
+              ),
+              if (searching && results.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(52),
+                    ),
+                    onPressed: () => Navigator.pop(context, _query.trim()),
+                    child: const Text('See all results'),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

@@ -27,34 +27,53 @@ class WishlistScreen extends ConsumerWidget {
       data: (products) {
         final saved = products.where((p) => wishlist.contains(p.id)).toList();
         if (saved.isEmpty) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          // Bluorng empty state: message + Shop now pill, then
+          // recommendations + collections below.
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.page,
+              AppSpacing.page,
+              AppSpacing.page,
+              AppSpacing.bottomNavClearance,
+            ),
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.page,
-                  AppSpacing.page,
-                  AppSpacing.page,
-                  0,
+              Semantics(
+                header: true,
+                child: Text(
+                  'Wishlist',
+                  style: Theme.of(context).textTheme.headlineLarge,
                 ),
-                child: Semantics(
-                  header: true,
-                  child: Text(
-                    'Wishlist',
-                    style: Theme.of(context).textTheme.headlineLarge,
+              ),
+              const SizedBox(height: AppSpacing.xl),
+              const Icon(
+                Icons.favorite_border,
+                size: 44,
+                color: AppColors.charcoal,
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Text(
+                'Your wishlist is empty',
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Tap the heart on any product to save it here for later.',
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(color: AppColors.warmGrey),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: FilledButton(
+                  onPressed: () => context.go('/home'),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(0, AppSpacing.buttonHeight),
+                    padding: const EdgeInsets.symmetric(horizontal: 32),
                   ),
+                  child: const Text('Shop now'),
                 ),
               ),
-              Expanded(
-                child: EmptyState(
-                  icon: Icons.favorite_border,
-                  title: 'Your wishlist is empty',
-                  message:
-                      'Tap the heart on any product to save it here for later.',
-                  actionLabel: 'Start exploring',
-                  onAction: () => context.go('/home'),
-                ),
-              ),
+              _EmptyRecommendations(products: products),
             ],
           );
         }
@@ -273,6 +292,135 @@ class _WishlistTile extends ConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Bluorng-style empty-wishlist recommendations: the empty page still
+/// shops. Heart saves straight back into the wishlist.
+class _EmptyRecommendations extends ConsumerWidget {
+  const _EmptyRecommendations({required this.products});
+  final List<Product> products;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final pool = products.where((p) => p.isActive && p.inStock).toList()
+      ..sort((a, b) {
+        int score(Product p) => (p.isFeatured ? 2 : 0) + (p.isNew ? 1 : 0);
+        final byScore = score(b).compareTo(score(a));
+        return byScore != 0 ? byScore : a.name.compareTo(b.name);
+      });
+    final recommended = pool.take(8).toList();
+    if (recommended.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: AppSpacing.xl),
+        Semantics(
+          header: true,
+          child: Text(
+            'Recommended for you',
+            style: Theme.of(context).textTheme.headlineSmall,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        SizedBox(
+          height: 232,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: recommended.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 12),
+            itemBuilder: (context, i) {
+              final product = recommended[i];
+              return SizedBox(
+                width: 148,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Stack(
+                      children: [
+                        Pressable(
+                          semanticLabel: 'View ${product.name}',
+                          onTap: () => context.push('/product/${product.id}'),
+                          child: SizedBox(
+                            width: 148,
+                            height: 150,
+                            child: ShopImage(
+                              source: product.imageAsset,
+                              borderRadius: BorderRadius.circular(AppRadius.lg),
+                            ),
+                          ),
+                        ),
+                        Positioned(
+                          top: 6,
+                          right: 6,
+                          child: IconButton(
+                            tooltip: 'Save ${product.name} to wishlist',
+                            onPressed: () {
+                              ref
+                                  .read(shopProvider.notifier)
+                                  .toggleWishlist(product.id);
+                              showShopToast(
+                                context,
+                                'Saved to wishlist',
+                                actionLabel: 'View wishlist',
+                                onAction: () => context.go('/wishlist'),
+                              );
+                            },
+                            style: IconButton.styleFrom(
+                              backgroundColor: AppColors.white,
+                              minimumSize: const Size(44, 44),
+                            ),
+                            icon: const Icon(
+                              Icons.favorite_border,
+                              size: 20,
+                              color: AppColors.charcoal,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      product.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 14,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    PriceText(product: product),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+        const SizedBox(height: AppSpacing.xl),
+        Text(
+          'Shop collections',
+          style: Theme.of(context).textTheme.headlineSmall,
+        ),
+        const SizedBox(height: AppSpacing.md),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final department in Department.values)
+              ActionChip(
+                label: Text(department.label),
+                backgroundColor: AppColors.peach,
+                side: const BorderSide(color: AppColors.border),
+                onPressed: () {
+                  ref.read(shopProvider.notifier).setDepartment(department);
+                  context.go('/shop/${department.name}/all');
+                },
+              ),
+          ],
+        ),
+      ],
     );
   }
 }
