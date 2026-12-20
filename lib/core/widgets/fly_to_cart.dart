@@ -1,8 +1,10 @@
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_theme.dart';
+import 'bag_data.dart';
 import 'common.dart';
 
 /// Global key attached to the visible cart icon (header or app bar) so the
@@ -23,11 +25,8 @@ void flyToCart(
   if (overlay == null) return;
   final screen = MediaQuery.sizeOf(context);
   // Precache both owner bags so the first flight is never blank.
-  for (final asset in const [
-    'assets/images/manjit-bag-a.png',
-    'assets/images/manjit-bag-b.png',
-  ]) {
-    precacheImage(AssetImage(asset), context);
+  for (final b64 in const [manjitBagABase64, manjitBagBBase64]) {
+    precacheImage(MemoryImage(base64Decode(b64)), context);
   }
   // Keep the whole scene on screen even if the tapped card is
   // half scrolled off — an off-screen start looked like no animation.
@@ -95,9 +94,9 @@ class _FlyingProduct extends StatefulWidget {
 class _FlyingProductState extends State<_FlyingProduct>
     with SingleTickerProviderStateMixin {
   // Owner bags: either one, chosen once per flight.
-  final String _bagAsset = math.Random().nextBool()
-      ? 'assets/images/manjit-bag-a.png'
-      : 'assets/images/manjit-bag-b.png';
+  final String _bagB64 = math.Random().nextBool()
+      ? manjitBagABase64
+      : manjitBagBBase64;
 
   late final AnimationController _controller = AnimationController(
     vsync: this,
@@ -251,12 +250,16 @@ class _FlyingProductState extends State<_FlyingProduct>
                               offset: Offset(bagX, 0),
                               child: Transform.rotate(
                                 angle: bagTilt,
-                                child: Image.asset(
-                                  _bagAsset,
+                                child: Image.memory(
+                                  base64Decode(_bagB64),
                                   width: 150,
                                   height: 188,
                                   fit: BoxFit.contain,
-                                  cacheWidth: 320,
+                                  errorBuilder: (_, _, _) => Container(
+                                    width: 150,
+                                    height: 188,
+                                    color: AppColors.charcoal,
+                                  ),
                                 ),
                               ),
                             ),

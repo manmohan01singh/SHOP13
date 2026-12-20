@@ -77,15 +77,15 @@
       to { transform: translateX(0) scaleX(1); opacity: 1; }
     }
     #splash .rod { margin-top: 10px; overflow: visible; }
-    #splash .g1 { animation-delay: 1.5s; }
+    #splash .g1 { animation-delay: 1.85s; }
     #splash .garment {
       opacity: 0; transform-origin: 50% 0;
       animation: hang 1.9s cubic-bezier(.22,1,.36,1) both; filter: drop-shadow(0 10px 10px rgba(17,17,17,.18));
     }
-    #splash .g2 { animation-delay: 1.68s; }
-    #splash .g3 { animation-delay: 1.86s; }
-    #splash .g4 { animation-delay: 2.04s; }
-    #splash .g5 { animation-delay: 2.22s; }
+    #splash .g2 { animation-delay: 2.03s; }
+    #splash .g3 { animation-delay: 2.21s; }
+    #splash .g4 { animation-delay: 2.39s; }
+    #splash .g5 { animation-delay: 2.57s; }
     @keyframes hang {
       0% { opacity: 0; transform: translateX(190px) translateY(-10px) rotate(2deg); }
       38% { opacity: 1; transform: translateX(0) translateY(0) rotate(-.8deg); }
@@ -94,7 +94,7 @@
       100% { opacity: 1; transform: rotate(0deg); }
     }
     @media (prefers-reduced-motion: reduce) {
-      #splash .g1 { animation-delay: 1.5s; }
+      #splash .g1 { animation-delay: 1.85s; }
     #splash .garment { animation: none; opacity: 1; }
       #splash { transition: none; }
     }

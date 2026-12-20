@@ -43,6 +43,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   @override
   void initState() {
     super.initState();
+    // Precache add-to-bag bags early: precaching at tap time meant
+    // the bag decoded after the animation, so it never showed.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      for (final asset in const [
+        'assets/images/manjit-bag-a.png',
+        'assets/images/manjit-bag-b.png',
+      ]) {
+        precacheImage(AssetImage(asset), context);
+      }
+    });
     _scroll.addListener(() {
       // Hysteresis so the header never flickers at the threshold.
       final offset = _scroll.offset;
