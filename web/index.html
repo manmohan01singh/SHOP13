@@ -55,12 +55,12 @@
         linear-gradient(#F4F4F4, #FFFFFF);
       transition: opacity .8s cubic-bezier(.22,1,.36,1), transform .8s cubic-bezier(.22,1,.36,1); z-index: 10;
     }
-    #splash .logo { animation: logoSeq 1.15s cubic-bezier(.22,1,.36,1) forwards; font-size: 44px; font-weight: 700; letter-spacing: 2px; color: #111111; }
+    #splash .logo { animation: logoSeq 1.7s cubic-bezier(.22,1,.36,1) forwards; font-size: 44px; font-weight: 700; letter-spacing: 2px; color: #111111; }
     #splash .logo span {
       background: linear-gradient(120deg, #6B6B6B, #111111, #000000);
       -webkit-background-clip: text; background-clip: text; color: transparent;
     }
-    #splash .tag { animation: logoSeq 1.15s cubic-bezier(.22,1,.36,1) forwards; font-size: 15px; color: #595959; letter-spacing: .2px; }
+    #splash .tag { animation: logoSeq 1.7s cubic-bezier(.22,1,.36,1) forwards; font-size: 18px; font-weight: 600; color: #595959; letter-spacing: .2px; }
     /* Sequence: logo centre -> shrink up -> rod right-to-left ->
        garments one by one. Garments are the loading, no bar/line. */
     @keyframes logoSeq {
@@ -70,22 +70,22 @@
     }
     #splash .rodline {
       transform-box: fill-box; transform-origin: right center;
-      animation: rodIn .7s cubic-bezier(.22,1,.36,1) .95s both;
+      animation: rodIn .8s cubic-bezier(.22,1,.36,1) 1.55s both;
     }
     @keyframes rodIn {
       from { transform: translateX(320px) scaleX(.2); opacity: 0; }
       to { transform: translateX(0) scaleX(1); opacity: 1; }
     }
     #splash .rod { margin-top: 10px; overflow: visible; }
-    #splash .g1 { animation-delay: 1.85s; }
+    #splash .g1 { animation-delay: 2.45s; }
     #splash .garment {
       opacity: 0; transform-origin: 50% 0;
       animation: hang 1.9s cubic-bezier(.22,1,.36,1) both; filter: drop-shadow(0 10px 10px rgba(17,17,17,.18));
     }
-    #splash .g2 { animation-delay: 2.03s; }
-    #splash .g3 { animation-delay: 2.21s; }
-    #splash .g4 { animation-delay: 2.39s; }
-    #splash .g5 { animation-delay: 2.57s; }
+    #splash .g2 { animation-delay: 2.63s; }
+    #splash .g3 { animation-delay: 2.81s; }
+    #splash .g4 { animation-delay: 2.99s; }
+    #splash .g5 { animation-delay: 3.17s; }
     @keyframes hang {
       0% { opacity: 0; transform: translateX(190px) translateY(-10px) rotate(2deg); }
       38% { opacity: 1; transform: translateX(0) translateY(0) rotate(-.8deg); }
@@ -94,7 +94,7 @@
       100% { opacity: 1; transform: rotate(0deg); }
     }
     @media (prefers-reduced-motion: reduce) {
-      #splash .g1 { animation-delay: 1.85s; }
+      #splash .g1 { animation-delay: 2.45s; }
     #splash .garment { animation: none; opacity: 1; }
       #splash { transition: none; }
     }
@@ -149,7 +149,7 @@
     // even if Flutter's first frame arrives earlier.
     (function () {
       var started = Date.now();
-      var MIN_MS = 4100;
+      var MIN_MS = 5200;
       var reduced = window.matchMedia &&
         window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       window.addEventListener('flutter-first-frame', function () {

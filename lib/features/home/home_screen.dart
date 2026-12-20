@@ -148,7 +148,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ),
                   const _RecentlyViewedSliver(),
                   const SliverToBoxAdapter(child: _HomeFooter()),
-                  const SliverToBoxAdapter(child: SizedBox(height: 120)),
+                  const SliverToBoxAdapter(child: SizedBox(height: 150)),
                 ],
               ),
             ),

@@ -381,7 +381,7 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
         height: 150,
       ),
     );
-    Future<void>.delayed(const Duration(milliseconds: 2450), () {
+    Future<void>.delayed(const Duration(milliseconds: 500), () {
       if (!mounted) return;
       showShopToast(
         context,
@@ -1549,26 +1549,35 @@ class _SizeGuideSheetState extends State<_SizeGuideSheet> {
     final sizes = widget.product.sizes;
     final isKids = sizes.any((s) => s.contains('Y'));
     final isWaist = sizes.every((s) => int.tryParse(s) != null);
-    // (size, chestIn, waistIn) adult; kids reuse columns as height/waist.
-    final rows = <(String, double, double)>[
-      if (isKids)
-        for (final row in const [
-          ('4-5Y', 43.0, 21.0),
-          ('6-7Y', 48.0, 22.5),
-          ('8-9Y', 53.0, 24.0),
-          ('10-11Y', 58.0, 25.5),
-        ])
-          if (sizes.contains(row.$1))
-            row
-          else if (isWaist)
-            for (final s in sizes) (s, double.parse(s) + 8, double.parse(s))
-          else ...[
-            ('S', 38, 30),
-            ('M', 40, 32),
-            ('L', 42, 34),
-            ('XL', 44, 36),
-            ('XXL', 46, 38),
-          ],
+    // Rows are EXACTLY this product's sizes (principal fail: kids
+    // products showed repeating adult rows, adults showed an XXL
+    // the product does not sell). Kids columns are height/waist.
+    const adult = <String, (double, double)>{
+      'XS': (36, 28),
+      'S': (38, 30),
+      'M': (40, 32),
+      'L': (42, 34),
+      'XL': (44, 36),
+      'XXL': (46, 38),
+    };
+    const kids = <String, (double, double)>{
+      '2-3Y': (38, 20),
+      '4-5Y': (43, 21),
+      '6-7Y': (48, 22.5),
+      '8-9Y': (53, 24),
+      '10-11Y': (58, 25.5),
+      '12-13Y': (62, 27),
+    };
+    final rows = <(String, double?, double?)>[
+      for (final size in sizes)
+        if (isKids && kids.containsKey(size))
+          (size, kids[size]!.$1, kids[size]!.$2)
+        else if (isWaist)
+          (size, double.parse(size) + 8, double.parse(size))
+        else if (adult.containsKey(size))
+          (size, adult[size]!.$1, adult[size]!.$2)
+        else
+          (size, null, null), // Free Size / Standard
     ];
     return SafeArea(
       child: Padding(
@@ -1678,8 +1687,12 @@ class _SizeGuideSheetState extends State<_SizeGuideSheet> {
                         ),
                       ),
                     ),
-                    Expanded(child: Text(_v(row.$2))),
-                    Expanded(child: Text(_v(row.$3))),
+                    Expanded(
+                      child: Text(row.$2 == null ? 'One size' : _v(row.$2!)),
+                    ),
+                    Expanded(
+                      child: Text(row.$3 == null ? 'fits most' : _v(row.$3!)),
+                    ),
                   ],
                 ),
               ),

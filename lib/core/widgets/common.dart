@@ -543,7 +543,7 @@ void showShopToast(
         content: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.check_circle, color: AppColors.white, size: 18),
+            const Icon(Icons.check_circle, color: AppColors.white, size: 16),
             const SizedBox(width: 8),
             Flexible(
               child: Text(
@@ -552,7 +552,7 @@ void showShopToast(
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   color: AppColors.white,
-                  fontSize: 13,
+                  fontSize: 12.5,
                   fontWeight: FontWeight.w600,
                 ),
               ),
