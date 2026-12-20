@@ -531,7 +531,7 @@ void showShopToast(
   String message, {
   String? actionLabel,
   VoidCallback? onAction,
-  double bottomMargin = 96,
+  double bottomMargin = 12,
 }) {
   // Toast queue: never queue behind a stale toast, and never throw
   // when the calling screen already left the tree.

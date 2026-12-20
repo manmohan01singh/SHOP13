@@ -79,7 +79,7 @@ class _FlyingProductState extends State<_FlyingProduct>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1400),
+    duration: const Duration(milliseconds: 1200),
   )..forward().whenComplete(widget.onDone);
 
   @override
@@ -94,7 +94,7 @@ class _FlyingProductState extends State<_FlyingProduct>
     final end = widget.to;
     final control = Offset(
       (start.dx + end.dx) / 2,
-      math.max(40.0, math.min(start.dy, end.dy) - 220),
+      math.max(40.0, math.min(start.dy, end.dy) - 140),
     );
     const baseSize = 120.0;
     final startScale =
@@ -107,23 +107,14 @@ class _FlyingProductState extends State<_FlyingProduct>
       child: AnimatedBuilder(
         animation: _controller,
         builder: (context, child) {
-          final t = Curves.easeInOut.transform(_controller.value);
+          final t = Curves.easeInOutCubic.transform(_controller.value);
           final a = Offset.lerp(start, control, t)!;
           final b = Offset.lerp(control, end, t)!;
           final pos = Offset.lerp(a, b, t)!;
           final scale = startScale * (1 - 0.78 * t);
-          // Packing fold: cloth folds in during first half, light transform.
-          final fold = 1 - 0.35 * math.sin((t / 0.5).clamp(0.0, 1.0) * math.pi);
           return Transform.translate(
             offset: Offset(pos.dx - baseSize / 2, pos.dy - baseSize / 2),
-            child: Transform.rotate(
-              angle: -0.12 * math.sin(t * math.pi),
-              child: Transform.scale(
-                scaleX: scale * fold,
-                scaleY: scale,
-                child: child,
-              ),
-            ),
+            child: Transform.scale(scale: scale, child: child),
           );
         },
         child: SizedBox(
