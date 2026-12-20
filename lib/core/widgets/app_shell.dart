@@ -6,7 +6,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../features/catalog/domain/models.dart';
 import '../../features/shop/shop_state.dart';
-import '../config/app_config.dart';
 import '../theme/app_theme.dart';
 import 'common.dart';
 import 'fly_to_cart.dart';
@@ -294,51 +293,33 @@ class _DesktopHeader extends ConsumerWidget {
 }
 
 class ShopLogo extends StatelessWidget {
-  const ShopLogo({
-    super.key,
-    this.light = false,
-    this.fontSize = 24,
-    this.showTagline = false,
-  });
-  final bool light;
-  final double fontSize;
-  final bool showTagline;
-
-  @override
-  Widget build(BuildContext context) {
-    // Wordmark only: the old eco-leaf icon read organic/food, not
-    // fashion (audit P1-18). ASOS-style plain bold wordmark.
-    final name = Text(
-      AppConfig.storeName,
-      style: TextStyle(
-        fontSize: fontSize,
-        fontWeight: FontWeight.w900,
-        letterSpacing: 2,
-        color: light ? AppColors.white : AppColors.charcoal,
-      ),
-    );
-    if (!showTagline) return name;
-    // One line, centred: SHOP13 · Fashion Store (owner fix).
-    return FittedBox(
-      fit: BoxFit.scaleDown,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          name,
-          const SizedBox(width: 6),
-          Text(
-            '· Fashion Store',
-            style: TextStyle(
-              fontSize: fontSize * 0.52,
-              fontWeight: FontWeight.w500,
-              letterSpacing: 0.4,
-              color: light ? AppColors.peach : AppColors.warmGrey,
-            ),
-          ),
-        ],
-      ),
-    );
+  const ShopLogo({super.key,this.light=false,this.fontSize=24,this.showTagline=false});
+  final bool light; final double fontSize; final bool showTagline;
+  @override Widget build(BuildContext context){
+    final c=light?AppColors.white:AppColors.charcoal;
+    final st=TextStyle(fontSize:fontSize,fontWeight:FontWeight.w300,letterSpacing:1.5,color:c,height:1);
+    final word=Row(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.end,children:[
+      Text('M',style:st),
+      Padding(padding:EdgeInsets.only(bottom:fontSize*0.02),child:CustomPaint(size:Size(fontSize*0.95,fontSize*1.25),painter:_HangerPainter(c))),
+      Text('NJIT',style:st),
+    ]);
+    if(!showTagline && fontSize<28) return Semantics(label:'Manjit Collections',child:word);
+    return Semantics(label:'Manjit Collections',child:Column(mainAxisSize:MainAxisSize.min,children:[word,SizedBox(height:fontSize*0.18),Text('C O L L E C T I O N S',style:TextStyle(fontSize:fontSize*0.34,letterSpacing:2,color:light?AppColors.peach:AppColors.warmGrey))]));
   }
+}
+class _HangerPainter extends CustomPainter{
+  const _HangerPainter(this.color); final Color color;
+  @override void paint(Canvas canvas,Size size){
+    final p=Paint()..color=color..style=PaintingStyle.stroke..strokeWidth=size.width*0.07..strokeCap=StrokeCap.round..strokeJoin=StrokeJoin.round;
+    final cx=size.width*0.5, top=size.height*0.28;
+    // hook
+    canvas.drawArc(Rect.fromCircle(center:Offset(cx,size.height*0.14),radius:size.width*0.16),3.4,4.2,false,p);
+    canvas.drawLine(Offset(cx,size.height*0.14),Offset(cx,top),p);
+    // hanger A: left slope, right slope, slanted bar
+    final path=Path()..moveTo(size.width*0.05,size.height*0.92)..lineTo(cx,top)..lineTo(size.width*0.95,size.height*0.92)..quadraticBezierTo(size.width*0.98,size.height*1.0,size.width*0.86,size.height*0.98)..lineTo(size.width*0.18,size.height*0.80);
+    canvas.drawPath(path,p);
+  }
+  @override bool shouldRepaint(_HangerPainter old)=>old.color!=color;
 }
 
 class ShopAppBar extends ConsumerWidget implements PreferredSizeWidget {

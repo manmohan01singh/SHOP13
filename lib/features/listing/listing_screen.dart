@@ -222,7 +222,7 @@ class _ListingScreenState extends ConsumerState<ListingScreen> {
           children: [
             Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
             Text(
-              'SHOP13 · ${widget.department.label}',
+              'Manjit Collections · ${widget.department.label}',
               style: const TextStyle(fontSize: 12, color: AppColors.warmGrey),
             ),
           ],
@@ -238,7 +238,7 @@ class _ListingScreenState extends ConsumerState<ListingScreen> {
                   icon: Icons.search_off_outlined,
                   title: 'Collection not found',
                   message:
-                      'There is no "$routeDepartment" collection at SHOP13.',
+                      'There is no "$routeDepartment" collection at Manjit Collections.',
                   actionLabel: 'Back to shop',
                   onAction: () => context.go('/home'),
                 )

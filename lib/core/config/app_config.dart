@@ -21,7 +21,7 @@ abstract final class AppConfig {
   /// Mock mode is the default until real credentials are provided.
   static bool get mockMode => !hasSupabase;
 
-  static const storeName = 'SHOP13';
+  static const storeName = 'Manjit Collections';
   static const storeTagline = 'Wear the everyday, beautifully.';
   static const currencySymbol = '₹';
 }

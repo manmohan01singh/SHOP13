@@ -263,8 +263,8 @@ class ProfileScreen extends ConsumerWidget {
         Center(
           child: Text(
             AppConfig.mockMode
-                ? 'SHOP13 · Demo build'
-                : 'SHOP13 · Wear the everyday, beautifully.',
+                ? 'Manjit Collections · Demo build'
+                : 'Manjit Collections · Wear the everyday, beautifully.',
             style: TextStyle(color: AppColors.warmGrey, fontSize: 13),
           ),
         ),

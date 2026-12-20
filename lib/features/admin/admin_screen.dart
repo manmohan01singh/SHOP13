@@ -46,7 +46,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
         body: EmptyState(
           icon: Icons.lock_outline,
           title: 'Admin sign-in required',
-          message: 'Sign in with the store owner account to manage SHOP13.',
+          message: 'Sign in with the store owner account to manage Manjit Collections.',
           actionLabel: 'Sign in',
           onAction: () => context.go('/auth'),
         ),
@@ -631,7 +631,7 @@ class _ProductsTabState extends ConsumerState<_ProductsTab> {
   void _editProduct(BuildContext context, WidgetRef ref, Product? existing) {
     final admin = ref.read(adminProvider);
     final name = TextEditingController(text: existing?.name ?? '');
-    final brand = TextEditingController(text: existing?.brand ?? 'SHOP13');
+    final brand = TextEditingController(text: existing?.brand ?? 'Manjit Collections');
     final description = TextEditingController(
       text: existing?.description ?? '',
     );
@@ -1073,7 +1073,7 @@ class _ProductsTabState extends ConsumerState<_ProductsTab> {
                               : brand.text.trim(),
                           name: name.text.trim(),
                           description: description.text.trim().isEmpty
-                              ? 'New arrival at SHOP13.'
+                              ? 'New arrival at Manjit Collections.'
                               : description.text.trim(),
                           pricePaise: priceValue * 100,
                           compareAtPaise: compareValue == null

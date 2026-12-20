@@ -135,7 +135,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       ref
           .read(shopProvider.notifier)
           .signIn(ShopUser(name: 'Customer', phone: _phoneE164));
-      showShopToast(context, 'Welcome to SHOP13');
+      showShopToast(context, 'Welcome to Manjit Collections');
       context.go('/home');
     } on AuthServiceException catch (e) {
       if (mounted) setState(() => _error = e.message);

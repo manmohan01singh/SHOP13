@@ -101,7 +101,7 @@ class SupabaseCatalogRepository implements CatalogRepository {
         (row['departments'] as Map?)?['slug'] as String? ?? 'men',
       ),
       categoryId: row['category_id'] as String,
-      brand: row['brand'] as String? ?? 'SHOP13',
+      brand: row['brand'] as String? ?? 'Manjit Collections',
       name: row['name'] as String,
       description: row['description'] as String? ?? '',
       pricePaise: paise(row['base_price']),

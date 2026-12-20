@@ -1,11 +1,11 @@
 {
-    "name": "SHOP13",
-    "short_name": "SHOP13",
+    "name": "Manjit Collections",
+    "short_name": "Manjit",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#FFFFFF",
     "theme_color": "#FFFFFF",
-    "description": "SHOP13 — men, women and kids fashion and lifestyle store",
+    "description": "Manjit Collections — men, women and kids fashion and lifestyle store",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

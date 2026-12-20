@@ -480,9 +480,9 @@ class _Details extends ConsumerWidget {
           children: [
             Expanded(
               child: Text(
-                // Owner: no "SHOP13 Studio" text; own-brand products
+                // Owner: no "Manjit Collections" text; own-brand products
                 // show just the department.
-                product.brand.toUpperCase().startsWith('SHOP13')
+                product.brand.toUpperCase().startsWith('MANJIT')
                     ? product.department.label.toUpperCase()
                     : '${product.brand.toUpperCase()} · ${product.department.label.toUpperCase()}',
                 style: const TextStyle(
@@ -530,7 +530,7 @@ class _Details extends ConsumerWidget {
                 await Clipboard.setData(
                   ClipboardData(
                     text:
-                        '${product.name} — ${formatRupees(product.pricePaise)} at SHOP13 https://shop13-two.vercel.app/product/${product.id}',
+                        '${product.name} — ${formatRupees(product.pricePaise)} at Manjit Collections https://shop13-two.vercel.app/product/${product.id}',
                   ),
                 );
                 if (context.mounted) {
