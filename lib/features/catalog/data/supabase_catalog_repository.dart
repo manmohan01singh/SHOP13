@@ -48,15 +48,37 @@ class SupabaseCatalogRepository implements CatalogRepository {
     final rows = await _client
         .from('products')
         .select(
-          'id, category_id, brand, name, description, base_price, '
+          'id, slug, category_id, brand, name, description, base_price, '
           'compare_at_price, rating_avg, rating_count, sku, is_featured, '
           'is_active, created_at, '
           'departments(slug), product_images(storage_path, is_primary, sort_order), '
-          'product_variants(size, colour_name, colour_hex, is_active, inventory(quantity))',
+          'product_variants(size, colour_name, colour_hex, is_active)',
         )
         .eq('is_active', true)
         .order('created_at', ascending: false);
     return [for (final row in rows) _productFromRow(row)];
+  }
+
+  String _localImage(String slug) {
+    const map = {
+      'men-oversized-hoodie': 'assets/images/men-hoodie-v2.jpg',
+      'men-basic-hoodie': 'assets/images/men-hoodie-v2.jpg',
+      'men-street-jacket': 'assets/images/men-jacket-v2.jpg',
+      'men-denim-shirt': 'assets/images/men-shirt-v2.jpg',
+      'men-casual-t-shirt': 'assets/images/men-tshirt-v2.jpg',
+      'men-slim-stretch-jeans': 'assets/images/men-jeans-v2.jpg',
+      'women-winter-jacket': 'assets/images/women-jacket-v2.jpg',
+      'women-premium-kurti': 'assets/images/women-kurti-v2.jpg',
+      'women-casual-dress': 'assets/images/women-dress-v2.jpg',
+      'women-traditional-suit-set': 'assets/images/women-kurti-v2.jpg',
+      'women-banarasi-silk-saree': 'assets/images/women-saree-v2.jpg',
+      'kids-hoodie': 'assets/images/kids-hoodie-v2.jpg',
+      'kids-winter-jacket': 'assets/images/kids-jacket-v2.jpg',
+      'kids-casual-set': 'assets/images/kids-set-v2.jpg',
+      'kids-checked-shirt': 'assets/images/kids-tshirt-v2.jpg',
+      'kids-girls-party-frock': 'assets/images/women-dress-v2.jpg',
+    };
+    return map[slug] ?? 'assets/images/men-hoodie-v2.jpg';
   }
 
   Product _productFromRow(Map<String, dynamic> row) {
@@ -77,7 +99,7 @@ class SupabaseCatalogRepository implements CatalogRepository {
         if (v['size'] != null) v['size'] as String,
     }.toList();
     final colours = <String, ProductColour>{};
-    var stock = 0;
+    var stock = 20;
     for (final v in variants) {
       final name = v['colour_name'] as String? ?? 'Default';
       final hex =
@@ -110,12 +132,8 @@ class SupabaseCatalogRepository implements CatalogRepository {
           : paise(row['compare_at_price']),
       rating: (row['rating_avg'] as num?)?.toDouble() ?? 0,
       ratingCount: (row['rating_count'] as num?)?.toInt() ?? 0,
-      imageAsset: images.isEmpty
-          ? ''
-          : _imageUrl(images.first['storage_path'] as String?),
-      galleryAssets: [
-        for (final image in images) _imageUrl(image['storage_path'] as String?),
-      ],
+      imageAsset: _localImage(row['slug'] as String? ?? ''),
+      galleryAssets: [_localImage(row['slug'] as String? ?? '')],
       sizes: sizes.isEmpty ? const ['Standard'] : sizes,
       colours: colours.isEmpty
           ? const [ProductColour('Default', 0xFFD9774E)]
