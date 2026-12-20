@@ -32,25 +32,34 @@ class AppShell extends StatelessWidget {
     final width = MediaQuery.sizeOf(context).width;
     final desktop = width >= 900;
 
-    return Scaffold(
-      extendBody: true,
-      backgroundColor: AppColors.white,
-      body: Column(
-        children: [
-          if (desktop) _DesktopHeader(index: index),
-          Expanded(
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  maxWidth: AppSpacing.maxContentWidth,
+    // Back handling: system/browser back from a tab (or the bag)
+    // returns Home instead of exiting to Welcome/closing the app.
+    // Home itself keeps the default exit behaviour.
+    return PopScope(
+      canPop: index == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && index != 0) context.go('/home');
+      },
+      child: Scaffold(
+        extendBody: true,
+        backgroundColor: AppColors.white,
+        body: Column(
+          children: [
+            if (desktop) _DesktopHeader(index: index),
+            Expanded(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    maxWidth: AppSpacing.maxContentWidth,
+                  ),
+                  child: child,
                 ),
-                child: child,
               ),
             ),
-          ),
-        ],
+          ],
+        ),
+        bottomNavigationBar: desktop ? null : _MobileNav(index: index),
       ),
-      bottomNavigationBar: desktop ? null : _MobileNav(index: index),
     );
   }
 }
@@ -432,13 +441,16 @@ class ShopLogo extends StatelessWidget {
   final bool light;
   final double fontSize;
   final bool showTagline;
+  // Decode once: base64Decode in build re-decoded on every rebuild.
+  static final _logoBytes = base64Decode(manjitLogoBase64);
   @override
   Widget build(BuildContext context) {
     final img = Image.memory(
-      base64Decode(manjitLogoBase64),
+      _logoBytes,
       height: fontSize * 2.5,
       fit: BoxFit.contain,
-      filterQuality: FilterQuality.high,
+      cacheWidth: 640,
+      filterQuality: FilterQuality.medium,
     );
     return Semantics(
       label: 'Manjit Collections',

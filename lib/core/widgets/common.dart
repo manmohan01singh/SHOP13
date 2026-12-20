@@ -531,7 +531,11 @@ void showShopToast(
   String message, {
   String? actionLabel,
   VoidCallback? onAction,
+  double bottomMargin = 96,
 }) {
+  // Toast queue: never queue behind a stale toast, and never throw
+  // when the calling screen already left the tree.
+  if (!context.mounted) return;
   ScaffoldMessenger.of(context)
     ..clearSnackBars()
     ..showSnackBar(
@@ -557,7 +561,7 @@ void showShopToast(
         ),
         duration: const Duration(milliseconds: 2200),
         behavior: SnackBarBehavior.floating,
-        margin: const EdgeInsets.fromLTRB(20, 0, 20, 96),
+        margin: EdgeInsets.fromLTRB(20, 0, 20, bottomMargin),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
         backgroundColor: AppColors.charcoal,

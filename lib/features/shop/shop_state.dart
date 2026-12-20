@@ -124,59 +124,122 @@ class ShopNotifier extends Notifier<ShopState> {
   bool _sessionCleared = false;
 
   // Persistence (audit P0-8): cart/wishlist/location survive refresh.
-  Future<void> _save() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(
-        'shop13_cart',
-        jsonEncode([
-          for (final c in state.cart)
-            {
-              'id': c.productId,
-              'size': c.size,
-              'colour': c.colourName,
-              'qty': c.quantity,
-            },
-        ]),
-      );
-      await prefs.setStringList('shop13_wishlist', state.wishlist.toList());
-      await prefs.setString('shop13_location', state.location);
-      await prefs.setString('shop13_department', state.department.name);
-    } catch (_) {
-      // Persistence is best-effort in demo mode.
-    }
+  // Saves are serialized: rapid mutations (add, qty, remove) used to
+  // race, and an older write landing last resurrected removed items.
+  Future<void> _saveChain = Future.value();
+
+  Future<void> _save() {
+    final snapshot = state;
+    _saveChain = _saveChain.then((_) async {
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString(
+          'shop13_cart',
+          jsonEncode([
+            for (final c in snapshot.cart)
+              {
+                'id': c.productId,
+                'size': c.size,
+                'colour': c.colourName,
+                'qty': c.quantity,
+              },
+          ]),
+        );
+        await prefs.setStringList(
+          'shop13_wishlist',
+          snapshot.wishlist.toList(),
+        );
+        await prefs.setString('shop13_location', snapshot.location);
+        await prefs.setString('shop13_department', snapshot.department.name);
+      } catch (_) {
+        // Persistence is best-effort in demo mode.
+      }
+    });
+    return _saveChain;
   }
 
+  /// Corruption guard: every persisted value is validated on its own,
+  /// so one bad entry (old schema, truncated write, hand-edited
+  /// storage) drops only itself — never the whole bag/wishlist, and
+  /// never crashes restore. Quantities clamp, duplicates merge,
+  /// sizes cap so a corrupt payload cannot bloat state.
   Future<void> _restore() async {
+    final prefs = await SharedPreferences.getInstance();
+    final cart = <CartItem>[];
     try {
-      final prefs = await SharedPreferences.getInstance();
       final cartJson = prefs.getString('shop13_cart');
-      final cart = <CartItem>[];
-      if (cartJson != null) {
-        for (final raw in jsonDecode(cartJson) as List) {
-          final m = raw as Map<String, dynamic>;
-          cart.add(
-            CartItem(
-              productId: m['id'] as String,
-              size: m['size'] as String,
-              colourName: m['colour'] as String,
-              quantity: m['qty'] as int,
-            ),
-          );
+      if (cartJson != null && cartJson.length <= 100000) {
+        final decoded = jsonDecode(cartJson);
+        if (decoded is List) {
+          final byKey = <String, CartItem>{};
+          for (final raw in decoded.take(50)) {
+            if (raw is! Map) continue;
+            final id = raw['id'];
+            final size = raw['size'];
+            final colour = raw['colour'];
+            final qty = raw['qty'];
+            if (id is! String || id.isEmpty || id.length > 64) continue;
+            if (size is! String || size.isEmpty || size.length > 16) {
+              continue;
+            }
+            if (colour is! String || colour.isEmpty || colour.length > 40) {
+              continue;
+            }
+            final quantity = qty is num ? qty.toInt().clamp(1, 99) : 1;
+            final item = CartItem(
+              productId: id,
+              size: size,
+              colourName: colour,
+              quantity: quantity,
+            );
+            final existing = byKey[item.key];
+            byKey[item.key] = existing == null
+                ? item
+                : existing.copyWith(
+                    quantity: (existing.quantity + quantity).clamp(1, 99),
+                  );
+          }
+          cart.addAll(byKey.values);
         }
       }
-      if (_sessionCleared) return;
-      state = state.copyWith(
-        cart: cart.isEmpty ? state.cart : cart,
-        wishlist: (prefs.getStringList('shop13_wishlist') ?? []).toSet(),
-        location: prefs.getString('shop13_location') ?? state.location,
-        // Department survives reload too (night plan P1-11): Women/Kids
-        // shoppers should not land back on Men after a refresh.
-        department:
-            Department.tryFromSlug(prefs.getString('shop13_department')) ??
-            state.department,
-      );
-    } catch (_) {}
+    } catch (_) {
+      // Corrupt cart JSON: start with an empty bag, keep the rest.
+    }
+    if (_sessionCleared) return;
+    Set<String> wishlist;
+    try {
+      wishlist = (prefs.getStringList('shop13_wishlist') ?? [])
+          .where((id) => id.isNotEmpty && id.length <= 64)
+          .take(200)
+          .toSet();
+    } catch (_) {
+      wishlist = state.wishlist;
+    }
+    String location;
+    try {
+      final saved = prefs.getString('shop13_location');
+      location = (saved != null && saved.isNotEmpty && saved.length <= 80)
+          ? saved
+          : state.location;
+    } catch (_) {
+      location = state.location;
+    }
+    Department department;
+    try {
+      department =
+          Department.tryFromSlug(prefs.getString('shop13_department')) ??
+          state.department;
+    } catch (_) {
+      department = state.department;
+    }
+    // Do not clobber anything the user did while restore was in
+    // flight: only fill slices that are still at their defaults.
+    state = state.copyWith(
+      cart: state.cart.isEmpty ? cart : state.cart,
+      wishlist: state.wishlist.isEmpty ? wishlist : state.wishlist,
+      location: location,
+      department: department,
+    );
   }
 
   @override

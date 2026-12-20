@@ -51,6 +51,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/shop/:department/:category',
+        // Route guard: an unknown department slug in a shared/typed
+        // link lands on a real collection, not a silent Men swap.
+        redirect: (_, state) =>
+            Department.tryFromSlug(state.pathParameters['department']) == null
+            ? '/shop/men/all'
+            : null,
         builder: (_, state) {
           final department = Department.fromSlug(
             state.pathParameters['department'] ?? 'men',
@@ -68,6 +74,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/product/:id',
+        redirect: (_, state) =>
+            (state.pathParameters['id'] ?? '').isEmpty ? '/home' : null,
         pageBuilder: (_, state) => _fadePage(
           state,
           ProductScreen(productId: state.pathParameters['id'] ?? ''),
@@ -91,6 +99,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/orders/:id',
+        redirect: (_, state) =>
+            (state.pathParameters['id'] ?? '').isEmpty ? '/orders' : null,
         builder: (_, state) => AppShell(
           index: 3,
           child: OrderDetailScreen(

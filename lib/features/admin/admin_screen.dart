@@ -725,6 +725,9 @@ class _ProductsTabState extends ConsumerState<_ProductsTab> {
     var isFeatured = existing?.isFeatured ?? false;
     var isTrending = existing?.isTrending ?? false;
     var isBestSeller = existing?.isBestSeller ?? false;
+    var showAsBanner = false;
+    final customHex = TextEditingController();
+    final customHexes = <String, int>{};
     Uint8List? pickedBytes;
     var pickedName = '';
     var saving = false;
@@ -989,10 +992,129 @@ class _ProductsTabState extends ConsumerState<_ProductsTab> {
                     const SizedBox(height: 12),
                     TextField(
                       controller: colours,
+                      onChanged: (_) => setDialogState(() {}),
                       decoration: const InputDecoration(
                         labelText: 'Colours (comma separated)',
                         hintText: 'Cream, Charcoal, Denim Blue',
+                        helperText: 'Or tap swatches below to pick colours',
                       ),
+                    ),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 10,
+                      children: [
+                        for (final (colourName, hex) in _colourPalette)
+                          Builder(
+                            builder: (context) {
+                              final selected = colours.text
+                                  .split(',')
+                                  .map((e) => e.trim().toLowerCase())
+                                  .contains(colourName.toLowerCase());
+                              return Tooltip(
+                                message: colourName,
+                                child: InkWell(
+                                  customBorder: const CircleBorder(),
+                                  onTap: () {
+                                    final list = colours.text
+                                        .split(',')
+                                        .map((e) => e.trim())
+                                        .where((e) => e.isNotEmpty)
+                                        .toList();
+                                    if (selected) {
+                                      list.removeWhere(
+                                        (e) =>
+                                            e.toLowerCase() ==
+                                            colourName.toLowerCase(),
+                                      );
+                                    } else {
+                                      list.add(colourName);
+                                      customHexes[colourName.toLowerCase()] =
+                                          hex;
+                                    }
+                                    colours.text = list.join(', ');
+                                    setDialogState(() {});
+                                  },
+                                  child: Container(
+                                    width: 38,
+                                    height: 38,
+                                    decoration: BoxDecoration(
+                                      color: Color(hex),
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: selected
+                                            ? AppColors.charcoal
+                                            : AppColors.border,
+                                        width: selected ? 3 : 1.2,
+                                      ),
+                                    ),
+                                    child: selected
+                                        ? Icon(
+                                            Icons.check,
+                                            size: 18,
+                                            color:
+                                                Color(hex).computeLuminance() >
+                                                    0.6
+                                                ? AppColors.charcoal
+                                                : AppColors.white,
+                                          )
+                                        : null,
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: customHex,
+                            decoration: const InputDecoration(
+                              labelText: 'Custom colour hex',
+                              hintText: '#7A5230',
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        OutlinedButton(
+                          onPressed: () {
+                            final raw = customHex.text.trim().replaceAll(
+                              '#',
+                              '',
+                            );
+                            final value = int.tryParse(raw, radix: 16);
+                            if (raw.length != 6 || value == null) {
+                              setDialogState(
+                                () => error =
+                                    'Custom colour needs a 6-digit hex '
+                                    'like #7A5230.',
+                              );
+                              return;
+                            }
+                            final hex = 0xFF000000 | value;
+                            final colourName = 'Custom #${raw.toUpperCase()}';
+                            customHexes[colourName.toLowerCase()] = hex;
+                            final list = colours.text
+                                .split(',')
+                                .map((e) => e.trim())
+                                .where((e) => e.isNotEmpty)
+                                .toList();
+                            if (!list.any(
+                              (e) =>
+                                  e.toLowerCase() == colourName.toLowerCase(),
+                            )) {
+                              list.add(colourName);
+                            }
+                            colours.text = list.join(', ');
+                            customHex.clear();
+                            setDialogState(() => error = null);
+                          },
+                          child: const Text('Add colour'),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 8),
                     Wrap(
@@ -1004,7 +1126,7 @@ class _ProductsTabState extends ConsumerState<_ProductsTab> {
                           onSelected: (v) => setDialogState(() => isActive = v),
                         ),
                         FilterChip(
-                          label: const Text('New'),
+                          label: const Text('New Arrival'),
                           selected: isNew,
                           onSelected: (v) => setDialogState(() => isNew = v),
                         ),
@@ -1021,12 +1143,25 @@ class _ProductsTabState extends ConsumerState<_ProductsTab> {
                               setDialogState(() => isTrending = v),
                         ),
                         FilterChip(
-                          label: const Text('Best seller'),
+                          label: const Text('Bestseller'),
                           selected: isBestSeller,
                           onSelected: (v) =>
                               setDialogState(() => isBestSeller = v),
                         ),
                       ],
+                    ),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Show as home banner'),
+                      subtitle: Text(
+                        showAsBanner
+                            ? 'This item becomes the newest banner for '
+                                  'its department on home'
+                            : 'Off: no banner for this item',
+                      ),
+                      value: showAsBanner,
+                      activeThumbColor: AppColors.charcoal,
+                      onChanged: (v) => setDialogState(() => showAsBanner = v),
                     ),
                   ],
                 ),
@@ -1041,20 +1176,33 @@ class _ProductsTabState extends ConsumerState<_ProductsTab> {
                 onPressed: saving
                     ? null
                     : () async {
+                        // Parse fresh at save time: builder-closure
+                        // values can be stale if a rebuild was missed.
+                        final priceValue = int.tryParse(price.text.trim());
+                        final compareValue = int.tryParse(
+                          compareAt.text.trim(),
+                        );
                         final stockValue = int.tryParse(stock.text.trim());
-                        final sizeList = sizes.text
-                            .split(',')
-                            .map((e) => e.trim())
-                            .where((e) => e.isNotEmpty)
-                            .toList();
-                        final colourList = colours.text
-                            .split(',')
-                            .map((e) => e.trim())
-                            .where((e) => e.isNotEmpty)
-                            .map(
-                              (n) => ProductColour(n, _colourHex(n, existing)),
-                            )
-                            .toList();
+                        final sizeList = _dedupe(
+                          sizes.text
+                              .split(',')
+                              .map((e) => e.trim())
+                              .where((e) => e.isNotEmpty)
+                              .toList(),
+                        );
+                        final colourList =
+                            _dedupe(
+                                  colours.text
+                                      .split(',')
+                                      .map((e) => e.trim())
+                                      .where((e) => e.isNotEmpty)
+                                      .toList(),
+                                )
+                                .map(
+                                  (n) =>
+                                      ProductColour(n, _colourHex(n, existing)),
+                                )
+                                .toList();
                         final skuValue = sku.text.trim().isEmpty
                             ? (existing?.sku ??
                                   'S13-NEW-${DateTime.now().millisecondsSinceEpoch % 100000}')
@@ -1066,6 +1214,12 @@ class _ProductsTabState extends ConsumerState<_ProductsTab> {
                             ? 'Product name needs at least 3 characters.'
                             : (priceValue == null || priceValue <= 0)
                             ? 'Enter a price above ₹0 (whole rupees).'
+                            : priceValue > 1000000
+                            ? 'Price looks too high (max ₹10,00,000). '
+                                  'Check for an extra zero.'
+                            : (compareValue != null && compareValue > 1000000)
+                            ? 'Compare-at price looks too high '
+                                  '(max ₹10,00,000).'
                             : (compareAt.text.trim().isNotEmpty &&
                                   (compareValue == null ||
                                       compareValue <= priceValue))
@@ -1073,14 +1227,28 @@ class _ProductsTabState extends ConsumerState<_ProductsTab> {
                                   'price, or leave it blank.'
                             : (stockValue == null || stockValue < 0)
                             ? 'Enter stock as 0 or more (0 = sold out).'
+                            : stockValue > 9999
+                            ? 'Stock looks too high (max 9999). '
+                                  'Check for an extra digit.'
                             : categoryId == null
                             ? 'Pick a category for this product.'
                             : sizeList.isEmpty
                             ? 'Add at least one size, comma separated '
                                   '(e.g. S, M, L).'
+                            : sizeList.length > 12
+                            ? 'Too many sizes (max 12). Remove some.'
                             : colourList.isEmpty
                             ? 'Add at least one colour, comma separated '
                                   '(e.g. Black, Cream).'
+                            : colourList.length > 12
+                            ? 'Too many colours (max 12). Remove some.'
+                            : !_validPhotoUrl(imageUrl.text.trim())
+                            ? 'Photo URL must start with http:// or '
+                                  'https:// — or leave it blank.'
+                            : !RegExp(r'^[A-Za-z0-9][A-Za-z0-9-]*$')
+                                  .hasMatch(skuValue)
+                            ? 'SKU can use letters, numbers and dashes '
+                                  'only (no spaces).'
                             : skuTaken
                             ? 'That SKU is already used by another '
                                   'product. Change it or leave it blank.'
@@ -1089,7 +1257,10 @@ class _ProductsTabState extends ConsumerState<_ProductsTab> {
                           setDialogState(() => error = problem);
                           return;
                         }
-                        setDialogState(() => error = null);
+                        setDialogState(() {
+                          error = null;
+                          saving = true;
+                        });
                         final category = categories.firstWhere(
                           (c) => c.id == categoryId,
                         );
@@ -1156,6 +1327,21 @@ class _ProductsTabState extends ConsumerState<_ProductsTab> {
                           isActive: isActive,
                         );
                         ref.read(adminProvider.notifier).upsertProduct(product);
+                        if (showAsBanner) {
+                          ref
+                              .read(adminProvider.notifier)
+                              .addBanner(
+                                BannerItem(
+                                  id: 'banner-${DateTime.now().millisecondsSinceEpoch}',
+                                  department: department,
+                                  title: product.name,
+                                  subtitle:
+                                      '${category.name} · New at Manjit Collections',
+                                  imageAsset: imageAsset,
+                                  categorySlug: category.slug,
+                                ),
+                              );
+                        }
                         if (!dialogContext.mounted) return;
                         Navigator.pop(dialogContext);
                         showShopToast(
@@ -1175,23 +1361,51 @@ class _ProductsTabState extends ConsumerState<_ProductsTab> {
         },
       ),
     ).then((_) {
-      for (final c in [
-        name,
-        brand,
-        description,
-        price,
-        compareAt,
-        stock,
-        sku,
-        sizes,
-        colours,
-        imageUrl,
-      ]) {
-        c.dispose();
-      }
+      // Dispose after exit animation; disposing immediately throws
+      // 'controller used after disposed' during the closing rebuild.
+      Future.delayed(const Duration(milliseconds: 450), () {
+        for (final c in [
+          name,
+          brand,
+          description,
+          price,
+          compareAt,
+          stock,
+          sku,
+          sizes,
+          colours,
+          imageUrl,
+          customHex,
+        ]) {
+          c.dispose();
+        }
+      });
     });
   }
 }
+
+/// Admin colour-picker palette: tap a swatch to add/remove that
+/// colour on the product. Name + exact hex travel together.
+const _colourPalette = <(String, int)>[
+  ('Black', 0xFF111111),
+  ('Charcoal', 0xFF3A3A3A),
+  ('Grey', 0xFF8A8A8A),
+  ('White', 0xFFFFFFFF),
+  ('Cream', 0xFFF3E5D3),
+  ('Beige', 0xFFD9C6A5),
+  ('Brown', 0xFF7A5230),
+  ('Maroon', 0xFF6E1423),
+  ('Red', 0xFFB3261E),
+  ('Pink', 0xFFE8A0B4),
+  ('Orange', 0xFFE07B39),
+  ('Mustard', 0xFFD9A441),
+  ('Olive', 0xFF7A7C5A),
+  ('Green', 0xFF2F6B3E),
+  ('Teal', 0xFF177E7A),
+  ('Denim Blue', 0xFF4A6572),
+  ('Navy', 0xFF1F2A44),
+  ('Purple', 0xFF5B3A8E),
+];
 
 int _colourHex(String name, Product? existing) {
   for (final c in existing?.colours ?? const <ProductColour>[]) {
@@ -1267,6 +1481,25 @@ class _MiniChip extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Photo URL must be a real http(s) link; a typo'd asset path would
+/// silently render a broken image in the store.
+bool _validPhotoUrl(String value) {
+  if (value.isEmpty) return true;
+  final uri = Uri.tryParse(value);
+  return uri != null &&
+      (uri.scheme == 'http' || uri.scheme == 'https') &&
+      uri.host.isNotEmpty;
+}
+
+/// Case-insensitive dedupe keeping first spelling (S, s, M -> S, M).
+List<String> _dedupe(List<String> values) {
+  final seen = <String>{};
+  return [
+    for (final v in values)
+      if (seen.add(v.toLowerCase())) v,
+  ];
 }
 
 /// Inline dialog error. Validation used to go through a SnackBar,
@@ -1800,7 +2033,18 @@ class _CategoriesTab extends ConsumerWidget {
                         );
                         return;
                       }
-                      setDialogState(() => error = null);
+                      if (!_validPhotoUrl(imageUrl.text.trim())) {
+                        setDialogState(
+                          () => error =
+                              'Photo URL must start with http:// or '
+                              'https:// — or leave it blank.',
+                        );
+                        return;
+                      }
+                      setDialogState(() {
+                        error = null;
+                        saving = true;
+                      });
                       final categoryId =
                           existing?.id ??
                           '${department.name}-$slug-${DateTime.now().millisecondsSinceEpoch}';
@@ -1863,8 +2107,10 @@ class _CategoriesTab extends ConsumerWidget {
         ),
       ),
     ).then((_) {
-      name.dispose();
-      imageUrl.dispose();
+      Future.delayed(const Duration(milliseconds: 450), () {
+        name.dispose();
+        imageUrl.dispose();
+      });
     });
   }
 }
@@ -2017,7 +2263,7 @@ class _PromotionsTab extends ConsumerWidget {
                   banner.id;
               return Container(
                 margin: const EdgeInsets.only(bottom: 12),
-                height: 132,
+                height: 152,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(AppRadius.lg),
                 ),
@@ -2186,6 +2432,9 @@ class _PromotionsTab extends ConsumerWidget {
                   .any((c) => c.code == codeValue && c.code != existing?.code);
               final problem = codeValue.isEmpty
                   ? 'Enter a coupon code (e.g. DIWALI20).'
+                  : !RegExp(r'^[A-Z0-9][A-Z0-9-]*$').hasMatch(codeValue)
+                  ? 'Code can use letters, numbers and dashes only '
+                        '(no spaces).'
                   : duplicateCode
                   ? 'That code already exists. Use a different code.'
                   : (percentValue == null ||
@@ -2196,6 +2445,8 @@ class _PromotionsTab extends ConsumerWidget {
                   ? 'Enter a max discount above ₹0.'
                   : (minValue == null || minValue < 0)
                   ? 'Enter a minimum subtotal of ₹0 or more.'
+                  : (maxValue > 100000 || minValue > 1000000)
+                  ? 'Amounts look too high. Check for an extra zero.'
                   : null;
               if (problem != null) {
                 error.value = problem;
@@ -2225,10 +2476,14 @@ class _PromotionsTab extends ConsumerWidget {
         ],
       ),
     ).then((_) {
-      for (final c in [code, percent, maxDiscount, minSubtotal]) {
-        c.dispose();
-      }
-      error.dispose();
+      // Dispose after exit animation; disposing immediately throws
+      // 'controller used after disposed' during the closing rebuild.
+      Future.delayed(const Duration(milliseconds: 450), () {
+        for (final c in [code, percent, maxDiscount, minSubtotal]) {
+          c.dispose();
+        }
+        error.dispose();
+      });
     });
   }
 
@@ -2367,7 +2622,18 @@ class _PromotionsTab extends ConsumerWidget {
                           );
                           return;
                         }
-                        setDialogState(() => error = null);
+                        if (!_validPhotoUrl(imageUrl.text.trim())) {
+                          setDialogState(
+                            () => error =
+                                'Photo URL must start with http:// or '
+                                'https:// — or leave it blank.',
+                          );
+                          return;
+                        }
+                        setDialogState(() {
+                          error = null;
+                          saving = true;
+                        });
                         final bannerId =
                             existing?.id ??
                             'banner-${DateTime.now().millisecondsSinceEpoch}';
@@ -2431,9 +2697,11 @@ class _PromotionsTab extends ConsumerWidget {
         },
       ),
     ).then((_) {
-      title.dispose();
-      subtitle.dispose();
-      imageUrl.dispose();
+      Future.delayed(const Duration(milliseconds: 450), () {
+        title.dispose();
+        subtitle.dispose();
+        imageUrl.dispose();
+      });
     });
   }
 }

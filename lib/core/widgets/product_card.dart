@@ -249,12 +249,24 @@ String? _badgeLabel(Product product) {
   return null;
 }
 
+bool _quickAddOpen = false;
+
 class _AddButton extends ConsumerWidget {
   const _AddButton({required this.product, required this.imageKey});
   final Product product;
   final GlobalKey imageKey;
 
   Future<void> _quickAdd(BuildContext context, WidgetRef ref) async {
+    if (_quickAddOpen) return; // double-tap: one sheet only
+    _quickAddOpen = true;
+    try {
+      await _quickAddInner(context, ref);
+    } finally {
+      _quickAddOpen = false;
+    }
+  }
+
+  Future<void> _quickAddInner(BuildContext context, WidgetRef ref) async {
     // Quick-add sheet always opens (even sold out) so sizes show
     // their sold-out state instead of a dead button.
     final choice = await showModalBottomSheet<({String size, String? colour})>(
@@ -342,8 +354,8 @@ class _QuickAddSheetState extends State<_QuickAddSheet> {
   void initState() {
     super.initState();
     _colour = widget.product.colours.firstOrNull?.name;
-    if (widget.product.sizes.length == 1) {
-      _size = widget.product.sizes.first;
+    if (widget.product.sizes.length <= 1) {
+      _size = widget.product.sizes.firstOrNull ?? 'Free Size';
     }
   }
 
@@ -459,7 +471,10 @@ class _QuickAddSheetState extends State<_QuickAddSheet> {
               spacing: 10,
               runSpacing: 10,
               children: [
-                for (final size in product.sizes)
+                for (final size
+                    in product.sizes.isEmpty
+                        ? const ['Free Size']
+                        : product.sizes)
                   Semantics(
                     button: true,
                     enabled: !soldOut,

@@ -18,6 +18,7 @@ class CartScreen extends ConsumerStatefulWidget {
 class _CartScreenState extends ConsumerState<CartScreen> {
   final _couponController = TextEditingController();
   String? _couponError;
+  bool _applyingCoupon = false;
 
   @override
   void dispose() {
@@ -255,6 +256,16 @@ class _CartScreenState extends ConsumerState<CartScreen> {
   }
 
   Future<void> _applyCoupon(int subtotal) async {
+    if (_applyingCoupon) return; // double-tap guard
+    _applyingCoupon = true;
+    try {
+      await _applyCouponInner(subtotal);
+    } finally {
+      _applyingCoupon = false;
+    }
+  }
+
+  Future<void> _applyCouponInner(int subtotal) async {
     final code = _couponController.text.trim().toUpperCase();
     if (code.isEmpty) {
       setState(() => _couponError = 'Enter a coupon code.');
@@ -807,12 +818,26 @@ class _RecommendationRail extends ConsumerWidget {
   }
 }
 
+bool _sheetOpen = false;
+
 class _MiniProductCard extends ConsumerWidget {
   const _MiniProductCard({required this.product});
   final Product product;
 
   Future<void> _quickAdd(BuildContext context, WidgetRef ref) async {
-    String? size = product.sizes.length == 1 ? product.sizes.first : null;
+    if (_sheetOpen) return; // double-tap: one sheet only
+    _sheetOpen = true;
+    try {
+      await _quickAddInner(context, ref);
+    } finally {
+      _sheetOpen = false;
+    }
+  }
+
+  Future<void> _quickAddInner(BuildContext context, WidgetRef ref) async {
+    String? size = product.sizes.length <= 1
+        ? product.sizes.firstOrNull ?? 'Free Size'
+        : null;
     if (size == null) {
       size = await showModalBottomSheet<String>(
         context: context,
@@ -835,7 +860,8 @@ class _MiniProductCard extends ConsumerWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  '${formatRupees(product.pricePaise)} · ${product.colours.first.name}',
+                  '${formatRupees(product.pricePaise)}'
+                  '${product.colours.isEmpty ? '' : ' · ${product.colours.first.name}'}',
                   style: Theme.of(sheetContext).textTheme.bodySmall,
                 ),
                 const SizedBox(height: AppSpacing.md),

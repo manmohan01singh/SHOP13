@@ -65,13 +65,13 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
     for (final name in preferred[file] ?? const <String>[]) {
       if (product.colours.any((c) => c.name == name)) return name;
     }
-    return product.colours.first.name;
+    return product.colours.firstOrNull?.name ?? 'Default';
   }
 
   ({String size, String colour, int quantity}) _selection(Product product) {
     final defaultSize = product.sizes.length > 1
         ? product.sizes[1]
-        : product.sizes.first;
+        : product.sizes.firstOrNull ?? 'Free Size';
     return (
       size: product.sizes.contains(_size) ? _size! : defaultSize,
       colour: product.colours.any((c) => c.name == _colour)
@@ -325,25 +325,75 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
     );
   }
 
+  DateTime? _lastAddAt;
+
   void _addToCart(
     Product product, {
     required String size,
     required String colour,
     required int quantity,
   }) {
+    if (product.stock <= 0) {
+      showShopToast(context, 'Out of stock — cannot add to bag');
+      return;
+    }
+    // Bag stock cap must never fail silently: say exactly what fits.
+    final inBag = ref
+        .read(shopProvider)
+        .cart
+        .where(
+          (c) =>
+              c.productId == product.id &&
+              c.size == size &&
+              c.colourName == colour,
+        )
+        .fold(0, (sum, c) => sum + c.quantity);
+    if (inBag >= product.stock) {
+      showShopToast(
+        context,
+        'Only ${product.stock} in stock — your bag already has $inBag',
+        actionLabel: 'View bag',
+        onAction: () => context.go('/cart'),
+      );
+      return;
+    }
+    final capped = inBag + quantity > product.stock;
+    // Double-tap guard: a fast double tap must not add twice.
+    final now = DateTime.now();
+    if (_lastAddAt != null &&
+        now.difference(_lastAddAt!) < const Duration(milliseconds: 800)) {
+      return;
+    }
+    _lastAddAt = now;
     ref
         .read(shopProvider.notifier)
         .addToCart(product, size: size, colourName: colour, quantity: quantity);
-    final galleryContext = _galleryKey.currentContext;
-    if (galleryContext != null) {
-      flyToCartFrom(galleryContext, product.imageAsset);
-    }
-    showShopToast(
+    // Fly from a visible spot just above the sticky bar: the gallery
+    // is usually scrolled off-screen when Add is tapped, so flying
+    // from it was invisible. Product image rises up to the cart.
+    final screen = MediaQuery.sizeOf(context);
+    flyToCart(
       context,
-      'Added to bag',
-      actionLabel: 'View bag',
-      onAction: () => context.go('/cart'),
+      imageSource: product.imageAsset,
+      fromRect: Rect.fromCenter(
+        center: Offset(screen.width / 2, screen.height - 210),
+        width: 150,
+        height: 150,
+      ),
     );
+    Future<void>.delayed(const Duration(milliseconds: 1000), () {
+      if (!mounted) return;
+      showShopToast(
+        context,
+        capped
+            ? 'Added up to stock limit (${product.stock} in bag)'
+            : 'Added to bag',
+        actionLabel: 'View bag',
+        onAction: () => context.go('/cart'),
+        // Above the sticky buy bar, never covering it.
+        bottomMargin: 152,
+      );
+    });
   }
 
   /// Audit P0-16: Buy Now is an isolated line. It does not add to (or
@@ -355,13 +405,17 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
     required String colour,
     required int quantity,
   }) {
+    if (product.stock <= 0) {
+      showShopToast(context, 'Out of stock — cannot buy right now');
+      return;
+    }
     final uri = Uri(
       path: '/checkout',
       queryParameters: {
         'buyNow': product.id,
         'size': size,
         'colour': colour,
-        'qty': '$quantity',
+        'qty': '${quantity.clamp(1, product.stock)}',
       },
     );
     context.go(uri.toString());
@@ -856,9 +910,15 @@ class _Details extends ConsumerWidget {
           ],
         ),
         const SizedBox(height: AppSpacing.lg),
-        Text(
-          'Colour: $colour',
-          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+        Row(
+          children: [
+            const Icon(Icons.color_lens_outlined, size: 20),
+            const SizedBox(width: 8),
+            Text(
+              'Colour: $colour',
+              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+            ),
+          ],
         ),
         if (product.colours.length > 1) ...[
           const SizedBox(height: 4),
@@ -937,6 +997,8 @@ class _Details extends ConsumerWidget {
         const SizedBox(height: AppSpacing.lg),
         Row(
           children: [
+            const Icon(Icons.aspect_ratio_outlined, size: 20),
+            const SizedBox(width: 8),
             Text(
               'Size: $size',
               style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
@@ -1381,11 +1443,13 @@ class _ProductTabsState extends State<_ProductTabs> {
               ),
               _InfoRow(
                 icon: Icons.straighten_outlined,
+                leadingText: 'cm',
                 title: 'Sizes',
                 text: product.sizes.join(', '),
               ),
               _InfoRow(
                 icon: Icons.palette_outlined,
+                leadingText: '●',
                 title: 'Colours',
                 text: product.colours.map((c) => c.name).join(', '),
               ),
@@ -1629,10 +1693,20 @@ class _SizeGuideSheetState extends State<_SizeGuideSheet> {
 }
 
 class _InfoRow extends StatelessWidget {
-  const _InfoRow({required this.icon, required this.title, required this.text});
+  const _InfoRow({
+    required this.icon,
+    required this.title,
+    required this.text,
+    this.leadingText,
+  });
   final IconData icon;
   final String title;
   final String text;
+
+  /// Text glyph shown instead of the icon when set — guaranteed to
+  /// render even if an icon font glyph is missing (blank Sizes /
+  /// Colours icons on the owner's screenshot).
+  final String? leadingText;
 
   @override
   Widget build(BuildContext context) {
@@ -1648,7 +1722,17 @@ class _InfoRow extends StatelessWidget {
               color: AppColors.peach,
               shape: BoxShape.circle,
             ),
-            child: Icon(icon, color: AppColors.charcoal, size: 20),
+            alignment: Alignment.center,
+            child: leadingText == null
+                ? Icon(icon, color: AppColors.charcoal, size: 20)
+                : Text(
+                    leadingText!,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.charcoal,
+                    ),
+                  ),
           ),
           const SizedBox(width: 12),
           Expanded(

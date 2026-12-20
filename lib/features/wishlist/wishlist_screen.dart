@@ -116,14 +116,28 @@ class WishlistScreen extends ConsumerWidget {
   }
 }
 
+bool _sheetOpen = false;
+
 class _WishlistTile extends ConsumerWidget {
   const _WishlistTile({super.key, required this.product});
   final Product product;
 
   Future<void> _addToBag(BuildContext context, WidgetRef ref) async {
+    if (_sheetOpen) return; // double-tap: one sheet only
+    _sheetOpen = true;
+    try {
+      await _addToBagInner(context, ref);
+    } finally {
+      _sheetOpen = false;
+    }
+  }
+
+  Future<void> _addToBagInner(BuildContext context, WidgetRef ref) async {
     if (!product.isActive || !product.inStock) return;
     // Audit P0-15: never silently pick a size. One size = no sheet.
-    String? size = product.sizes.length == 1 ? product.sizes.first : null;
+    String? size = product.sizes.length <= 1
+        ? product.sizes.firstOrNull ?? 'Free Size'
+        : null;
     if (size == null) {
       size = await showModalBottomSheet<String>(
         context: context,
