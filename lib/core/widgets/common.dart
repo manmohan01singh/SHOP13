@@ -531,7 +531,7 @@ void showShopToast(
   String message, {
   String? actionLabel,
   VoidCallback? onAction,
-  double bottomMargin = 108,
+  double bottomMargin = 96,
 }) {
   // Toast queue: never queue behind a stale toast, and never throw
   // when the calling screen already left the tree.
@@ -561,8 +561,8 @@ void showShopToast(
         ),
         duration: const Duration(milliseconds: 2000),
         behavior: SnackBarBehavior.floating,
-        margin: EdgeInsets.fromLTRB(20, 0, 20, bottomMargin),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        margin: EdgeInsets.fromLTRB(56, 0, 56, bottomMargin),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
         backgroundColor: AppColors.charcoal,
         action: actionLabel == null

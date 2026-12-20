@@ -83,7 +83,7 @@ class _FlyingProductState extends State<_FlyingProduct>
 
   late final AnimationController _controller = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1900),
+    duration: const Duration(milliseconds: 2100),
   )..forward().whenComplete(widget.onDone);
 
   @override
@@ -113,29 +113,40 @@ class _FlyingProductState extends State<_FlyingProduct>
         animation: _controller,
         builder: (context, child) {
           final v = _controller.value;
-          final slide = Curves.easeOutCubic.transform(
-            (v / 0.25).clamp(0.0, 1.0),
-          ); // bag slides L->R with speed
-          final roll = _phase(v, 0.25, 0.55); // cloth rolls in
-          final settle = _phase(v, 0.55, 0.66);
-          final fly = _phase(v, 0.66, 0.95);
+          final slide = Curves.easeOutQuint.transform(
+            (v / 0.24).clamp(0.0, 1.0),
+          ); // bag slides L->R, fast then glides to stop
+          final roll = _phase(v, 0.3, 0.58); // cloth rolls in
+          final settle = _phase(v, 0.58, 0.7);
+          final fly = Curves.easeInOutQuart.transform(
+            ((v - 0.7) / 0.25).clamp(0.0, 1.0),
+          );
           final pulse = _phase(v, 0.95, 1);
 
           final a = Offset.lerp(start, control, fly)!;
           final b = Offset.lerp(control, end, fly)!;
           final pos = Offset.lerp(a, b, fly)!;
-          final bounce = 1 + 0.07 * math.sin(settle * math.pi);
-          final scale = bounce * (1 - 0.86 * fly);
-          final bagX = -200 * (1 - slide);
-          final bagTilt = -0.06 * (1 - slide);
+          // Gentle settle: tiny squash-and-stretch, no cartoon bounce.
+          final squash = math.sin(settle * math.pi);
+          final scale = (1 + 0.03 * squash) * (1 - 0.86 * fly);
+          final bagX = -210 * (1 - slide) + 5 * math.sin(slide * math.pi);
+          final bagTilt =
+              -0.05 * (1 - slide) + 0.012 * math.sin(settle * math.pi * 2);
 
           // Cloth roll: rotates and squashes as it sinks behind
           // the bag front, like rolling a garment into the bag.
-          final clothY = -86 + 96 * roll;
-          final clothAngle = -1.15 * roll;
-          final clothScaleY = 1 - 0.55 * roll;
-          final clothScaleX = 1 - 0.25 * roll;
-          final clothOpacity = (1 - _phase(v, 0.5, 0.58)).clamp(0.0, 1.0);
+          // Natural roll: cloth arcs in from the right, turning
+          // as it sinks behind the bag front.
+          final clothX = 52 * (1 - roll);
+          final clothY = -92 + 104 * roll - 16 * math.sin(roll * math.pi);
+          final clothAngle = 0.22 - 1.05 * roll;
+          final clothScaleY = 1 - 0.5 * roll;
+          final clothScaleX = 1 - 0.2 * roll;
+          final clothIn = _phase(v, 0.2, 0.3);
+          final clothOpacity = (clothIn * (1 - _phase(v, 0.52, 0.6))).clamp(
+            0.0,
+            1.0,
+          );
 
           return Stack(
             clipBehavior: Clip.none,
@@ -178,7 +189,7 @@ class _FlyingProductState extends State<_FlyingProduct>
                           Positioned(
                             top: 66,
                             child: Transform.translate(
-                              offset: Offset(0, clothY),
+                              offset: Offset(clothX, clothY),
                               child: Transform.rotate(
                                 angle: clothAngle,
                                 child: Transform(
@@ -191,6 +202,24 @@ class _FlyingProductState extends State<_FlyingProduct>
                                   child: Opacity(
                                     opacity: clothOpacity,
                                     child: child,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          // Soft ground shadow under the bag.
+                          Positioned(
+                            top: 228,
+                            child: Transform.translate(
+                              offset: Offset(bagX, 0),
+                              child: Opacity(
+                                opacity: 0.16 * slide * (1 - fly),
+                                child: Container(
+                                  width: 104,
+                                  height: 14,
+                                  decoration: BoxDecoration(
+                                    color: AppColors.charcoal,
+                                    borderRadius: BorderRadius.circular(999),
                                   ),
                                 ),
                               ),

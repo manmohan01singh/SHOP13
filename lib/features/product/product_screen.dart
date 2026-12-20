@@ -1551,20 +1551,24 @@ class _SizeGuideSheetState extends State<_SizeGuideSheet> {
     final isWaist = sizes.every((s) => int.tryParse(s) != null);
     // (size, chestIn, waistIn) adult; kids reuse columns as height/waist.
     final rows = <(String, double, double)>[
-      if (isKids) ...[
-        ('4-5Y', 43, 21),
-        ('6-7Y', 48, 22.5),
-        ('8-9Y', 53, 24),
-        ('10-11Y', 58, 25.5),
-      ] else if (isWaist)
-        for (final s in sizes) (s, double.parse(s) + 8, double.parse(s))
-      else ...[
-        ('S', 38, 30),
-        ('M', 40, 32),
-        ('L', 42, 34),
-        ('XL', 44, 36),
-        ('XXL', 46, 38),
-      ],
+      if (isKids)
+        for (final row in const [
+          ('4-5Y', 43.0, 21.0),
+          ('6-7Y', 48.0, 22.5),
+          ('8-9Y', 53.0, 24.0),
+          ('10-11Y', 58.0, 25.5),
+        ])
+          if (sizes.contains(row.$1))
+            row
+          else if (isWaist)
+            for (final s in sizes) (s, double.parse(s) + 8, double.parse(s))
+          else ...[
+            ('S', 38, 30),
+            ('M', 40, 32),
+            ('L', 42, 34),
+            ('XL', 44, 36),
+            ('XXL', 46, 38),
+          ],
     ];
     return SafeArea(
       child: Padding(

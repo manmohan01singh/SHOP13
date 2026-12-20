@@ -530,7 +530,7 @@ const seedProducts = <Product>[
     department: Department.kids,
     categoryId: 'kids-girls',
     brand: 'Manjit Collections',
-    name: 'Kids Winter Jacket',
+    name: 'Kids Hoodie Set',
     description: 'Padded winter jacket with a snug hood and easy zip — warm without the bulk.',
     pricePaise: 149900,
     compareAtPaise: 219900,

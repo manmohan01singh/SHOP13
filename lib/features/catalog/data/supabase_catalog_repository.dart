@@ -97,10 +97,10 @@ class SupabaseCatalogRepository implements CatalogRepository {
       'women-traditional-suit-set': 'assets/images/women-kurti-v2.jpg',
       'women-banarasi-silk-saree': 'assets/images/women-saree-v2.jpg',
       'kids-hoodie': 'assets/images/kids-hoodie-v2.jpg',
-      'kids-winter-jacket': 'assets/images/kids-jacket-v2.jpg',
+      'kids-winter-jacket': 'assets/images/kids-hoodie-v2.jpg',
       'kids-casual-set': 'assets/images/kids-set-v2.jpg',
       'kids-checked-shirt': 'assets/images/kids-tshirt-v2.jpg',
-      'kids-girls-party-frock': 'assets/images/women-dress-v2.jpg',
+      'kids-girls-party-frock': 'assets/images/kids-tshirt-v2.jpg',
     };
     return map[slug] ?? 'assets/images/men-hoodie-v2.jpg';
   }

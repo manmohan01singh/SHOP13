@@ -450,7 +450,11 @@ class _QuickAddSheetState extends State<_QuickAddSheet> {
                           ),
                           child: DecoratedBox(
                             decoration: BoxDecoration(
-                              color: Color(c.hex),
+                              color: Color.lerp(
+                                AppColors.charcoal,
+                                AppColors.white,
+                                Color(c.hex).computeLuminance(),
+                              ),
                               shape: BoxShape.circle,
                               border: Border.all(color: AppColors.warmGrey),
                             ),
@@ -615,7 +619,11 @@ class _ColourDots extends StatelessWidget {
                 height: 14,
                 margin: const EdgeInsets.only(right: 5),
                 decoration: BoxDecoration(
-                  color: Color(c.hex),
+                  color: Color.lerp(
+                    AppColors.charcoal,
+                    AppColors.white,
+                    Color(c.hex).computeLuminance(),
+                  ),
                   shape: BoxShape.circle,
                   border: Border.all(color: AppColors.warmGrey, width: 0.8),
                 ),
