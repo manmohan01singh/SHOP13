@@ -75,10 +75,10 @@ class _MobileNav extends StatelessWidget {
     return SafeArea(
       top: false,
       child: Container(
-        margin: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+        margin: const EdgeInsets.fromLTRB(6, 0, 6, 10),
         decoration: BoxDecoration(
           color: AppColors.white,
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(28),
           border: Border.all(color: const Color(0xFFDCDCDC)),
           boxShadow: const [
             BoxShadow(
@@ -89,36 +89,43 @@ class _MobileNav extends StatelessWidget {
           ],
         ),
         child: CustomPaint(
+          // Fabric texture under, stitch inner border over (mockup).
+          painter: const _FabricTexturePainter(),
           foregroundPainter: const _StitchPainter(
-            color: Color(0xFFB9B9B9),
-            radius: 20,
-            inset: 5,
+            color: Color(0xFFAAAAAA),
+            radius: 24,
+            inset: 6,
           ),
           child: Padding(
-            padding: const EdgeInsets.all(7),
+            padding: const EdgeInsets.all(10),
             child: Row(
               children: [
                 for (var i = 0; i < items.length; i++) ...[
                   if (i > 0)
                     const SizedBox(
-                      height: 44,
+                      height: 52,
                       child: CustomPaint(
-                        size: Size(1, 44),
+                        size: Size(1, 52),
                         painter: _StitchDividerPainter(),
                       ),
                     ),
                   Expanded(
                     child: InkWell(
-                      borderRadius: BorderRadius.circular(17),
+                      borderRadius: BorderRadius.circular(20),
                       onTap: () => i == 1
                           ? showShopMenu(context)
                           : context.go(AppShell._routes[i]),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 12,
+                          horizontal: 2,
+                        ),
                         decoration: index == i
                             ? BoxDecoration(
-                                color: AppColors.charcoal,
-                                borderRadius: BorderRadius.circular(17),
+                                // Light patch, not whole-black tab
+                                // (owner: Orders turned fully black).
+                                color: const Color(0xFFEDEDED),
+                                borderRadius: BorderRadius.circular(20),
                                 boxShadow: const [
                                   BoxShadow(
                                     color: Color(0x33111111),
@@ -129,11 +136,14 @@ class _MobileNav extends StatelessWidget {
                               )
                             : null,
                         child: CustomPaint(
+                          // White stitch inside the black patch, inset
+                          // clear of icon/text (exact mockup).
                           foregroundPainter: index == i
                               ? const _StitchPainter(
                                   color: Color(0xFF9A9A9A),
-                                  radius: 14,
-                                  inset: 4,
+                                  radius: 16,
+                                  inset: 5,
+                                  insetX: 9,
                                 )
                               : null,
                           child: Column(
@@ -141,10 +151,8 @@ class _MobileNav extends StatelessWidget {
                             children: [
                               Icon(
                                 index == i ? items[i].$2 : items[i].$1,
-                                size: 22,
-                                color: index == i
-                                    ? AppColors.white
-                                    : AppColors.charcoal,
+                                size: 24,
+                                color: AppColors.charcoal,
                               ),
                               const SizedBox(height: 3),
                               FittedBox(
@@ -154,12 +162,12 @@ class _MobileNav extends StatelessWidget {
                                   maxLines: 1,
                                   softWrap: false,
                                   style: TextStyle(
-                                    fontSize: 10.5,
+                                    fontSize: 11.5,
                                     fontWeight: index == i
                                         ? FontWeight.w700
                                         : FontWeight.w500,
                                     color: index == i
-                                        ? AppColors.white
+                                        ? AppColors.charcoal
                                         : AppColors.warmGrey,
                                   ),
                                 ),
@@ -180,23 +188,54 @@ class _MobileNav extends StatelessWidget {
   }
 }
 
+/// Subtle woven fabric texture: faint horizontal/vertical threads.
+class _FabricTexturePainter extends CustomPainter {
+  const _FabricTexturePainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final clip = Path()
+      ..addRRect(
+        RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(24)),
+      );
+    canvas.save();
+    canvas.clipPath(clip);
+    final thread = Paint()
+      ..color = const Color(0x06111111)
+      ..strokeWidth = 1;
+    for (var y = 1.5; y < size.height; y += 3) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), thread);
+    }
+    for (var x = 1.5; x < size.width; x += 3) {
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), thread);
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_FabricTexturePainter old) => false;
+}
+
 /// Dashed stitch line inset inside a rounded rect (the inner border).
 class _StitchPainter extends CustomPainter {
   const _StitchPainter({
     required this.color,
     required this.radius,
     required this.inset,
+    this.insetX,
   });
   final Color color;
   final double radius;
   final double inset;
+  final double? insetX;
 
   @override
   void paint(Canvas canvas, Size size) {
+    final ix = insetX ?? inset;
     final rect = Rect.fromLTWH(
+      ix,
       inset,
-      inset,
-      size.width - inset * 2,
+      size.width - ix * 2,
       size.height - inset * 2,
     );
     final path = Path()
@@ -208,15 +247,18 @@ class _StitchPainter extends CustomPainter {
     for (final metric in path.computeMetrics()) {
       var d = 0.0;
       while (d < metric.length) {
-        canvas.drawPath(metric.extractPath(d, d + 5), paint);
-        d += 9;
+        canvas.drawPath(metric.extractPath(d, d + 4), paint);
+        d += 8;
       }
     }
   }
 
   @override
   bool shouldRepaint(_StitchPainter old) =>
-      old.color != color || old.radius != radius || old.inset != inset;
+      old.color != color ||
+      old.radius != radius ||
+      old.inset != inset ||
+      old.insetX != insetX;
 }
 
 /// Vertical dashed stitch divider between tabs.
