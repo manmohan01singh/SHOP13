@@ -100,9 +100,9 @@ class _PackingPainter extends CustomPainter {
     final boxBottom = h * 0.88;
     final boxWidth = boxRight - boxLeft;
 
-    final boxPaint = Paint()..color = const Color(0xFFE8B98A);
-    final boxDark = Paint()..color = const Color(0xFFD9A066);
-    final flapPaint = Paint()..color = const Color(0xFFF0C79C);
+    final boxPaint = Paint()..color = const Color(0xFFC2C2C2);
+    final boxDark = Paint()..color = const Color(0xFFAAAAAA);
+    final flapPaint = Paint()..color = const Color(0xFFCECECE);
     final garmentPaint = Paint()..color = AppColors.terracotta;
     final garmentLight = Paint()..color = AppColors.softOrange;
 
@@ -113,7 +113,7 @@ class _PackingPainter extends CustomPainter {
         width: boxWidth * 1.15,
         height: 16,
       ),
-      Paint()..color = const Color(0x1A292522),
+      Paint()..color = const Color(0x1A262626),
     );
 
     // Garment: folds (narrows) then drops into the box.

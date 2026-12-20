@@ -133,10 +133,22 @@
     </svg>
   </div>
   <script>
-    window.addEventListener('flutter-first-frame', function () {
-      var s = document.getElementById('splash');
-      if (s) { s.style.opacity = '0'; setTimeout(function () { s.remove(); }, 500); }
-    });
+    // Hold the splash until the opening animation completes
+    // (logo 1s, rod in, five garments hang: last ends ~4.0s),
+    // even if Flutter's first frame arrives earlier.
+    (function () {
+      var started = Date.now();
+      var MIN_MS = 4100;
+      var reduced = window.matchMedia &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.addEventListener('flutter-first-frame', function () {
+        var wait = reduced ? 0 : Math.max(0, MIN_MS - (Date.now() - started));
+        setTimeout(function () {
+          var s = document.getElementById('splash');
+          if (s) { s.style.opacity = '0'; setTimeout(function () { s.remove(); }, 500); }
+        }, wait);
+      });
+    })();
   </script>
   <!--
     You can customize the "flutter_bootstrap.js" script.

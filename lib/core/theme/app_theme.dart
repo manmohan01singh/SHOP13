@@ -16,8 +16,8 @@ abstract final class AppColors {
   static const charcoal = Color(0xFF111111);
   static const warmGrey = Color(0xFF595959); // secondary text
   static const border = Color(0xFFE5E5E5); // soft visible border
-  static const success = Color(0xFF2F6B3E);
-  static const error = Color(0xFFB3261E);
+  static const success = Color(0xFF111111); // black, palette rule
+  static const error = Color(0xFF111111); // black, palette rule
 
   // Audit P1-18: semantic aliases for new code. The legacy names above
   // stay (many call sites); prefer these in anything new.

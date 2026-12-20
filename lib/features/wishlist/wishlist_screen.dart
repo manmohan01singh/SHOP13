@@ -37,13 +37,7 @@ class WishlistScreen extends ConsumerWidget {
               144,
             ),
             children: [
-              Semantics(
-                header: true,
-                child: Text(
-                  'Wishlist',
-                  style: Theme.of(context).textTheme.headlineLarge,
-                ),
-              ),
+              const _WishlistHeader(),
               const SizedBox(height: AppSpacing.xl),
               const Icon(
                 Icons.favorite_border,
@@ -91,13 +85,7 @@ class WishlistScreen extends ConsumerWidget {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Semantics(
-                    header: true,
-                    child: Text(
-                      'Wishlist',
-                      style: Theme.of(context).textTheme.headlineLarge,
-                    ),
-                  ),
+                  const _WishlistHeader(),
                   const SizedBox(height: 4),
                   Text(
                     '${saved.length} saved ${saved.length == 1 ? 'piece' : 'pieces'}',
@@ -112,6 +100,38 @@ class WishlistScreen extends ConsumerWidget {
           },
         );
       },
+    );
+  }
+}
+
+/// Wishlist title + top cart icon with badge (fly target), so
+/// Add to Bag here flies to a visible cart like every other page.
+class _WishlistHeader extends ConsumerWidget {
+  const _WishlistHeader();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final (count, pulse) = ref.watch(
+      shopProvider.select((s) => (s.cartCount, s.cartPulse)),
+    );
+    return Row(
+      children: [
+        Expanded(
+          child: Semantics(
+            header: true,
+            child: Text(
+              'Wishlist',
+              style: Theme.of(context).textTheme.headlineLarge,
+            ),
+          ),
+        ),
+        CartIconButton(
+          count: count,
+          pulse: pulse,
+          flyTarget: true,
+          onTap: () => context.go('/cart'),
+        ),
+      ],
     );
   }
 }

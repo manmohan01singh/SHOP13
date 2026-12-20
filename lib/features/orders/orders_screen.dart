@@ -244,7 +244,7 @@ class OrderDetailScreen extends ConsumerWidget {
                         width: 92,
                         height: 92,
                         decoration: const BoxDecoration(
-                          color: Color(0xFFEAF3EC),
+                          color: Color(0xFFF0F0F0),
                           shape: BoxShape.circle,
                         ),
                         child: const Icon(

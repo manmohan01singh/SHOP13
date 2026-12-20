@@ -99,7 +99,7 @@ class _DeliveryPainter extends CustomPainter {
         ..shader = const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFFFFE3C2), Color(0xFFF8D5BE), Color(0xFFFFF3E6)],
+          colors: [Color(0xFFE8E8E8), Color(0xFFDDDDDD), Color(0xFFF5F5F5)],
         ).createShader(Offset.zero & size),
     );
 
@@ -111,12 +111,12 @@ class _DeliveryPainter extends CustomPainter {
       Paint()
         ..shader = RadialGradient(
           colors: [
-            const Color(0xFFF2A477).withValues(alpha: 0.55),
-            const Color(0xFFF2A477).withValues(alpha: 0),
+            const Color(0xFFB6B6B6).withValues(alpha: 0.55),
+            const Color(0xFFB6B6B6).withValues(alpha: 0),
           ],
         ).createShader(Rect.fromCircle(center: sunCenter, radius: 52)),
     );
-    canvas.drawCircle(sunCenter, 24, Paint()..color = const Color(0xFFF6B17A));
+    canvas.drawCircle(sunCenter, 24, Paint()..color = const Color(0xFFBFBFBF));
 
     // Clouds drifting
     final cloudPaint = Paint()..color = AppColors.white.withValues(alpha: 0.85);
@@ -137,10 +137,10 @@ class _DeliveryPainter extends CustomPainter {
 
     // Parallax buildings
     final buildingColors = [
-      const Color(0xFFEBCDB2),
-      const Color(0xFFE3B98F),
-      const Color(0xFFF0D7BE),
-      const Color(0xFFDFA97E),
+      const Color(0xFFD3D3D3),
+      const Color(0xFFC1C1C1),
+      const Color(0xFFDCDCDC),
+      const Color(0xFFB4B4B4),
     ];
     final scroll = moving ? phase * 90 : progress * 60;
     for (var i = 0; i < 9; i++) {
@@ -194,7 +194,7 @@ class _DeliveryPainter extends CustomPainter {
     // Road
     canvas.drawRect(
       Rect.fromLTRB(0, roadY, w, h),
-      Paint()..color = const Color(0xFF4A3A30),
+      Paint()..color = const Color(0xFF3E3E3E),
     );
     final dashPaint = Paint()
       ..color = AppColors.peach
@@ -268,7 +268,7 @@ class _DeliveryPainter extends CustomPainter {
       ..lineTo(base.dx, base.dy - bh - 24)
       ..lineTo(base.dx + w / 2 + 7, base.dy - bh)
       ..close();
-    canvas.drawPath(roof, Paint()..color = const Color(0xFFB85A35));
+    canvas.drawPath(roof, Paint()..color = const Color(0xFF727272));
     canvas.drawRRect(
       RRect.fromRectAndCorners(
         Rect.fromLTRB(base.dx - 9, base.dy - 28, base.dx + 9, base.dy),
@@ -333,7 +333,7 @@ class _DeliveryPainter extends CustomPainter {
     final frontWheel = Offset(ground.dx + 34, ground.dy - wheelR);
     final bodyPaint = Paint()..color = AppColors.terracotta;
     final darkPaint = Paint()..color = AppColors.charcoal;
-    final skinPaint = Paint()..color = const Color(0xFFB07D4F);
+    final skinPaint = Paint()..color = const Color(0xFF878787);
 
     // Shadow
     canvas.drawOval(
@@ -350,7 +350,7 @@ class _DeliveryPainter extends CustomPainter {
       Rect.fromLTWH(ground.dx - 58, ground.dy - 78, 34, 34),
       const Radius.circular(6),
     );
-    canvas.drawRRect(boxRect, Paint()..color = const Color(0xFFE8B98A));
+    canvas.drawRRect(boxRect, Paint()..color = const Color(0xFFC2C2C2));
     canvas.drawRect(
       Rect.fromLTWH(ground.dx - 44, ground.dy - 78, 6, 34),
       Paint()..color = AppColors.peach,
@@ -422,7 +422,7 @@ class _DeliveryPainter extends CustomPainter {
     canvas.drawCircle(
       Offset(ground.dx + 47, ground.dy - 58),
       6,
-      Paint()..color = const Color(0xFFFFD9A0),
+      Paint()..color = const Color(0xFFDEDEDE),
     );
     canvas.drawCircle(
       Offset(ground.dx + 58, ground.dy - 58),
@@ -431,8 +431,8 @@ class _DeliveryPainter extends CustomPainter {
         ..shader =
             RadialGradient(
               colors: [
-                const Color(0xFFFFD9A0).withValues(alpha: 0.5),
-                const Color(0xFFFFD9A0).withValues(alpha: 0),
+                const Color(0xFFDEDEDE).withValues(alpha: 0.5),
+                const Color(0xFFDEDEDE).withValues(alpha: 0),
               ],
             ).createShader(
               Rect.fromCircle(
@@ -452,7 +452,7 @@ class _DeliveryPainter extends CustomPainter {
 
     // Rider legs
     final legPaint = Paint()
-      ..color = const Color(0xFF4A6572)
+      ..color = const Color(0xFF5E5E5E)
       ..strokeWidth = 10
       ..strokeCap = StrokeCap.round;
     canvas.drawLine(
@@ -490,7 +490,7 @@ class _DeliveryPainter extends CustomPainter {
         ground.dy - 58,
       )
       ..close();
-    canvas.drawPath(torso, Paint()..color = const Color(0xFF2F4858));
+    canvas.drawPath(torso, Paint()..color = const Color(0xFF424242));
     // Reflective stripe
     canvas.drawLine(
       Offset(ground.dx - 18, ground.dy - 72),
@@ -506,7 +506,7 @@ class _DeliveryPainter extends CustomPainter {
       Offset(ground.dx + 2, ground.dy - 94),
       Offset(ground.dx + 28, ground.dy - 79),
       Paint()
-        ..color = const Color(0xFF2F4858)
+        ..color = const Color(0xFF424242)
         ..strokeWidth = 9
         ..strokeCap = StrokeCap.round,
     );

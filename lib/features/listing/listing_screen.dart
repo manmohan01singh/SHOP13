@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/common.dart';
+import '../../core/widgets/fly_to_cart.dart';
 import '../../core/widgets/product_card.dart';
 import '../catalog/domain/models.dart';
 import '../catalog/domain/search.dart';
@@ -228,6 +229,22 @@ class _ListingScreenState extends ConsumerState<ListingScreen> {
             ),
           ],
         ),
+        actions: [
+          Consumer(
+            builder: (context, ref, _) {
+              final (count, pulse) = ref.watch(
+                shopProvider.select((s) => (s.cartCount, s.cartPulse)),
+              );
+              return CartIconButton(
+                count: count,
+                pulse: pulse,
+                flyTarget: true,
+                onTap: () => context.go('/cart'),
+              );
+            },
+          ),
+          const SizedBox(width: 6),
+        ],
       ),
       body: Center(
         child: ConstrainedBox(

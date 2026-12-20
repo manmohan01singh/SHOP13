@@ -212,10 +212,10 @@ class _RackPainter extends CustomPainter {
 
   static const _colours = [
     Color(0xFF2B2B2B),
-    Color(0xFFC9B79C),
-    Color(0xFF8A8F7A),
-    Color(0xFFE8E2D6),
-    Color(0xFF6B7280),
+    Color(0xFFB9B9B9),
+    Color(0xFF8B8B8B),
+    Color(0xFFE2E2E2),
+    Color(0xFF727272),
   ];
 
   @override
@@ -356,7 +356,7 @@ class _GlassPanel extends StatelessWidget {
             '${AppConfig.storeTagline} Men, women and kids — '
             'thoughtfully chosen clothing and lifestyle pieces from your local store.',
             style: textTheme.bodyLarge?.copyWith(
-              color: const Color(0xFF5C534C),
+              color: const Color(0xFF555555),
             ),
           ),
         ),
