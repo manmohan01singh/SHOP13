@@ -470,7 +470,7 @@ class _QuickAddSheetState extends State<_QuickAddSheet> {
                       style: OutlinedButton.styleFrom(
                         minimumSize: const Size(60, 48),
                         padding: const EdgeInsets.symmetric(horizontal: 16),
-                        disabledForegroundColor: AppColors.warmGrey,
+                        disabledForegroundColor: AppColors.charcoal,
                         backgroundColor: soldOut
                             ? AppColors.peach
                             : _size == size
@@ -496,7 +496,8 @@ class _QuickAddSheetState extends State<_QuickAddSheet> {
                           decoration: soldOut
                               ? TextDecoration.lineThrough
                               : null,
-                          decorationThickness: 2,
+                          decorationThickness: 2.5,
+                          decorationColor: AppColors.charcoal,
                         ),
                       ),
                     ),

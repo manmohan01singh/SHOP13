@@ -61,7 +61,11 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         body: Center(child: CircularProgressIndicator()),
       ),
       error: (_, _) => Scaffold(
-        appBar: const ShopAppBar(title: 'Checkout', showCart: false),
+        appBar: const ShopAppBar(
+          title: 'Checkout',
+          showCart: false,
+          backRoute: '/cart',
+        ),
         body: EmptyState(
           icon: Icons.cloud_off_outlined,
           title: 'Could not load checkout',
@@ -342,7 +346,12 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     );
 
     return PopScope(
-      canPop: !_placing,
+      // Back always lands on Cart (retest FAIL), never Home; while an
+      // order is placing, back is held.
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && !_placing) context.go('/cart');
+      },
       child: Scaffold(
         appBar: const ShopAppBar(title: 'Checkout', showCart: false),
         body: Stack(

@@ -156,15 +156,15 @@ class _MobileNav extends ConsumerWidget {
                                   ),
                                 Padding(
                                   padding: const EdgeInsets.symmetric(
-                                    vertical: 13,
-                                    horizontal: 2,
+                                    vertical: 11,
+                                    horizontal: 5,
                                   ),
                                   child: Column(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
                                       Icon(
                                         items[i].$1,
-                                        size: 26,
+                                        size: 24,
                                         color: index == i
                                             ? AppColors.white
                                             : AppColors.charcoal,
@@ -177,7 +177,7 @@ class _MobileNav extends ConsumerWidget {
                                           maxLines: 1,
                                           softWrap: false,
                                           style: TextStyle(
-                                            fontSize: 12,
+                                            fontSize: 11,
                                             fontWeight: FontWeight.w500,
                                             color: index == i
                                                 ? AppColors.white
@@ -389,16 +389,17 @@ class _DesktopHeader extends ConsumerWidget {
                   ),
                 const Spacer(),
                 IconButton(
-                  tooltip: 'Search',
                   onPressed: () => context.go(
                     '/shop/${selectedDepartment.name}/all?focusSearch=1',
                   ),
-                  icon: const Icon(Icons.search),
+                  icon: const Icon(Icons.search, semanticLabel: 'Search'),
                 ),
                 IconButton(
-                  tooltip: 'Wishlist',
                   onPressed: () => context.go('/wishlist'),
-                  icon: const Icon(Icons.favorite_border),
+                  icon: const Icon(
+                    Icons.favorite_border,
+                    semanticLabel: 'Wishlist',
+                  ),
                 ),
                 CartIconButton(
                   count: cartCount,
@@ -406,9 +407,11 @@ class _DesktopHeader extends ConsumerWidget {
                   onTap: () => context.go('/cart'),
                 ),
                 IconButton(
-                  tooltip: 'Profile',
                   onPressed: () => context.go('/profile'),
-                  icon: const Icon(Icons.person_outline),
+                  icon: const Icon(
+                    Icons.person_outline,
+                    semanticLabel: 'Profile',
+                  ),
                 ),
               ],
             ),
@@ -453,9 +456,19 @@ class ShopLogo extends StatelessWidget {
 }
 
 class ShopAppBar extends ConsumerWidget implements PreferredSizeWidget {
-  const ShopAppBar({super.key, required this.title, this.showCart = true});
+  const ShopAppBar({
+    super.key,
+    required this.title,
+    this.showCart = true,
+    this.backRoute,
+  });
   final String title;
   final bool showCart;
+
+  /// Explicit back destination (e.g. Checkout -> Cart). Needed when
+  /// the screen was reached with go(), which replaces the stack, so
+  /// canPop() is false and the old fallback went Home (retest FAIL).
+  final String? backRoute;
 
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight);
@@ -467,10 +480,11 @@ class ShopAppBar extends ConsumerWidget implements PreferredSizeWidget {
     );
     return AppBar(
       leading: IconButton(
-        tooltip: 'Back',
-        icon: const Icon(Icons.arrow_back),
+        icon: const Icon(Icons.arrow_back, semanticLabel: 'Back'),
         onPressed: () {
-          if (context.canPop()) {
+          if (backRoute != null) {
+            context.go(backRoute!);
+          } else if (context.canPop()) {
             context.pop();
           } else {
             context.go('/home');

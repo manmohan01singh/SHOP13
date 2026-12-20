@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -245,7 +246,7 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
                       'Save ${formatRupees(product.savingsPaise * selection.quantity)}',
                       style: const TextStyle(
                         fontWeight: FontWeight.w700,
-                        color: AppColors.success,
+                        color: AppColors.charcoal,
                       ),
                     ),
                 ],
@@ -410,27 +411,73 @@ class _GalleryState extends State<_Gallery> {
                     // Fashion portrait crop; the old 0.92 near-square cut
                     // garments off and pushed price/CTA far down mobile.
                     aspectRatio: wide ? 0.85 : 0.82,
-                    child: PageView.builder(
-                      controller: _controller,
-                      itemCount: viewCount,
-                      onPageChanged: onIndexChanged,
-                      itemBuilder: (context, i) => Hero(
-                        tag: i == 0
-                            ? 'product-${product.id}'
-                            : 'product-${product.id}-$i',
-                        child: derived
-                            ? ClipRect(
-                                child: Transform.scale(
-                                  scale: _viewScales[i],
-                                  alignment: _viewAlignments[i],
-                                  child: ShopImage(source: images.first),
-                                ),
-                              )
-                            : ShopImage(source: images[i]),
+                    child: ScrollConfiguration(
+                      // Mouse drag too: web retest swipe with a mouse
+                      // did nothing with the default touch-only set.
+                      behavior: ScrollConfiguration.of(context).copyWith(
+                        dragDevices: {
+                          PointerDeviceKind.touch,
+                          PointerDeviceKind.mouse,
+                          PointerDeviceKind.trackpad,
+                          PointerDeviceKind.stylus,
+                        },
+                      ),
+                      child: PageView.builder(
+                        controller: _controller,
+                        itemCount: viewCount,
+                        onPageChanged: onIndexChanged,
+                        itemBuilder: (context, i) => Hero(
+                          tag: i == 0
+                              ? 'product-${product.id}'
+                              : 'product-${product.id}-$i',
+                          child: derived
+                              ? ClipRect(
+                                  child: Transform.scale(
+                                    scale: _viewScales[i],
+                                    alignment: _viewAlignments[i],
+                                    child: ShopImage(source: images.first),
+                                  ),
+                                )
+                              : ShopImage(source: images[i]),
+                        ),
                       ),
                     ),
                   ),
                 ),
+                if (viewCount > 1) ...[
+                  Positioned(
+                    left: 10,
+                    top: 0,
+                    bottom: 0,
+                    child: Center(
+                      child: _GalleryArrow(
+                        icon: Icons.chevron_left,
+                        label: 'Previous photo',
+                        enabled: safeIndex > 0,
+                        onTap: () => _controller.previousPage(
+                          duration: const Duration(milliseconds: 280),
+                          curve: Curves.easeOut,
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    right: 10,
+                    top: 0,
+                    bottom: 0,
+                    child: Center(
+                      child: _GalleryArrow(
+                        icon: Icons.chevron_right,
+                        label: 'Next photo',
+                        enabled: safeIndex < viewCount - 1,
+                        onTap: () => _controller.nextPage(
+                          duration: const Duration(milliseconds: 280),
+                          curve: Curves.easeOut,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
                 Positioned(
                   right: 14,
                   bottom: 14,
@@ -553,6 +600,44 @@ class _GalleryState extends State<_Gallery> {
           ],
         );
       },
+    );
+  }
+}
+
+class _GalleryArrow extends StatelessWidget {
+  const _GalleryArrow({
+    required this.icon,
+    required this.label,
+    required this.enabled,
+    required this.onTap,
+  });
+  final IconData icon;
+  final String label;
+  final bool enabled;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: label,
+      child: Material(
+        color: AppColors.white.withValues(alpha: enabled ? 0.94 : 0.55),
+        shape: const CircleBorder(),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: enabled ? onTap : null,
+          child: Padding(
+            padding: const EdgeInsets.all(8),
+            child: Icon(
+              icon,
+              size: 24,
+              color: enabled ? AppColors.charcoal : AppColors.warmGrey,
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -692,8 +777,10 @@ class _Details extends ConsumerWidget {
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
                   color: product.inStock
-                      ? (product.lowStock ? AppColors.error : AppColors.success)
-                      : AppColors.error,
+                      ? (product.lowStock
+                            ? AppColors.charcoal
+                            : AppColors.charcoal)
+                      : AppColors.charcoal,
                 ),
               ),
             ),
@@ -711,7 +798,7 @@ class _Details extends ConsumerWidget {
                 style: const TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.success,
+                  color: AppColors.charcoal,
                 ),
               ),
             const Text(
@@ -799,14 +886,18 @@ class _Details extends ConsumerWidget {
                             : null,
                       ),
                       const SizedBox(width: 8),
-                      Text(
-                        c.name,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: colour == c.name
-                              ? FontWeight.w800
-                              : FontWeight.w600,
-                          color: AppColors.charcoal,
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 200),
+                        child: Text(
+                          c.name,
+                          softWrap: true,
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: colour == c.name
+                                ? FontWeight.w800
+                                : FontWeight.w600,
+                            color: AppColors.charcoal,
+                          ),
                         ),
                       ),
                     ],
@@ -1159,14 +1250,14 @@ class _PincodeCheckState extends State<_PincodeCheck> {
                 Icon(
                   _error ? Icons.error_outline : Icons.check_circle_outline,
                   size: 19,
-                  color: _error ? AppColors.error : AppColors.success,
+                  color: _error ? AppColors.charcoal : AppColors.charcoal,
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     _result!,
                     style: TextStyle(
-                      color: _error ? AppColors.error : AppColors.charcoal,
+                      color: _error ? AppColors.charcoal : AppColors.charcoal,
                       fontWeight: FontWeight.w600,
                     ),
                   ),

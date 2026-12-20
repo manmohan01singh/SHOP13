@@ -537,7 +537,7 @@ void showShopToast(
   VoidCallback? onAction,
 }) {
   ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
+    ..clearSnackBars()
     ..showSnackBar(
       SnackBar(
         content: Row(
@@ -552,14 +552,14 @@ void showShopToast(
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   color: AppColors.white,
-                  fontSize: 13.5,
+                  fontSize: 13,
                   fontWeight: FontWeight.w600,
                 ),
               ),
             ),
           ],
         ),
-        duration: const Duration(milliseconds: 2200),
+        duration: const Duration(seconds: 2),
         behavior: SnackBarBehavior.floating,
         margin: const EdgeInsets.fromLTRB(20, 0, 20, 12),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),

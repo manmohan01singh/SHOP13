@@ -39,7 +39,7 @@ class ProfileScreen extends ConsumerWidget {
         AppSpacing.page,
         AppSpacing.page,
         AppSpacing.page,
-        120,
+        144,
       ),
       children: [
         // Editorial header, no card (owner rebuild): avatar + name on
@@ -219,6 +219,24 @@ class ProfileScreen extends ConsumerWidget {
           ),
         _MenuTile(
           icon: Icons.help_outline,
+          leading: Container(
+            width: 24,
+            height: 24,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: AppColors.charcoal, width: 1.8),
+            ),
+            child: const Text(
+              '?',
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w800,
+                color: AppColors.charcoal,
+                height: 1,
+              ),
+            ),
+          ),
           title: 'Help & support',
           subtitle: 'Delivery, returns and sizing help',
           onTap: () => _showHelp(context),
@@ -494,6 +512,8 @@ class ProfileScreen extends ConsumerWidget {
   void _showHelp(BuildContext context) {
     showModalBottomSheet<void>(
       context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
       builder: (context) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.page),
@@ -631,8 +651,13 @@ class _MenuTile extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.onTap,
+    this.leading,
   });
   final IconData icon;
+
+  /// Painted leading override (Help '?': icon-font glyphs blanked on
+  /// the owner's phone from stale subset-font cache; text cannot).
+  final Widget? leading;
   final String title;
   final String subtitle;
   final VoidCallback onTap;
@@ -646,7 +671,7 @@ class _MenuTile extends StatelessWidget {
       child: ListTile(
         minTileHeight: 66,
         contentPadding: EdgeInsets.zero,
-        leading: Icon(icon, color: AppColors.charcoal, size: 24),
+        leading: leading ?? Icon(icon, color: AppColors.charcoal, size: 24),
         title: Text(
           title,
           style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),

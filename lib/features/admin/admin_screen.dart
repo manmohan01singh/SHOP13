@@ -158,15 +158,70 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
       ),
       bottomNavigationBar: desktop
           ? null
-          : NavigationBar(
-              selectedIndex: _tab,
-              onDestinationSelected: (i) => setState(() => _tab = i),
-              backgroundColor: AppColors.white,
-              indicatorColor: AppColors.peach,
-              destinations: [
-                for (final tab in _tabs)
-                  NavigationDestination(icon: Icon(tab.$1), label: tab.$2),
-              ],
+          : SafeArea(
+              top: false,
+              child: Container(
+                decoration: const BoxDecoration(
+                  color: AppColors.white,
+                  border: Border(top: BorderSide(color: AppColors.border)),
+                ),
+                padding: const EdgeInsets.fromLTRB(6, 8, 6, 8),
+                child: Row(
+                  children: [
+                    for (var i = 0; i < _tabs.length; i++)
+                      Expanded(
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(AppRadius.pill),
+                          onTap: () => setState(() => _tab = i),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              vertical: 8,
+                              horizontal: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: _tab == i
+                                  ? AppColors.peach
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(
+                                AppRadius.pill,
+                              ),
+                            ),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  _tabs[i].$1,
+                                  size: 22,
+                                  color: AppColors.charcoal,
+                                ),
+                                const SizedBox(height: 3),
+                                // Full label always: scale down to fit,
+                                // never ellipsis-truncate (retest FAIL).
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    _tabs[i].$2,
+                                    maxLines: 1,
+                                    softWrap: false,
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: _tab == i
+                                          ? FontWeight.w800
+                                          : FontWeight.w600,
+                                      color: _tab == i
+                                          ? AppColors.charcoal
+                                          : AppColors.warmGrey,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
             ),
     );
   }
@@ -914,10 +969,7 @@ class _ProductsTabState extends ConsumerState<_ProductsTab> {
                               for (final c in categories)
                                 DropdownMenuItem(
                                   value: c.id,
-                                  child: Text(
-                                    c.name,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
+                                  child: Text(c.name, softWrap: true),
                                 ),
                             ],
                             onChanged: (value) =>
@@ -1233,20 +1285,20 @@ class _DialogError extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 14),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.error.withValues(alpha: 0.08),
+        color: AppColors.charcoal.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: AppColors.error),
+        border: Border.all(color: AppColors.charcoal),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.error_outline, color: AppColors.error, size: 20),
+          const Icon(Icons.error_outline, color: AppColors.charcoal, size: 20),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               message!,
               style: const TextStyle(
-                color: AppColors.error,
+                color: AppColors.charcoal,
                 fontWeight: FontWeight.w700,
                 height: 1.35,
               ),
@@ -1333,8 +1385,8 @@ class _ImagePickerFieldState extends State<_ImagePickerField> {
             padding: const EdgeInsets.only(top: 6),
             child: Text(
               _name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+              maxLines: 3,
+              softWrap: true,
               style: Theme.of(context).textTheme.bodySmall,
             ),
           ),
@@ -1452,8 +1504,7 @@ class _AdminOrderTile extends ConsumerWidget {
                     Text(
                       'Order ${order.number} · ${order.customerName}'
                       '${order.id == 'order-sample' ? ' (sample)' : ''}',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
+                      softWrap: true,
                       style: const TextStyle(fontWeight: FontWeight.w800),
                     ),
                     Text(
@@ -1901,7 +1952,8 @@ class _PromotionsTab extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        coupon.code,
+                        '${coupon.code} · ${coupon.percentOff}% OFF',
+                        softWrap: true,
                         style: const TextStyle(
                           fontWeight: FontWeight.w900,
                           letterSpacing: 0.6,
@@ -1913,10 +1965,6 @@ class _PromotionsTab extends ConsumerWidget {
                       ),
                     ],
                   ),
-                ),
-                Chip(
-                  label: Text('${coupon.percentOff}% OFF'),
-                  backgroundColor: AppColors.peach,
                 ),
                 IconButton(
                   tooltip: 'Edit coupon',
@@ -2289,7 +2337,7 @@ class _PromotionsTab extends ConsumerWidget {
                                   value: slug,
                                   child: Text(
                                     slug == 'all' ? 'All products' : slug,
-                                    overflow: TextOverflow.ellipsis,
+                                    softWrap: true,
                                   ),
                                 ),
                             ],

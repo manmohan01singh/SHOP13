@@ -21,7 +21,7 @@ void flyToCart(
   required Rect fromRect,
 }) {
   if (reducedMotion(context)) return;
-  final overlay = Overlay.maybeOf(context);
+  final overlay = Overlay.maybeOf(context, rootOverlay: true);
   if (overlay == null) return;
   final screen = MediaQuery.sizeOf(context);
   // Fallback = floating bag button position (collapsed home header
@@ -80,7 +80,7 @@ class _FlyingProductState extends State<_FlyingProduct>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 900),
+    duration: const Duration(milliseconds: 1100),
   )..forward().whenComplete(widget.onDone);
 
   @override
@@ -98,7 +98,8 @@ class _FlyingProductState extends State<_FlyingProduct>
       math.max(40.0, math.min(start.dy, end.dy) - 220),
     );
     const baseSize = 120.0;
-    final startScale = (widget.from.shortestSide.clamp(96.0, 170.0)) / baseSize;
+    final startScale =
+        (widget.from.shortestSide.clamp(130.0, 200.0)) / baseSize;
 
     // Lightweight flight: one fixed-size image, transform-only per frame
     // (translate + scale). No trail, ring, shadow or fold oscillation —
@@ -130,8 +131,13 @@ class _FlyingProductState extends State<_FlyingProduct>
           width: baseSize,
           height: baseSize,
           child: RepaintBoundary(
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(18),
+            child: Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: AppColors.white, width: 3),
+                boxShadow: AppShadows.soft,
+              ),
+              clipBehavior: Clip.antiAlias,
               child: ShopImage(source: widget.imageSource),
             ),
           ),

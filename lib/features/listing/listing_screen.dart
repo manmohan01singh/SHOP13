@@ -842,7 +842,11 @@ class _ListingScreenState extends ConsumerState<ListingScreen> {
                                       side: BorderSide.none,
                                       materialTapTargetSize:
                                           MaterialTapTargetSize.padded,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 6,
+                                      ),
                                       labelStyle: TextStyle(
+                                        fontSize: 13,
                                         fontWeight: FontWeight.w600,
                                         color: localSort == sort
                                             ? AppColors.white
@@ -1006,6 +1010,13 @@ class _ListingScreenState extends ConsumerState<ListingScreen> {
                               child: OutlinedButton(
                                 style: OutlinedButton.styleFrom(
                                   minimumSize: const Size.fromHeight(54),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                  ),
+                                  textStyle: const TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                   foregroundColor: AppColors.charcoal,
                                   side: const BorderSide(
                                     color: AppColors.charcoal,
@@ -1028,6 +1039,13 @@ class _ListingScreenState extends ConsumerState<ListingScreen> {
                               child: FilledButton(
                                 style: FilledButton.styleFrom(
                                   minimumSize: const Size.fromHeight(54),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                  ),
+                                  textStyle: const TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
                                 onPressed: () {
                                   setState(() {
