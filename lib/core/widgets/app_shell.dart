@@ -104,15 +104,15 @@ class _MobileNav extends ConsumerWidget {
                 inset: 7,
               ),
               child: Padding(
-                padding: const EdgeInsets.all(9),
+                padding: const EdgeInsets.all(6),
                 child: Row(
                   children: [
                     for (var i = 0; i < items.length; i++) ...[
                       if (i > 0)
                         const SizedBox(
-                          height: 62,
+                          height: 48,
                           child: CustomPaint(
-                            size: Size(1, 62),
+                            size: Size(1, 48),
                             painter: _StitchDividerPainter(),
                           ),
                         ),
@@ -156,7 +156,7 @@ class _MobileNav extends ConsumerWidget {
                                   ),
                                 Padding(
                                   padding: const EdgeInsets.symmetric(
-                                    vertical: 11,
+                                    vertical: 7,
                                     horizontal: 5,
                                   ),
                                   child: Column(
@@ -164,7 +164,7 @@ class _MobileNav extends ConsumerWidget {
                                     children: [
                                       Icon(
                                         items[i].$1,
-                                        size: 24,
+                                        size: 20,
                                         color: index == i
                                             ? AppColors.white
                                             : AppColors.charcoal,
@@ -177,7 +177,7 @@ class _MobileNav extends ConsumerWidget {
                                           maxLines: 1,
                                           softWrap: false,
                                           style: TextStyle(
-                                            fontSize: 11,
+                                            fontSize: 10,
                                             fontWeight: FontWeight.w500,
                                             color: index == i
                                                 ? AppColors.white
