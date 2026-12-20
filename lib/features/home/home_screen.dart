@@ -1344,6 +1344,19 @@ class _HomeSkeleton extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          const Center(child: RodLoadingAnimation()),
+          const SizedBox(height: 8),
+          const Center(
+            child: Text(
+              'Loading your store…',
+              style: TextStyle(
+                color: AppColors.warmGrey,
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          const SizedBox(height: 24),
           const SkeletonBox(height: 24, width: 180),
           const SizedBox(height: 16),
           const SkeletonBox(height: 408, radius: AppRadius.md),

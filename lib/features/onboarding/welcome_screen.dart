@@ -29,8 +29,11 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
   void initState() {
     super.initState();
     // Rack loading plays once on app open, then reveals welcome.
-    _timer = Timer(const Duration(milliseconds: 1700), () {
-      if (mounted) setState(() => _loading = false);
+    // Start after first frame: boot time must not eat the animation.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _timer = Timer(const Duration(milliseconds: 1500), () {
+        if (mounted) setState(() => _loading = false);
+      });
     });
   }
 

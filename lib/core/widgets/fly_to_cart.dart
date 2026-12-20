@@ -9,12 +9,11 @@ import 'common.dart';
 /// signature add-to-cart animation knows where to land.
 final cartIconKey = GlobalKey();
 
-/// Signature add-to-cart animation.
+/// Signature add-to-cart animation (new design, owner order).
 ///
-/// The product image lifts from where it was tapped, folds in on itself
-/// (scaleX oscillation + growing corner radius, like cloth being folded),
-/// arcs along a curved path to the cart icon, and shrinks into it. The
-/// cart badge bounce is driven separately by ShopState.cartPulse.
+/// Product image forms a card, folds into a bag (squash + handle),
+/// arcs smoothly up into the cart, and the cart pulses on landing.
+/// Transform + opacity only, for 60fps on phone web.
 void flyToCart(
   BuildContext context, {
   required String imageSource,
@@ -79,7 +78,7 @@ class _FlyingProductState extends State<_FlyingProduct>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1200),
+    duration: const Duration(milliseconds: 1500),
   )..forward().whenComplete(widget.onDone);
 
   @override
@@ -88,33 +87,113 @@ class _FlyingProductState extends State<_FlyingProduct>
     super.dispose();
   }
 
+  static double _phase(double v, double a, double b) =>
+      Curves.easeInOutCubic.transform(((v - a) / (b - a)).clamp(0.0, 1.0));
+
   @override
   Widget build(BuildContext context) {
     final start = widget.from.center;
     final end = widget.to;
     final control = Offset(
       (start.dx + end.dx) / 2,
-      math.max(40.0, math.min(start.dy, end.dy) - 140),
+      math.max(40.0, math.min(start.dy, end.dy) - 120),
     );
     const baseSize = 120.0;
     final startScale =
-        (widget.from.shortestSide.clamp(130.0, 200.0)) / baseSize;
+        (widget.from.shortestSide.clamp(130.0, 190.0)) / baseSize;
 
-    // Lightweight flight: one fixed-size image, transform-only per frame
-    // (translate + scale). No trail, ring, shadow or fold oscillation —
-    // those caused hang/lag on phone web.
+    // New design (owner order): product image forms a card, folds
+    // into a bag (squash + handle fades in), arcs up into the cart,
+    // cart pulses on landing. Transform + opacity only per frame
+    // (60fps): one RepaintBoundary image, no blur/shadow animation.
     return IgnorePointer(
       child: AnimatedBuilder(
         animation: _controller,
         builder: (context, child) {
-          final t = Curves.easeInOutCubic.transform(_controller.value);
-          final a = Offset.lerp(start, control, t)!;
-          final b = Offset.lerp(control, end, t)!;
-          final pos = Offset.lerp(a, b, t)!;
-          final scale = startScale * (1 - 0.78 * t);
-          return Transform.translate(
-            offset: Offset(pos.dx - baseSize / 2, pos.dy - baseSize / 2),
-            child: Transform.scale(scale: scale, child: child),
+          final v = _controller.value;
+          final form = _phase(v, 0, 0.18); // card forms + lifts
+          final fold = _phase(v, 0.18, 0.42); // folds into bag
+          final fly = _phase(v, 0.42, 0.92); // arc to cart
+          final pulse = _phase(v, 0.92, 1); // cart pulse
+
+          final a = Offset.lerp(start, control, fly)!;
+          final b = Offset.lerp(control, end, fly)!;
+          var pos = Offset.lerp(a, b, fly)!;
+          pos = pos.translate(0, -14 * form * (1 - fly));
+
+          final scale = startScale * (0.92 + 0.13 * form) * (1 - 0.82 * fly);
+          final scaleX = scale * (1 - 0.38 * fold);
+          final scaleY = scale * (1 - 0.15 * fold);
+
+          return Stack(
+            clipBehavior: Clip.none,
+            children: [
+              // Landing pulse ring + bag pop at the cart.
+              if (pulse > 0)
+                Positioned(
+                  left: end.dx - 26,
+                  top: end.dy - 26,
+                  child: Opacity(
+                    opacity: (1 - pulse).clamp(0.0, 1.0),
+                    child: Transform.scale(
+                      scale: 0.5 + 1.1 * pulse,
+                      child: Container(
+                        width: 52,
+                        height: 52,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: AppColors.charcoal,
+                            width: 2.5,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              Transform.translate(
+                offset: Offset(pos.dx - baseSize / 2, pos.dy - 80),
+                child: Transform(
+                  alignment: Alignment.center,
+                  transform: Matrix4.diagonal3Values(scaleX, scaleY, 1),
+                  child: Opacity(
+                    opacity: (1 - pulse).clamp(0.0, 1.0),
+                    // Bounds include the bag handle (opacity layers
+                    // clip negative offsets, so it lives inside).
+                    child: SizedBox(
+                      width: baseSize,
+                      height: 160,
+                      child: Stack(
+                        alignment: Alignment.topCenter,
+                        children: [
+                          Positioned(bottom: 0, child: child!),
+                          // Bag icon: appears as the card folds.
+                          Positioned(
+                            top: 0,
+                            child: Opacity(
+                              opacity: fold,
+                              child: Container(
+                                width: 64,
+                                height: 40,
+                                decoration: BoxDecoration(
+                                  border: Border.all(
+                                    color: AppColors.charcoal,
+                                    width: 7,
+                                  ),
+                                  borderRadius: const BorderRadius.vertical(
+                                    top: Radius.circular(32),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           );
         },
         child: SizedBox(
@@ -123,7 +202,7 @@ class _FlyingProductState extends State<_FlyingProduct>
           child: RepaintBoundary(
             child: Container(
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: BorderRadius.circular(20),
                 border: Border.all(color: AppColors.white, width: 3),
                 boxShadow: AppShadows.soft,
               ),

@@ -814,3 +814,113 @@ class _MenuLink extends StatelessWidget {
     );
   }
 }
+
+/// Rod loading (owner): garments join one by one hanging on a rod.
+/// Painted shapes only — light, no image/video weight. Loops while
+/// a store surface is loading.
+class RodLoadingAnimation extends StatefulWidget {
+  const RodLoadingAnimation({super.key, this.height = 150});
+  final double height;
+
+  @override
+  State<RodLoadingAnimation> createState() => _RodLoadingState();
+}
+
+class _RodLoadingState extends State<RodLoadingAnimation>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1800),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _c,
+      builder: (context, _) => CustomPaint(
+        size: Size(300, widget.height),
+        painter: _RodPainter(progress: _c.value),
+      ),
+    );
+  }
+}
+
+class _RodPainter extends CustomPainter {
+  const _RodPainter({required this.progress});
+  final double progress;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rodY = 26.0;
+    final rod = Paint()
+      ..color = const Color(0xFF111111)
+      ..strokeWidth = 3
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(Offset(14, rodY), Offset(size.width - 14, rodY), rod);
+    canvas.drawCircle(Offset(14, rodY), 4, rod);
+    canvas.drawCircle(Offset(size.width - 14, rodY), 4, rod);
+
+    const shades = [
+      Color(0xFF111111),
+      Color(0xFF6B6B6B),
+      Color(0xFFD9D9D9),
+      Color(0xFF3A3A3A),
+      Color(0xFFB5B5B5),
+    ];
+    for (var i = 0; i < 5; i++) {
+      // Each garment drops in one by one, then all sway gently.
+      final start = i * 0.13;
+      final t = ((progress - start) / 0.3).clamp(0.0, 1.0);
+      if (t <= 0) continue;
+      final ease = 1 - (1 - t) * (1 - t);
+      final x = 48.0 + i * 51;
+      final drop = (1 - ease) * -34;
+      final sway = (progress > 0.75)
+          ? (progress - 0.75) * 4 * (i.isEven ? 1.6 : -1.6)
+          : 0.0;
+      final cx = x + sway;
+      final top = rodY + drop;
+      final paint = Paint()..color = shades[i].withValues(alpha: ease);
+      final line = Paint()
+        ..color = const Color(0xFF111111).withValues(alpha: ease)
+        ..strokeWidth = 2
+        ..style = PaintingStyle.stroke;
+      // Hanger hook + triangle.
+      canvas.drawArc(
+        Rect.fromCenter(center: Offset(cx, top - 4), width: 12, height: 12),
+        3.4,
+        2.6,
+        false,
+        line,
+      );
+      final hanger = Path()
+        ..moveTo(cx, top + 2)
+        ..lineTo(cx - 17, top + 16)
+        ..lineTo(cx + 17, top + 16)
+        ..close();
+      canvas.drawPath(hanger, line);
+      // Garment body: shoulders, sleeves, hem.
+      final body = Path()
+        ..moveTo(cx - 17, top + 16)
+        ..lineTo(cx - 23, top + 38)
+        ..lineTo(cx - 15, top + 42)
+        ..lineTo(cx - 15, top + 92)
+        ..lineTo(cx + 15, top + 92)
+        ..lineTo(cx + 15, top + 42)
+        ..lineTo(cx + 23, top + 38)
+        ..lineTo(cx + 17, top + 16)
+        ..quadraticBezierTo(cx, top + 24, cx - 17, top + 16)
+        ..close();
+      canvas.drawPath(body, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_RodPainter old) => old.progress != progress;
+}
