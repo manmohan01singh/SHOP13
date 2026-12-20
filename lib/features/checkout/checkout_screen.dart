@@ -57,7 +57,11 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     // ₹0 totals and a tappable checkout.
     return productsAsync.when(
       loading: () => const Scaffold(
-        appBar: ShopAppBar(title: 'Checkout', showCart: false),
+        appBar: ShopAppBar(
+          title: 'Checkout',
+          showCart: false,
+          backRoute: '/cart',
+        ),
         body: Center(child: CircularProgressIndicator()),
       ),
       error: (_, _) => Scaffold(
@@ -120,7 +124,11 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     }
     if (buyNowInvalid) {
       return Scaffold(
-        appBar: const ShopAppBar(title: 'Checkout', showCart: false),
+        appBar: const ShopAppBar(
+          title: 'Checkout',
+          showCart: false,
+          backRoute: '/cart',
+        ),
         body: EmptyState(
           icon: Icons.search_off_outlined,
           title: 'This item is not available',
@@ -142,7 +150,11 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
 
     if (items.isEmpty && !_placing) {
       return Scaffold(
-        appBar: const ShopAppBar(title: 'Checkout', showCart: false),
+        appBar: const ShopAppBar(
+          title: 'Checkout',
+          showCart: false,
+          backRoute: '/cart',
+        ),
         body: EmptyState(
           icon: Icons.shopping_bag_outlined,
           title: 'Nothing to check out',
@@ -353,7 +365,11 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         if (!didPop && !_placing) context.go('/cart');
       },
       child: Scaffold(
-        appBar: const ShopAppBar(title: 'Checkout', showCart: false),
+        appBar: const ShopAppBar(
+          title: 'Checkout',
+          showCart: false,
+          backRoute: '/cart',
+        ),
         body: Stack(
           children: [
             SingleChildScrollView(

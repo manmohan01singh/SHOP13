@@ -161,6 +161,7 @@ const seedCategories = <Category>[
     name: 'Jackets',
     slug: 'jackets',
     imageAsset: '$_img/kids-hoodie-v2.jpg',
+    isActive: false,
   ),
   Category(
     id: 'kids-jackets',
@@ -173,10 +174,9 @@ const seedCategories = <Category>[
   Category(
     id: 'kids-shirts',
     department: Department.kids,
-    name: 'T-Shirts',
-    slug: 't-shirts',
-    // kids-tshirt photo is a pink dress; set photo shows a tee top.
-    imageAsset: '$_img/kids-set-v2.jpg',
+    name: 'Dresses',
+    slug: 'dresses',
+    imageAsset: '$_img/kids-tshirt-v2.jpg',
   ),
   Category(
     id: 'kids-sets',
@@ -543,6 +543,7 @@ const seedProducts = <Product>[
     sku: 'S13-K-JACK-002',
     isFeatured: true,
     isTrending: true,
+    isActive: false,
   ),
   Product(
     id: 'k3',
@@ -580,19 +581,20 @@ const seedProducts = <Product>[
     stock: 72,
     sku: 'S13-K-TEE-004',
     isBestSeller: true,
+    isActive: false,
   ),
   Product(
     id: 'k5',
     department: Department.kids,
-    categoryId: 'kids-sets',
+    categoryId: 'kids-shirts',
     brand: 'Manjit Collections',
-    name: 'Girls Festive Set',
+    name: 'Girls Festive Dress',
     description: 'A twirl-ready festive set with soft lining and gentle elastic — pretty and comfortable.',
     pricePaise: 129900,
     compareAtPaise: 189900,
     rating: 0,
     ratingCount: 0,
-    imageAsset: '$_img/kids-set-v2.jpg',
+    imageAsset: '$_img/kids-tshirt-v2.jpg',
     sizes: _kidsSizes,
     colours: [_terracotta, _maroon],
     stock: 15,

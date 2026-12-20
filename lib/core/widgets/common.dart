@@ -273,11 +273,7 @@ class RatingStars extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              Icons.star_rounded,
-              size: size + 2,
-              color: const Color(0xFF8A5A00),
-            ),
+            Icon(Icons.star_rounded, size: size + 2, color: AppColors.charcoal),
             const SizedBox(width: 3),
             Text(
               count == null
@@ -559,9 +555,9 @@ void showShopToast(
             ),
           ],
         ),
-        duration: const Duration(seconds: 2),
+        duration: const Duration(milliseconds: 2200),
         behavior: SnackBarBehavior.floating,
-        margin: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+        margin: const EdgeInsets.fromLTRB(20, 0, 20, 96),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
         backgroundColor: AppColors.charcoal,

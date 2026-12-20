@@ -40,6 +40,34 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
     }
   }
 
+  /// Default selected colour must match the garment in the photo
+  /// (retest2 FAIL: black tee opened with Cream selected). Preferred
+  /// names per photo, checked against the actual images; falls back
+  /// to the first colour when none match.
+  String _photoColour(Product product) {
+    const preferred = <String, List<String>>{
+      'men-tshirt-v2.jpg': ['Charcoal'],
+      'men-jacket-v2.jpg': ['Charcoal', 'Terracotta'],
+      'men-jeans-v2.jpg': ['Denim Blue', 'Charcoal'],
+      'men-hoodie-v2.jpg': ['Olive', 'Cream'],
+      'men-shirt-v2.jpg': ['Cream', 'Denim Blue'],
+      'men-kurta-v2.jpg': ['Cream'],
+      'women-jacket-v2.jpg': ['Terracotta', 'Cream'],
+      'women-dress-v2.jpg': ['Blush', 'Terracotta'],
+      'women-saree-v2.jpg': ['Maroon', 'Terracotta'],
+      'women-hoodie-v2.jpg': ['Cream'],
+      'women-handbag-v2.jpg': ['Tan'],
+      'kids-hoodie-v2.jpg': ['Denim Blue', 'Cream'],
+      'kids-set-v2.jpg': ['Olive', 'Cream'],
+      'kids-tshirt-v2.jpg': ['Terracotta', 'Blush'],
+    };
+    final file = product.imageAsset.split('/').last;
+    for (final name in preferred[file] ?? const <String>[]) {
+      if (product.colours.any((c) => c.name == name)) return name;
+    }
+    return product.colours.first.name;
+  }
+
   ({String size, String colour, int quantity}) _selection(Product product) {
     final defaultSize = product.sizes.length > 1
         ? product.sizes[1]
@@ -48,7 +76,7 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
       size: product.sizes.contains(_size) ? _size! : defaultSize,
       colour: product.colours.any((c) => c.name == _colour)
           ? _colour!
-          : product.colours.first.name,
+          : _photoColour(product),
       quantity: _quantity.clamp(1, product.stock > 0 ? product.stock : 1),
     );
   }

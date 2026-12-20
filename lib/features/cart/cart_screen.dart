@@ -575,7 +575,10 @@ class _SummaryCard extends StatelessWidget {
                 liveRegion: true,
                 child: Text(
                   couponError!,
-                  style: const TextStyle(color: AppColors.error, fontSize: 14),
+                  style: const TextStyle(
+                    color: AppColors.charcoal,
+                    fontSize: 14,
+                  ),
                 ),
               ),
             ],
@@ -610,7 +613,7 @@ class _SummaryCard extends StatelessWidget {
                             style: const TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
-                              color: AppColors.error,
+                              color: AppColors.charcoal,
                             ),
                           ),
                       ],
@@ -629,27 +632,27 @@ class _SummaryCard extends StatelessWidget {
             _SummaryRow(
               label: 'Coupon discount',
               value: '- ${formatRupees(totals.discount)}',
-              valueColor: AppColors.success,
+              valueColor: AppColors.charcoal,
             ),
           _SummaryRow(
             label: 'Delivery',
             value: totals.delivery == 0
                 ? 'FREE'
                 : formatRupees(totals.delivery),
-            valueColor: totals.delivery == 0 ? AppColors.success : null,
+            valueColor: totals.delivery == 0 ? AppColors.charcoal : null,
           ),
           if (toFreeDelivery <= 0 && totals.subtotal > 0) ...[
             const SizedBox(height: 6),
             const Row(
               children: [
-                Icon(Icons.check_circle, size: 18, color: AppColors.success),
+                Icon(Icons.check_circle, size: 18, color: AppColors.charcoal),
                 SizedBox(width: 6),
                 Text(
                   'Free delivery unlocked',
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.success,
+                    color: AppColors.charcoal,
                   ),
                 ),
               ],
@@ -711,7 +714,7 @@ class _SummaryCard extends StatelessWidget {
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
-                color: AppColors.error,
+                color: AppColors.charcoal,
               ),
             ),
             const SizedBox(height: 10),

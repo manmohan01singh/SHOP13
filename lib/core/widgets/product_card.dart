@@ -241,6 +241,7 @@ class _WishlistButton extends ConsumerWidget {
 }
 
 String? _badgeLabel(Product product) {
+  if (!product.inStock) return 'SOLD OUT';
   if (product.isBestSeller) return 'BESTSELLER';
   if (product.isNew) return 'NEW';
   if (product.isTrending) return 'TRENDING';
@@ -391,7 +392,7 @@ class _QuickAddSheetState extends State<_QuickAddSheet> {
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
-                            color: AppColors.error,
+                            color: AppColors.charcoal,
                           ),
                         ),
                       ],

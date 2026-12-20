@@ -20,7 +20,6 @@ void flyToCart(
   required String imageSource,
   required Rect fromRect,
 }) {
-  if (reducedMotion(context)) return;
   final overlay = Overlay.maybeOf(context, rootOverlay: true);
   if (overlay == null) return;
   final screen = MediaQuery.sizeOf(context);
@@ -80,7 +79,7 @@ class _FlyingProductState extends State<_FlyingProduct>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1100),
+    duration: const Duration(milliseconds: 1400),
   )..forward().whenComplete(widget.onDone);
 
   @override
@@ -112,7 +111,7 @@ class _FlyingProductState extends State<_FlyingProduct>
           final a = Offset.lerp(start, control, t)!;
           final b = Offset.lerp(control, end, t)!;
           final pos = Offset.lerp(a, b, t)!;
-          final scale = startScale * (1 - 0.88 * t);
+          final scale = startScale * (1 - 0.78 * t);
           // Packing fold: cloth folds in during first half, light transform.
           final fold = 1 - 0.35 * math.sin((t / 0.5).clamp(0.0, 1.0) * math.pi);
           return Transform.translate(

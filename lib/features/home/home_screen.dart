@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_shell.dart';
-import '../../core/widgets/rotating_bag.dart';
 import '../../core/widgets/clothing_icons.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/fly_to_cart.dart';
@@ -97,7 +96,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 physics: const AlwaysScrollableScrollPhysics(),
                 slivers: [
                   if (!desktop)
-                    const SliverToBoxAdapter(child: SizedBox(height: 112)),
+                    const SliverToBoxAdapter(child: SizedBox(height: 124)),
                   const SliverToBoxAdapter(child: _AnnouncementStrip()),
                   SliverToBoxAdapter(
                     child: Padding(
@@ -138,7 +137,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ),
                   const _RecentlyViewedSliver(),
                   const SliverToBoxAdapter(child: _HomeFooter()),
-                                    const SliverToBoxAdapter(child: SizedBox(height: 120)),
+                  const SliverToBoxAdapter(child: SizedBox(height: 120)),
                 ],
               ),
             ),
@@ -150,7 +149,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               top: 0,
               left: 0,
               right: 0,
-              height: 112,
+              height: 124,
               child: ValueListenableBuilder<bool>(
                 valueListenable: _collapsed,
                 builder: (context, collapsed, _) => IgnorePointer(
@@ -318,7 +317,7 @@ class _MobileHeader extends ConsumerWidget {
         Stack(
           alignment: Alignment.center,
           children: [
-            const ShopLogo(fontSize: 23, showTagline: false),
+            const ShopLogo(fontSize: 25, showTagline: true),
             Row(
               children: [
                 IconButton(
@@ -895,10 +894,10 @@ class _OccasionStrip extends StatelessWidget {
         ('Dress Up', 'dresses', Color(0xFF000000)),
       ],
       Department.kids => const [
-        ('Winter Warmth', 'jackets', Color(0xFF6B6B6B)),
+        ('Cosy Hoodies', 'hoodies', Color(0xFF6B6B6B)),
         ('Play Sets', 'sets', Color(0xFF222222)),
-        ('Cosy Hoodies', 'hoodies', Color(0xFF8A8A8A)),
-        ('Daily Tees', 't-shirts', Color(0xFF000000)),
+        ('Festive Dresses', 'dresses', Color(0xFF8A8A8A)),
+        ('All Kids', 'all', Color(0xFF000000)),
       ],
     };
     return Column(
@@ -1208,20 +1207,114 @@ class _TrustStrip extends StatelessWidget {
           children: [
             for (final item in items)
               Expanded(
-                child: Column(
+                child: InkWell(
+                  // Help Support opens the help sheet (retest2 FAIL:
+                  // it looked tappable but did nothing).
+                  onTap: item.$1 == null ? () => _showHelpSheet(context) : null,
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                  child: Column(
+                    children: [
+                      if (item.$1 != null)
+                        Icon(item.$1, color: AppColors.charcoal, size: 22)
+                      else
+                        const _HelpBadge(),
+                      const SizedBox(height: 5),
+                      Text(
+                        item.$2,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          height: 1.25,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+void _showHelpSheet(BuildContext context) {
+  showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    builder: (context) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.page,
+          0,
+          AppSpacing.page,
+          AppSpacing.page,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Help & support',
+              style: Theme.of(context).textTheme.headlineSmall,
+            ),
+            const SizedBox(height: AppSpacing.md),
+            for (final (icon, title, text) in const [
+              (
+                Icons.local_shipping_outlined,
+                'Delivery',
+                'Demo checkout only right now. Planned: standard delivery '
+                    'in 2–4 days, free above ₹999, express at checkout.',
+              ),
+              (
+                Icons.assignment_return_outlined,
+                'Returns & exchange',
+                'Planned at launch: 7-day exchange for size or colour. '
+                    'Not a live policy yet.',
+              ),
+              (
+                Icons.straighten_outlined,
+                'Sizing',
+                'Between sizes? Size up for hoodies and jackets. Kids '
+                    'sizes are by age (4-5Y to 10-11Y).',
+              ),
+              (
+                Icons.payments_outlined,
+                'Payments',
+                'Demo checkout: Cash on Delivery sample orders only. '
+                    'UPI/cards arrive with the payment gateway.',
+              ),
+            ])
+              Padding(
+                padding: const EdgeInsets.only(bottom: 14),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (item.$1 != null)
-                      Icon(item.$1, color: AppColors.charcoal, size: 22)
-                    else
-                      const _HelpBadge(),
-                    const SizedBox(height: 5),
-                    Text(
-                      item.$2,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 11.5,
-                        height: 1.25,
-                        fontWeight: FontWeight.w600,
+                    Icon(icon, color: AppColors.charcoal, size: 22),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 15,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            text,
+                            style: const TextStyle(
+                              color: AppColors.warmGrey,
+                              fontSize: 13,
+                              height: 1.4,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
@@ -1230,8 +1323,8 @@ class _TrustStrip extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
+    ),
+  );
 }
 
 class _HomeSkeleton extends StatelessWidget {
@@ -1613,6 +1706,15 @@ class _HomeFooterState extends State<_HomeFooter> {
                 social('YT', 'YouTube'),
                 social('WA', 'WhatsApp'),
               ],
+            ),
+            const SizedBox(height: 28),
+            const Center(child: ShopLogo(fontSize: 28, showTagline: true)),
+            const SizedBox(height: 8),
+            const Center(
+              child: Text(
+                '© Manjit Collections',
+                style: TextStyle(color: AppColors.warmGrey, fontSize: 12),
+              ),
             ),
           ],
         ),
