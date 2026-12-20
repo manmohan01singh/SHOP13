@@ -83,7 +83,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         children: [
           Positioned.fill(
             child: RefreshIndicator(
-              color: AppColors.terracotta,
+              color: AppColors.charcoal,
               onRefresh: () async {
                 ref.invalidate(productsProvider);
                 ref.invalidate(categoriesProvider);
@@ -278,7 +278,7 @@ class _RoundButton extends StatelessWidget {
                 child: Container(
                   padding: const EdgeInsets.all(4),
                   decoration: const BoxDecoration(
-                    color: AppColors.terracotta,
+                    color: AppColors.charcoal,
                     shape: BoxShape.circle,
                   ),
                   child: Text(
@@ -415,7 +415,7 @@ class _MobileHeader extends ConsumerWidget {
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(
                     Icons.location_on_outlined,
-                    color: AppColors.terracotta,
+                    color: AppColors.charcoal,
                   ),
                   title: Text(city),
                   trailing: location == city
@@ -506,7 +506,7 @@ class _OfferTile extends StatelessWidget {
         ),
         child: Row(
           children: [
-            const Icon(Icons.local_offer_outlined, color: AppColors.terracotta),
+            const Icon(Icons.local_offer_outlined, color: AppColors.charcoal),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -887,14 +887,14 @@ class _OccasionStrip extends StatelessWidget {
       Department.women => const [
         ('Festive Edit', 'kurtis', Color(0xFF222222)),
         ('Saree Stories', 'sarees', Color(0xFF6B6B6B)),
-        ('Glow & Beauty', 'makeup', Color(0xFF8A8A8A)),
+        ('Hoodie Days', 'hoodies', Color(0xFF8A8A8A)),
         ('Dress Up', 'dresses', Color(0xFF000000)),
       ],
       Department.kids => const [
         ('Winter Warmth', 'jackets', Color(0xFF6B6B6B)),
         ('Play Sets', 'sets', Color(0xFF222222)),
-        ('Festive Looks', 'seasonal', Color(0xFF8A8A8A)),
-        ('Daily Tees', 'shirts', Color(0xFF000000)),
+        ('Cosy Hoodies', 'hoodies', Color(0xFF8A8A8A)),
+        ('Daily Tees', 't-shirts', Color(0xFF000000)),
       ],
     };
     return Column(
@@ -979,9 +979,9 @@ class _PromoBanner extends StatelessWidget {
                   begin: Alignment.centerLeft,
                   end: Alignment.centerRight,
                   colors: [
-                    AppColors.cream.withValues(alpha: 0.94),
+                    AppColors.white.withValues(alpha: 0.94),
                     AppColors.white.withValues(alpha: 0.78),
-                    AppColors.cream.withValues(alpha: 0.0),
+                    AppColors.white.withValues(alpha: 0.0),
                   ],
                 ),
               ),
@@ -1095,39 +1095,32 @@ class _BentoCategoryGrid extends StatelessWidget {
             border: Border.all(color: const Color(0xFFE7E7E7)),
           ),
           clipBehavior: Clip.antiAlias,
-          child: Stack(
-            fit: StackFit.expand,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (image != null)
-                ShopImage(source: image)
-              else
-                Center(
-                  child: ClothingIcon(
-                    kind: isMore ? 'more' : category!.slug,
-                    size: 44,
-                  ),
-                ),
-              Positioned(
-                left: 10,
-                bottom: 10,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.white.withValues(alpha: 0.94),
-                    borderRadius: BorderRadius.circular(AppRadius.pill),
-                  ),
-                  child: Text(
-                    isMore ? 'More' : category!.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.charcoal,
-                    ),
+              Expanded(
+                child: image != null
+                    ? ShopImage(source: image)
+                    : Center(
+                        child: ClothingIcon(
+                          kind: isMore ? 'more' : category!.slug,
+                          size: 44,
+                        ),
+                      ),
+              ),
+              Container(
+                height: 38,
+                alignment: Alignment.centerLeft,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                color: AppColors.white,
+                child: Text(
+                  isMore ? 'More' : category!.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.charcoal,
                   ),
                 ),
               ),
@@ -1315,31 +1308,22 @@ class _AnnouncementStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.page,
-        4,
-        AppSpacing.page,
-        12,
-      ),
-      child: Container(
-        height: 38,
-        alignment: Alignment.center,
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        decoration: BoxDecoration(
-          color: AppColors.charcoal,
-          borderRadius: BorderRadius.circular(AppRadius.pill),
-        ),
-        child: const Text(
-          'Free delivery above ₹999  •  Cash on Delivery',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            color: AppColors.white,
-            fontSize: 12.5,
-            fontWeight: FontWeight.w600,
-            letterSpacing: 0.2,
-          ),
+    // Full-bleed static black strip (no marquee — FPS rule).
+    return Container(
+      height: 38,
+      width: double.infinity,
+      alignment: Alignment.center,
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      color: AppColors.charcoal,
+      child: const Text(
+        'Free delivery above ₹999  •  Cash on Delivery',
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          color: AppColors.white,
+          fontSize: 12.5,
+          fontWeight: FontWeight.w600,
+          letterSpacing: 0.2,
         ),
       ),
     );

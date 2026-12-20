@@ -34,7 +34,7 @@ class WishlistScreen extends ConsumerWidget {
               AppSpacing.page,
               AppSpacing.page,
               AppSpacing.page,
-              AppSpacing.bottomNavClearance,
+              144,
             ),
             children: [
               Semantics(
@@ -83,7 +83,7 @@ class WishlistScreen extends ConsumerWidget {
             AppSpacing.page,
             AppSpacing.page,
             AppSpacing.page,
-            AppSpacing.bottomNavClearance,
+            144,
           ),
           itemCount: saved.length + 1,
           itemBuilder: (context, index) {
@@ -177,6 +177,7 @@ class _WishlistTile extends ConsumerWidget {
     }
     ref.read(shopProvider.notifier).addToCart(product, size: size);
     flyToCartFrom(context, product.imageAsset);
+    ScaffoldMessenger.of(context).clearSnackBars();
     showShopToast(
       context,
       '${product.name} (size $size) added to bag',
@@ -256,10 +257,10 @@ class _WishlistTile extends ConsumerWidget {
           Column(
             children: [
               IconButton(
-                tooltip: 'Remove ${product.name} from wishlist',
                 onPressed: () {
                   ref.read(shopProvider.notifier).toggleWishlist(product.id);
                   // Audit P1-13: removal is undoable.
+                  ScaffoldMessenger.of(context).clearSnackBars();
                   showShopToast(
                     context,
                     'Removed from wishlist',
@@ -269,7 +270,10 @@ class _WishlistTile extends ConsumerWidget {
                         .toggleWishlist(product.id),
                   );
                 },
-                icon: const Icon(Icons.close),
+                icon: Icon(
+                  Icons.close,
+                  semanticLabel: 'Remove ${product.name} from wishlist',
+                ),
               ),
               FilledButton(
                 onPressed: product.isActive && product.inStock
@@ -355,11 +359,11 @@ class _EmptyRecommendations extends ConsumerWidget {
                           top: 6,
                           right: 6,
                           child: IconButton(
-                            tooltip: 'Save ${product.name} to wishlist',
                             onPressed: () {
                               ref
                                   .read(shopProvider.notifier)
                                   .toggleWishlist(product.id);
+                              ScaffoldMessenger.of(context).clearSnackBars();
                               showShopToast(
                                 context,
                                 'Saved to wishlist',
@@ -371,10 +375,11 @@ class _EmptyRecommendations extends ConsumerWidget {
                               backgroundColor: AppColors.white,
                               minimumSize: const Size(44, 44),
                             ),
-                            icon: const Icon(
+                            icon: Icon(
                               Icons.favorite_border,
                               size: 20,
                               color: AppColors.charcoal,
+                              semanticLabel: 'Save ${product.name} to wishlist',
                             ),
                           ),
                         ),

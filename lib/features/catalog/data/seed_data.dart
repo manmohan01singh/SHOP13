@@ -128,6 +128,7 @@ const seedCategories = <Category>[
     name: 'Makeup',
     slug: 'makeup',
     imageAsset: '$_img/women-makeup-v2.jpg',
+    isActive: false,
   ),
   Category(
     id: 'women-beauty',
@@ -143,6 +144,7 @@ const seedCategories = <Category>[
     name: 'Accessories',
     slug: 'accessories',
     imageAsset: '$_img/women-handbag-v2.jpg',
+    isActive: false,
   ),
   // Kids
   Category(
@@ -156,8 +158,8 @@ const seedCategories = <Category>[
   Category(
     id: 'kids-girls',
     department: Department.kids,
-    name: 'Girls',
-    slug: 'girls',
+    name: 'Jackets',
+    slug: 'jackets',
     imageAsset: '$_img/kids-jacket-v2.jpg',
   ),
   Category(
@@ -171,8 +173,8 @@ const seedCategories = <Category>[
   Category(
     id: 'kids-shirts',
     department: Department.kids,
-    name: 'Shirts',
-    slug: 'shirts',
+    name: 'T-Shirts',
+    slug: 't-shirts',
     imageAsset: '$_img/kids-tshirt-v2.jpg',
   ),
   Category(
@@ -185,8 +187,8 @@ const seedCategories = <Category>[
   Category(
     id: 'kids-seasonal',
     department: Department.kids,
-    name: 'Seasonal',
-    slug: 'seasonal',
+    name: 'Hoodies',
+    slug: 'hoodies',
     imageAsset: '$_img/kids-hoodie-v2.jpg',
   ),
 ];
@@ -445,8 +447,7 @@ const seedProducts = <Product>[
     colours: [_terracotta],
     stock: 64,
     sku: 'S13-W-MAKE-005',
-    isBestSeller: true,
-    isTrending: true,
+    isActive: false,
   ),
   Product(
     id: 'w6',
@@ -464,7 +465,7 @@ const seedProducts = <Product>[
     colours: [ProductColour('Tan', 0xFFB07D4F), _charcoal],
     stock: 21,
     sku: 'S13-W-BAG-006',
-    isFeatured: true,
+    isActive: false,
   ),
   Product(
     id: 'w7',
@@ -526,7 +527,7 @@ const seedProducts = <Product>[
   Product(
     id: 'k2',
     department: Department.kids,
-    categoryId: 'kids-jackets',
+    categoryId: 'kids-girls',
     brand: 'Manjit Collections',
     name: 'Kids Winter Jacket',
     description: 'Padded winter jacket with a snug hood and easy zip — warm without the bulk.',
@@ -541,7 +542,6 @@ const seedProducts = <Product>[
     sku: 'S13-K-JACK-002',
     isFeatured: true,
     isTrending: true,
-    isActive: false,
   ),
   Product(
     id: 'k3',
@@ -583,7 +583,7 @@ const seedProducts = <Product>[
   Product(
     id: 'k5',
     department: Department.kids,
-    categoryId: 'kids-girls',
+    categoryId: 'kids-sets',
     brand: 'Manjit Collections',
     name: 'Girls Festive Set',
     description: 'A twirl-ready festive set with soft lining and gentle elastic — pretty and comfortable.',
@@ -591,7 +591,7 @@ const seedProducts = <Product>[
     compareAtPaise: 189900,
     rating: 0,
     ratingCount: 0,
-    imageAsset: '$_img/kids-jacket-v2.jpg',
+    imageAsset: '$_img/kids-set-v2.jpg',
     sizes: _kidsSizes,
     colours: [_terracotta, _maroon],
     stock: 15,

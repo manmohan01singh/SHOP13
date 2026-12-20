@@ -173,7 +173,7 @@ class _ProductCardState extends ConsumerState<ProductCard> {
                             ),
                           ),
                           const SizedBox(height: 3),
-                          _CardPrice(product: product),
+                          ProductPriceLine(product: product),
                           if (product.colours.isNotEmpty) ...[
                             const SizedBox(height: 7),
                             _ColourDots(colours: product.colours),
@@ -263,6 +263,9 @@ class _AddButton extends ConsumerWidget {
       builder: (sheetContext) => _QuickAddSheet(product: product),
     );
     if (choice == null || !context.mounted || !product.inStock) return;
+    // Let the sheet finish closing so the fly-to-cart is visible.
+    await Future<void>.delayed(const Duration(milliseconds: 120));
+    if (!context.mounted) return;
     ref
         .read(shopProvider.notifier)
         .addToCart(product, size: choice.size, colourName: choice.colour);
@@ -332,11 +335,15 @@ class _QuickAddSheet extends StatefulWidget {
 
 class _QuickAddSheetState extends State<_QuickAddSheet> {
   String? _colour;
+  String? _size;
 
   @override
   void initState() {
     super.initState();
     _colour = widget.product.colours.firstOrNull?.name;
+    if (widget.product.sizes.length == 1) {
+      _size = widget.product.sizes.first;
+    }
   }
 
   @override
@@ -376,7 +383,7 @@ class _QuickAddSheetState extends State<_QuickAddSheet> {
                         ),
                       ),
                       const SizedBox(height: 4),
-                      _CardPrice(product: product),
+                      ProductPriceLine(product: product),
                       if (soldOut) ...[
                         const SizedBox(height: 4),
                         const Text(
@@ -459,18 +466,19 @@ class _QuickAddSheetState extends State<_QuickAddSheet> {
                     child: OutlinedButton(
                       onPressed: soldOut
                           ? null
-                          : () => Navigator.pop(context, (
-                              size: size,
-                              colour: _colour,
-                            )),
+                          : () => setState(() => _size = size),
                       style: OutlinedButton.styleFrom(
                         minimumSize: const Size(60, 48),
                         padding: const EdgeInsets.symmetric(horizontal: 16),
-                        foregroundColor: AppColors.charcoal,
                         disabledForegroundColor: AppColors.warmGrey,
                         backgroundColor: soldOut
                             ? AppColors.peach
+                            : _size == size
+                            ? AppColors.charcoal
                             : AppColors.white,
+                        foregroundColor: _size == size && !soldOut
+                            ? AppColors.white
+                            : AppColors.charcoal,
                         side: BorderSide(
                           color: soldOut
                               ? AppColors.border
@@ -503,6 +511,36 @@ class _QuickAddSheetState extends State<_QuickAddSheet> {
                 style: TextStyle(fontSize: 13, color: AppColors.warmGrey),
               ),
             ],
+            const SizedBox(height: 20),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(54),
+                  backgroundColor: AppColors.charcoal,
+                  foregroundColor: AppColors.white,
+                  disabledBackgroundColor: AppColors.peach,
+                  disabledForegroundColor: AppColors.warmGrey,
+                ),
+                onPressed: soldOut || _size == null
+                    ? null
+                    : () => Navigator.pop(context, (
+                        size: _size!,
+                        colour: _colour,
+                      )),
+                child: Text(
+                  soldOut
+                      ? 'Sold out'
+                      : _size == null
+                      ? 'Select a size'
+                      : 'Add to Bag · ${formatRupees(product.pricePaise)}',
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ),
           ],
         ),
       ),
@@ -510,8 +548,10 @@ class _QuickAddSheetState extends State<_QuickAddSheet> {
   }
 }
 
-class _CardPrice extends StatelessWidget {
-  const _CardPrice({required this.product});
+/// Single price line used by card, quick-add and search rows so
+/// grid and upsell/search can never show different prices.
+class ProductPriceLine extends StatelessWidget {
+  const ProductPriceLine({super.key, required this.product});
   final Product product;
 
   @override

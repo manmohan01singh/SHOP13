@@ -73,11 +73,14 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
             ShopLogo(fontSize: 19),
             SizedBox(width: 12),
             Expanded(
-              child: Text(
-                'Owner Dashboard',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'Owner Dashboard',
+                  maxLines: 1,
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17),
+                ),
               ),
             ),
           ],
@@ -261,8 +264,8 @@ class _OverviewTab extends ConsumerWidget {
                       ),
                       Text(
                         stats[i].$3,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
+                        maxLines: 3,
+                        softWrap: true,
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                     ],
@@ -310,13 +313,7 @@ class _OverviewTab extends ConsumerWidget {
                     color: AppColors.terracottaDark,
                   ),
                   const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      product.name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
+                  Expanded(child: Text(product.name, softWrap: true)),
                   Text(
                     product.stock == 0
                         ? 'Out of stock'
@@ -545,14 +542,13 @@ class _ProductsTabState extends ConsumerState<_ProductsTab> {
                     children: [
                       Text(
                         product.name,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
+                        softWrap: true,
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                       Text(
                         '${product.department.label} · ${product.sku}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                        maxLines: 2,
+                        softWrap: true,
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                       const SizedBox(height: 6),
@@ -631,7 +627,9 @@ class _ProductsTabState extends ConsumerState<_ProductsTab> {
   void _editProduct(BuildContext context, WidgetRef ref, Product? existing) {
     final admin = ref.read(adminProvider);
     final name = TextEditingController(text: existing?.name ?? '');
-    final brand = TextEditingController(text: existing?.brand ?? 'Manjit Collections');
+    final brand = TextEditingController(
+      text: existing?.brand ?? 'Manjit Collections',
+    );
     final description = TextEditingController(
       text: existing?.description ?? '',
     );
@@ -675,6 +673,7 @@ class _ProductsTabState extends ConsumerState<_ProductsTab> {
     Uint8List? pickedBytes;
     var pickedName = '';
     var saving = false;
+    String? error;
 
     showDialog<void>(
       context: context,
@@ -712,6 +711,7 @@ class _ProductsTabState extends ConsumerState<_ProductsTab> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    _DialogError(error),
                     // ---- Photo: pick from device or paste a URL ----
                     ClipRRect(
                       borderRadius: BorderRadius.circular(AppRadius.md),
@@ -724,7 +724,9 @@ class _ProductsTabState extends ConsumerState<_ProductsTab> {
                       ),
                     ),
                     const SizedBox(height: 10),
-                    Row(
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
                       children: [
                         FilledButton.icon(
                           onPressed: saving
@@ -744,8 +746,7 @@ class _ProductsTabState extends ConsumerState<_ProductsTab> {
                                 : 'Change photo',
                           ),
                         ),
-                        if (pickedBytes != null) ...[
-                          const SizedBox(width: 8),
+                        if (pickedBytes != null)
                           TextButton(
                             onPressed: () => setDialogState(() {
                               pickedBytes = null;
@@ -753,7 +754,6 @@ class _ProductsTabState extends ConsumerState<_ProductsTab> {
                             }),
                             child: const Text('Remove'),
                           ),
-                        ],
                       ],
                     ),
                     if (pickedName.isNotEmpty)
@@ -761,8 +761,8 @@ class _ProductsTabState extends ConsumerState<_ProductsTab> {
                         padding: const EdgeInsets.only(top: 6),
                         child: Text(
                           pickedName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                          maxLines: 2,
+                          softWrap: true,
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
                       ),
@@ -885,6 +885,7 @@ class _ProductsTabState extends ConsumerState<_ProductsTab> {
                       children: [
                         Expanded(
                           child: DropdownButtonFormField<Department>(
+                            isExpanded: true,
                             initialValue: department,
                             decoration: const InputDecoration(
                               labelText: 'Department',
@@ -904,6 +905,7 @@ class _ProductsTabState extends ConsumerState<_ProductsTab> {
                         const SizedBox(width: 12),
                         Expanded(
                           child: DropdownButtonFormField<String>(
+                            isExpanded: true,
                             initialValue: categoryId,
                             decoration: const InputDecoration(
                               labelText: 'Category',
@@ -1008,27 +1010,34 @@ class _ProductsTabState extends ConsumerState<_ProductsTab> {
                         final skuTaken = admin.products.any(
                           (p) => p.sku == skuValue && p.id != existing?.id,
                         );
-                        if (name.text.trim().length < 3 ||
-                            priceValue == null ||
-                            priceValue <= 0 ||
-                            (compareAt.text.trim().isNotEmpty &&
-                                (compareValue == null ||
-                                    compareValue <= priceValue)) ||
-                            stockValue == null ||
-                            stockValue < 0 ||
-                            categoryId == null ||
-                            sizeList.isEmpty ||
-                            colourList.isEmpty ||
-                            skuTaken) {
-                          showShopToast(
-                            context,
-                            skuTaken
-                                ? 'That SKU is already used by another product'
-                                : 'Check name, price, compare-at (above price), '
-                                      'stock, category, sizes and colours',
-                          );
+                        final problem = name.text.trim().length < 3
+                            ? 'Product name needs at least 3 characters.'
+                            : (priceValue == null || priceValue <= 0)
+                            ? 'Enter a price above ₹0 (whole rupees).'
+                            : (compareAt.text.trim().isNotEmpty &&
+                                  (compareValue == null ||
+                                      compareValue <= priceValue))
+                            ? 'Compare-at price must be higher than the '
+                                  'price, or leave it blank.'
+                            : (stockValue == null || stockValue < 0)
+                            ? 'Enter stock as 0 or more (0 = sold out).'
+                            : categoryId == null
+                            ? 'Pick a category for this product.'
+                            : sizeList.isEmpty
+                            ? 'Add at least one size, comma separated '
+                                  '(e.g. S, M, L).'
+                            : colourList.isEmpty
+                            ? 'Add at least one colour, comma separated '
+                                  '(e.g. Black, Cream).'
+                            : skuTaken
+                            ? 'That SKU is already used by another '
+                                  'product. Change it or leave it blank.'
+                            : null;
+                        if (problem != null) {
+                          setDialogState(() => error = problem);
                           return;
                         }
+                        setDialogState(() => error = null);
                         final category = categories.firstWhere(
                           (c) => c.id == categoryId,
                         );
@@ -1051,12 +1060,13 @@ class _ProductsTabState extends ConsumerState<_ProductsTab> {
                               );
                             } catch (_) {
                               if (dialogContext.mounted) {
-                                setDialogState(() => saving = false);
-                                showShopToast(
-                                  context,
-                                  'Photo upload failed — check Supabase '
-                                  'storage/admin login, then save again',
-                                );
+                                setDialogState(() {
+                                  saving = false;
+                                  error =
+                                      'Photo upload failed. Check Supabase '
+                                      'storage and admin login, then save '
+                                      'again. Nothing was saved yet.';
+                                });
                               }
                               return;
                             }
@@ -1075,7 +1085,7 @@ class _ProductsTabState extends ConsumerState<_ProductsTab> {
                           description: description.text.trim().isEmpty
                               ? 'New arrival at Manjit Collections.'
                               : description.text.trim(),
-                          pricePaise: priceValue * 100,
+                          pricePaise: priceValue! * 100,
                           compareAtPaise: compareValue == null
                               ? null
                               : compareValue * 100,
@@ -1085,7 +1095,7 @@ class _ProductsTabState extends ConsumerState<_ProductsTab> {
                           galleryAssets: [imageAsset],
                           sizes: sizeList,
                           colours: colourList,
-                          stock: stockValue,
+                          stock: stockValue!,
                           sku: skuValue,
                           isFeatured: isFeatured,
                           isNew: isNew,
@@ -1207,6 +1217,47 @@ class _MiniChip extends StatelessWidget {
   }
 }
 
+/// Inline dialog error. Validation used to go through a SnackBar,
+/// which renders UNDER the modal dialog — Save looked silent. This
+/// banner sits at the top of the dialog where the admin can see it,
+/// with the specific field that needs fixing, wrapping in full.
+class _DialogError extends StatelessWidget {
+  const _DialogError(this.message);
+  final String? message;
+
+  @override
+  Widget build(BuildContext context) {
+    if (message == null) return const SizedBox.shrink();
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.error.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        border: Border.all(color: AppColors.error),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.error_outline, color: AppColors.error, size: 20),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              message!,
+              style: const TextStyle(
+                color: AppColors.error,
+                fontWeight: FontWeight.w700,
+                height: 1.35,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Photo picker + preview + URL field used by category/banner editors.
 /// Picked bytes are handed to the caller; upload (or honest demo-mode
 /// preview-only handling) happens on save in the caller.
@@ -1247,7 +1298,9 @@ class _ImagePickerFieldState extends State<_ImagePickerField> {
           ),
         ),
         const SizedBox(height: 10),
-        Row(
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
           children: [
             FilledButton.icon(
               onPressed: () async {
@@ -1606,6 +1659,7 @@ class _CategoriesTab extends ConsumerWidget {
     Uint8List? pickedBytes;
     var pickedName = '';
     var saving = false;
+    String? error;
     showDialog<void>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
@@ -1618,6 +1672,7 @@ class _CategoriesTab extends ConsumerWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  _DialogError(error),
                   _ImagePickerField(
                     initialSource:
                         existing?.imageAsset ??
@@ -1640,6 +1695,7 @@ class _CategoriesTab extends ConsumerWidget {
                   ),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<Department>(
+                    isExpanded: true,
                     initialValue: department,
                     decoration: const InputDecoration(labelText: 'Department'),
                     items: [
@@ -1685,14 +1741,15 @@ class _CategoriesTab extends ConsumerWidget {
                                 c.id != existing?.id,
                           );
                       if (value.isEmpty || slug.isEmpty || duplicate) {
-                        showShopToast(
-                          context,
-                          duplicate
-                              ? 'That category already exists in this department'
-                              : 'Enter a category name',
+                        setDialogState(
+                          () => error = duplicate
+                              ? 'That category already exists in this '
+                                    'department. Use a different name.'
+                              : 'Enter a category name.',
                         );
                         return;
                       }
+                      setDialogState(() => error = null);
                       final categoryId =
                           existing?.id ??
                           '${department.name}-$slug-${DateTime.now().millisecondsSinceEpoch}';
@@ -1713,12 +1770,13 @@ class _CategoriesTab extends ConsumerWidget {
                             );
                           } catch (_) {
                             if (dialogContext.mounted) {
-                              setDialogState(() => saving = false);
-                              showShopToast(
-                                context,
-                                'Photo upload failed — check Supabase '
-                                'storage/admin login, then save again',
-                              );
+                              setDialogState(() {
+                                saving = false;
+                                error =
+                                    'Photo upload failed. Check Supabase '
+                                    'storage and admin login, then save '
+                                    'again. Nothing was saved yet.';
+                              });
                             }
                             return;
                           }
@@ -1911,7 +1969,7 @@ class _PromotionsTab extends ConsumerWidget {
                   banner.id;
               return Container(
                 margin: const EdgeInsets.only(bottom: 12),
-                height: 104,
+                height: 132,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(AppRadius.lg),
                 ),
@@ -1967,15 +2025,16 @@ class _PromotionsTab extends ConsumerWidget {
                       ),
                     ),
                     Padding(
-                      padding: const EdgeInsets.all(18),
+                      // Right padding keeps title clear of edit/delete.
+                      padding: const EdgeInsets.fromLTRB(18, 18, 104, 18),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Text(
                             banner.title.replaceAll('\n', ' '),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
+                            maxLines: 3,
+                            softWrap: true,
                             style: const TextStyle(
                               color: AppColors.white,
                               fontWeight: FontWeight.w800,
@@ -1984,8 +2043,8 @@ class _PromotionsTab extends ConsumerWidget {
                           ),
                           Text(
                             '${banner.department.label} · ${shown ? 'Shown on home now' : 'Waiting — newer banner is showing'}',
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
+                            maxLines: 3,
+                            softWrap: true,
                             style: const TextStyle(color: AppColors.peach),
                           ),
                         ],
@@ -2011,6 +2070,7 @@ class _PromotionsTab extends ConsumerWidget {
     final minSubtotal = TextEditingController(
       text: '${(existing?.minSubtotalPaise ?? 99900) ~/ 100}',
     );
+    final error = ValueNotifier<String?>(null);
     showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -2019,6 +2079,10 @@ class _PromotionsTab extends ConsumerWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              ValueListenableBuilder<String?>(
+                valueListenable: error,
+                builder: (_, message, _) => _DialogError(message),
+              ),
               TextField(
                 controller: code,
                 textCapitalization: TextCapitalization.characters,
@@ -2068,33 +2132,35 @@ class _PromotionsTab extends ConsumerWidget {
               final percentValue = int.tryParse(percent.text.trim());
               final maxValue = int.tryParse(maxDiscount.text.trim());
               final minValue = int.tryParse(minSubtotal.text.trim());
-              if (codeValue.isEmpty ||
-                  percentValue == null ||
-                  percentValue < 1 ||
-                  percentValue > 100 ||
-                  maxValue == null ||
-                  maxValue <= 0 ||
-                  minValue == null ||
-                  minValue < 0 ||
-                  ref
-                      .read(adminProvider)
-                      .coupons
-                      .any(
-                        (c) => c.code == codeValue && c.code != existing?.code,
-                      )) {
-                showShopToast(
-                  context,
-                  'Use a new code, 1–100% off, and valid amounts',
-                );
+              final duplicateCode = ref
+                  .read(adminProvider)
+                  .coupons
+                  .any((c) => c.code == codeValue && c.code != existing?.code);
+              final problem = codeValue.isEmpty
+                  ? 'Enter a coupon code (e.g. DIWALI20).'
+                  : duplicateCode
+                  ? 'That code already exists. Use a different code.'
+                  : (percentValue == null ||
+                        percentValue < 1 ||
+                        percentValue > 100)
+                  ? 'Percent off must be between 1 and 100.'
+                  : (maxValue == null || maxValue <= 0)
+                  ? 'Enter a max discount above ₹0.'
+                  : (minValue == null || minValue < 0)
+                  ? 'Enter a minimum subtotal of ₹0 or more.'
+                  : null;
+              if (problem != null) {
+                error.value = problem;
                 return;
               }
+              error.value = null;
               final coupon = Coupon(
                 code: codeValue,
                 description:
                     '$percentValue% off up to ₹$maxValue on orders above ₹$minValue',
-                percentOff: percentValue,
-                maxDiscountPaise: maxValue * 100,
-                minSubtotalPaise: minValue * 100,
+                percentOff: percentValue!,
+                maxDiscountPaise: maxValue! * 100,
+                minSubtotalPaise: minValue! * 100,
               );
               if (existing == null) {
                 ref.read(adminProvider.notifier).addCoupon(coupon);
@@ -2114,6 +2180,7 @@ class _PromotionsTab extends ConsumerWidget {
       for (final c in [code, percent, maxDiscount, minSubtotal]) {
         c.dispose();
       }
+      error.dispose();
     });
   }
 
@@ -2133,6 +2200,7 @@ class _PromotionsTab extends ConsumerWidget {
     Uint8List? pickedBytes;
     var pickedName = '';
     var saving = false;
+    String? error;
     showDialog<void>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
@@ -2153,6 +2221,7 @@ class _PromotionsTab extends ConsumerWidget {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    _DialogError(error),
                     _ImagePickerField(
                       initialSource:
                           existing?.imageAsset ??
@@ -2189,6 +2258,7 @@ class _PromotionsTab extends ConsumerWidget {
                       children: [
                         Expanded(
                           child: DropdownButtonFormField<Department>(
+                            isExpanded: true,
                             initialValue: department,
                             decoration: const InputDecoration(
                               labelText: 'Department',
@@ -2208,6 +2278,7 @@ class _PromotionsTab extends ConsumerWidget {
                         const SizedBox(width: 12),
                         Expanded(
                           child: DropdownButtonFormField<String>(
+                            isExpanded: true,
                             initialValue: categorySlug,
                             decoration: const InputDecoration(
                               labelText: 'Opens category',
@@ -2243,9 +2314,12 @@ class _PromotionsTab extends ConsumerWidget {
                     ? null
                     : () async {
                         if (title.text.trim().isEmpty) {
-                          showShopToast(context, 'Enter a headline');
+                          setDialogState(
+                            () => error = 'Enter a banner headline.',
+                          );
                           return;
                         }
+                        setDialogState(() => error = null);
                         final bannerId =
                             existing?.id ??
                             'banner-${DateTime.now().millisecondsSinceEpoch}';
@@ -2266,12 +2340,13 @@ class _PromotionsTab extends ConsumerWidget {
                               );
                             } catch (_) {
                               if (dialogContext.mounted) {
-                                setDialogState(() => saving = false);
-                                showShopToast(
-                                  context,
-                                  'Photo upload failed — check Supabase '
-                                  'storage/admin login, then save again',
-                                );
+                                setDialogState(() {
+                                  saving = false;
+                                  error =
+                                      'Photo upload failed. Check Supabase '
+                                      'storage and admin login, then save '
+                                      'again. Nothing was saved yet.';
+                                });
                               }
                               return;
                             }

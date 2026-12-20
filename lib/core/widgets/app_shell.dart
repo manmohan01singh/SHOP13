@@ -55,6 +55,10 @@ class AppShell extends StatelessWidget {
   }
 }
 
+/// Stitched clothing-label nav (owner choice, Option C): white fabric
+/// bar, dashed stitch inner border, stitch dividers between tabs,
+/// selected tab is a black sewn-on patch with white stitching.
+/// Painted dashes only — no blur, no per-frame cost.
 class _MobileNav extends StatelessWidget {
   const _MobileNav({required this.index});
   final int index;
@@ -68,142 +72,105 @@ class _MobileNav extends StatelessWidget {
       (Icons.inventory_2_outlined, Icons.inventory_2, 'Orders'),
       (Icons.person_outline, Icons.person, 'Profile'),
     ];
-    // Floating glass bar: detached from the bottom edge, blur-look
-    // translucent gradient. NOT a real BackdropFilter — that caused
-    // sticky scroll and black tiles on the owner's phone; this gives
-    // the same frosted look with zero per-frame cost.
     return SafeArea(
       top: false,
       child: Container(
-        // Narrower side margins (was 46): labels like Profile/
-        // Categories were truncating at the pill edge.
-        margin: const EdgeInsets.fromLTRB(20, 0, 20, 10),
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    AppColors.white.withValues(alpha: 0.96),
-                    const Color(0xFFF2F2F2).withValues(alpha: 0.96),
-                  ],
-                ),
-                borderRadius: BorderRadius.circular(28),
-                border: Border.all(color: const Color(0xFFE7E7E7)),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x26111111),
-                    blurRadius: 20,
-                    offset: Offset(0, 10),
-                  ),
-                ],
-              ),
-              child: Row(
-                children: [
-                  for (var i = 0; i < items.length; i++)
-                    Expanded(
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(AppRadius.md),
-                        // Categories opens the Bluorng-style menu sheet.
-                        onTap: () => i == 1
-                            ? showShopMenu(context)
-                            : context.go(AppShell._routes[i]),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Container(
-                              width: 34,
-                              height: 34,
-                              decoration: BoxDecoration(
-                                color: index == i
-                                    ? AppColors.charcoal
-                                    : Colors.transparent,
-                                shape: BoxShape.circle,
-                              ),
-                              child: Icon(
+        margin: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+        decoration: BoxDecoration(
+          color: AppColors.white,
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: const Color(0xFFDCDCDC)),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x2A111111),
+              blurRadius: 18,
+              offset: Offset(0, 8),
+            ),
+          ],
+        ),
+        child: CustomPaint(
+          foregroundPainter: const _StitchPainter(
+            color: Color(0xFFB9B9B9),
+            radius: 20,
+            inset: 5,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(7),
+            child: Row(
+              children: [
+                for (var i = 0; i < items.length; i++) ...[
+                  if (i > 0)
+                    const SizedBox(
+                      height: 44,
+                      child: CustomPaint(
+                        size: Size(1, 44),
+                        painter: _StitchDividerPainter(),
+                      ),
+                    ),
+                  Expanded(
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(17),
+                      onTap: () => i == 1
+                          ? showShopMenu(context)
+                          : context.go(AppShell._routes[i]),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        decoration: index == i
+                            ? BoxDecoration(
+                                color: AppColors.charcoal,
+                                borderRadius: BorderRadius.circular(17),
+                                boxShadow: const [
+                                  BoxShadow(
+                                    color: Color(0x33111111),
+                                    blurRadius: 8,
+                                    offset: Offset(0, 3),
+                                  ),
+                                ],
+                              )
+                            : null,
+                        child: CustomPaint(
+                          foregroundPainter: index == i
+                              ? const _StitchPainter(
+                                  color: Color(0xFF9A9A9A),
+                                  radius: 14,
+                                  inset: 4,
+                                )
+                              : null,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
                                 index == i ? items[i].$2 : items[i].$1,
-                                size: 21,
+                                size: 22,
                                 color: index == i
                                     ? AppColors.white
                                     : AppColors.charcoal,
                               ),
-                            ),
-                            const SizedBox(height: 3),
-                            // Label never truncates: scales to fit its slot
-                            // instead of cutting to "Profil"/"Categorie…".
-                            FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text(
-                                items[i].$3,
-                                maxLines: 1,
-                                softWrap: false,
-                                style: TextStyle(
-                                  fontSize: 10.5,
-                                  fontWeight: index == i
-                                      ? FontWeight.w800
-                                      : FontWeight.w500,
-                                  color: AppColors.charcoal,
+                              const SizedBox(height: 3),
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  items[i].$3,
+                                  maxLines: 1,
+                                  softWrap: false,
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: index == i
+                                        ? FontWeight.w700
+                                        : FontWeight.w500,
+                                    color: index == i
+                                        ? AppColors.white
+                                        : AppColors.warmGrey,
+                                  ),
                                 ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     ),
-                ],
-              ),
-            ),
-            // Bag badge on the nav (audit P0-13): only when the bag
-            // has items; taps through to the bag. Own consumer so
-            // cart changes rebuild only this pill.
-            const Positioned(top: -12, right: -6, child: _NavBagBadge()),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Small bag pill overlapping the floating nav's top-right corner.
-class _NavBagBadge extends ConsumerWidget {
-  const _NavBagBadge();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final cartCount = ref.watch(shopProvider.select((s) => s.cartCount));
-    if (cartCount == 0) return const SizedBox.shrink();
-    return Semantics(
-      button: true,
-      label: 'Bag, $cartCount item${cartCount == 1 ? '' : 's'}',
-      child: Material(
-        color: AppColors.charcoal,
-        shape: const StadiumBorder(),
-        child: InkWell(
-          customBorder: const StadiumBorder(),
-          onTap: () => context.go('/cart'),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(
-                  Icons.shopping_bag_outlined,
-                  size: 16,
-                  color: AppColors.white,
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  '$cartCount',
-                  style: const TextStyle(
-                    color: AppColors.white,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w800,
                   ),
-                ),
+                ],
               ],
             ),
           ),
@@ -211,6 +178,65 @@ class _NavBagBadge extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Dashed stitch line inset inside a rounded rect (the inner border).
+class _StitchPainter extends CustomPainter {
+  const _StitchPainter({
+    required this.color,
+    required this.radius,
+    required this.inset,
+  });
+  final Color color;
+  final double radius;
+  final double inset;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Rect.fromLTWH(
+      inset,
+      inset,
+      size.width - inset * 2,
+      size.height - inset * 2,
+    );
+    final path = Path()
+      ..addRRect(RRect.fromRectAndRadius(rect, Radius.circular(radius)));
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.1;
+    for (final metric in path.computeMetrics()) {
+      var d = 0.0;
+      while (d < metric.length) {
+        canvas.drawPath(metric.extractPath(d, d + 5), paint);
+        d += 9;
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_StitchPainter old) =>
+      old.color != color || old.radius != radius || old.inset != inset;
+}
+
+/// Vertical dashed stitch divider between tabs.
+class _StitchDividerPainter extends CustomPainter {
+  const _StitchDividerPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = const Color(0xFFCFCFCF)
+      ..strokeWidth = 1.1;
+    var y = 2.0;
+    while (y < size.height - 4) {
+      canvas.drawLine(Offset(0.5, y), Offset(0.5, y + 5), paint);
+      y += 9;
+    }
+  }
+
+  @override
+  bool shouldRepaint(_StitchDividerPainter old) => false;
 }
 
 class _DesktopHeader extends ConsumerWidget {
@@ -422,9 +448,8 @@ class _ShopMenuSheet extends ConsumerWidget {
                 const ShopLogo(),
                 const Spacer(),
                 IconButton(
-                  tooltip: 'Close menu',
                   onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.close),
+                  icon: const Icon(Icons.close, semanticLabel: 'Close menu'),
                 ),
               ],
             ),
@@ -514,6 +539,41 @@ class _ShopMenuSheet extends ConsumerWidget {
               icon: Icons.person_outline,
               label: 'Profile',
               onTap: () => go('/profile'),
+            ),
+            const SizedBox(height: AppSpacing.xl),
+            const Divider(),
+            const SizedBox(height: AppSpacing.md),
+            const Text(
+              'Follow Manjit Collections',
+              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final (icon, name) in const [
+                  (Icons.camera_alt_outlined, 'Instagram'),
+                  (Icons.facebook, 'Facebook'),
+                  (Icons.play_circle_outline, 'YouTube'),
+                  (Icons.chat_bubble_outline, 'WhatsApp'),
+                ])
+                  ActionChip(
+                    avatar: Icon(icon, size: 18, color: AppColors.charcoal),
+                    label: Text(name),
+                    backgroundColor: AppColors.white,
+                    side: const BorderSide(color: AppColors.border),
+                    onPressed: () => showShopToast(
+                      context,
+                      'Manjit Collections on $name — coming soon',
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            const Text(
+              '© 2026 Manjit Collections',
+              style: TextStyle(color: AppColors.warmGrey, fontSize: 12),
             ),
           ],
         ),

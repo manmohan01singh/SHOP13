@@ -55,6 +55,28 @@ class _CartScreenState extends ConsumerState<CartScreen> {
     );
   }
 
+  final _prunedKeys = <String>{};
+
+  void _prunePhantomItems(List<Product> products, List<CartItem> cart) {
+    // Principal FAIL: a stale persisted item whose product no longer
+    // exists sat in the bag as "unavailable" forever. Prune only
+    // missing-id items; inactive/out-of-stock keep their tile.
+    final ids = products.map((p) => p.id).toSet();
+    final phantom = cart
+        .where((c) => !ids.contains(c.productId) && _prunedKeys.add(c.key))
+        .toList();
+    if (phantom.isEmpty) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      for (final item in phantom) {
+        ref.read(shopProvider.notifier).removeFromCart(item.key);
+      }
+      ScaffoldMessenger.of(context).clearSnackBars();
+      ScaffoldMessenger.of(context).clearSnackBars();
+      showShopToast(context, 'An unavailable item was removed from your bag');
+    });
+  }
+
   Widget _buildBag(
     BuildContext context,
     List<Product> products,
@@ -64,6 +86,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
     Coupon? appliedCoupon,
     bool desktop,
   ) {
+    _prunePhantomItems(products, cart);
     final byId = {for (final p in products) p.id: p};
     final totals = cartTotals(cart, products, appliedCoupon);
 
@@ -75,7 +98,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
           AppSpacing.page,
           AppSpacing.page,
           AppSpacing.page,
-          AppSpacing.bottomNavClearance,
+          144,
         ),
         children: [
           Semantics(
@@ -209,7 +232,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
         AppSpacing.page,
         AppSpacing.page,
         AppSpacing.page,
-        AppSpacing.bottomNavClearance,
+        144,
       ),
       child: desktop
           ? Row(
@@ -265,6 +288,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
     ref.read(shopProvider.notifier).applyCoupon(coupon);
     _couponController.clear();
     setState(() => _couponError = null);
+    ScaffoldMessenger.of(context).clearSnackBars();
     showShopToast(
       context,
       '${coupon.code} applied — you saved ${formatRupees(coupon.discountFor(subtotal))}',
@@ -338,9 +362,6 @@ class _CartTile extends ConsumerWidget {
                           // Audit P1-3/P1-1: 44dp steppers with labels;
                           // minus at 1 removes with Undo, never silently.
                           IconButton(
-                            tooltip: item.quantity == 1
-                                ? 'Remove ${product.name}'
-                                : 'Decrease quantity of ${product.name}',
                             onPressed: () {
                               if (item.quantity == 1) {
                                 _removeWithUndo(context, ref);
@@ -353,7 +374,13 @@ class _CartTile extends ConsumerWidget {
                                     );
                               }
                             },
-                            icon: const Icon(Icons.remove, size: 19),
+                            icon: Icon(
+                              Icons.remove,
+                              size: 19,
+                              semanticLabel: item.quantity == 1
+                                  ? 'Remove ${product.name}'
+                                  : 'Decrease quantity of ${product.name}',
+                            ),
                           ),
                           Semantics(
                             liveRegion: true,
@@ -372,7 +399,6 @@ class _CartTile extends ConsumerWidget {
                             ),
                           ),
                           IconButton(
-                            tooltip: 'Increase quantity of ${product.name}',
                             onPressed: item.quantity < product.stock
                                 ? () => ref
                                       .read(shopProvider.notifier)
@@ -381,7 +407,12 @@ class _CartTile extends ConsumerWidget {
                                         item.quantity + 1,
                                       )
                                 : null,
-                            icon: const Icon(Icons.add, size: 19),
+                            icon: Icon(
+                              Icons.add,
+                              size: 19,
+                              semanticLabel:
+                                  'Increase quantity of ${product.name}',
+                            ),
                           ),
                         ],
                       ),
@@ -412,9 +443,12 @@ class _CartTile extends ConsumerWidget {
             ),
           ),
           IconButton(
-            tooltip: 'Remove ${product.name} from bag',
             onPressed: () => _removeWithUndo(context, ref),
-            icon: const Icon(Icons.delete_outline, color: AppColors.warmGrey),
+            icon: Icon(
+              Icons.delete_outline,
+              color: AppColors.warmGrey,
+              semanticLabel: 'Remove ${product.name} from bag',
+            ),
           ),
         ],
       ),
@@ -425,6 +459,7 @@ class _CartTile extends ConsumerWidget {
 extension on _CartTile {
   void _removeWithUndo(BuildContext context, WidgetRef ref) {
     ref.read(shopProvider.notifier).removeFromCart(item.key);
+    ScaffoldMessenger.of(context).clearSnackBars();
     showShopToast(
       context,
       '${product.name} removed',
@@ -828,6 +863,7 @@ class _MiniProductCard extends ConsumerWidget {
       if (size == null || !context.mounted) return;
     }
     ref.read(shopProvider.notifier).addToCart(product, size: size);
+    ScaffoldMessenger.of(context).clearSnackBars();
     showShopToast(
       context,
       'Added to bag',
@@ -867,7 +903,6 @@ class _MiniProductCard extends ConsumerWidget {
             children: [
               Expanded(child: PriceText(product: product)),
               IconButton(
-                tooltip: 'Add ${product.name} to bag',
                 onPressed: product.inStock
                     ? () => _quickAdd(context, ref)
                     : null,
@@ -876,7 +911,11 @@ class _MiniProductCard extends ConsumerWidget {
                   foregroundColor: AppColors.white,
                   minimumSize: const Size(44, 44),
                 ),
-                icon: const Icon(Icons.add, size: 20),
+                icon: Icon(
+                  Icons.add,
+                  size: 20,
+                  semanticLabel: 'Add ${product.name} to bag',
+                ),
               ),
             ],
           ),

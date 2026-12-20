@@ -58,6 +58,7 @@ class _ListingScreenState extends ConsumerState<ListingScreen> {
   final Set<String> _colours = {};
   bool _inStockOnly = false;
   bool _discountOnly = false;
+  bool _searchAutoOpened = false;
 
   @override
   void initState() {
@@ -279,6 +280,23 @@ class _ListingScreenState extends ConsumerState<ListingScreen> {
                           onAction: () =>
                               context.go('/shop/${widget.department.name}/all'),
                         );
+                      }
+                      // Home search routes here with focusSearch=1:
+                      // open the search sheet straight away, once.
+                      if (widget.focusSearch && !_searchAutoOpened) {
+                        _searchAutoOpened = true;
+                        WidgetsBinding.instance.addPostFrameCallback((_) {
+                          if (!mounted) return;
+                          _showSearch(
+                            allProducts,
+                            departmentCategories,
+                            {for (final c in categories) c.id: c.name},
+                            hiddenCategoryIds: {
+                              for (final c in categories)
+                                if (!c.isActive) c.id,
+                            },
+                          );
+                        });
                       }
                       final products = _apply(
                         allProducts,
@@ -819,6 +837,9 @@ class _ListingScreenState extends ConsumerState<ListingScreen> {
                                       label: Text(sort.label),
                                       selected: localSort == sort,
                                       showCheckmark: false,
+                                      selectedColor: AppColors.charcoal,
+                                      backgroundColor: AppColors.peach,
+                                      side: BorderSide.none,
                                       materialTapTargetSize:
                                           MaterialTapTargetSize.padded,
                                       labelStyle: TextStyle(
@@ -882,6 +903,16 @@ class _ListingScreenState extends ConsumerState<ListingScreen> {
                                     FilterChip(
                                       label: Text(size),
                                       selected: localSizes.contains(size),
+                                      selectedColor: AppColors.charcoal,
+                                      backgroundColor: AppColors.peach,
+                                      checkmarkColor: AppColors.white,
+                                      side: BorderSide.none,
+                                      labelStyle: TextStyle(
+                                        fontWeight: FontWeight.w600,
+                                        color: localSizes.contains(size)
+                                            ? AppColors.white
+                                            : AppColors.charcoal,
+                                      ),
                                       materialTapTargetSize:
                                           MaterialTapTargetSize.padded,
                                       onSelected: (selected) => setDrawerState(
@@ -922,6 +953,16 @@ class _ListingScreenState extends ConsumerState<ListingScreen> {
                                       ),
                                       label: Text(colour),
                                       selected: localColours.contains(colour),
+                                      selectedColor: AppColors.charcoal,
+                                      backgroundColor: AppColors.peach,
+                                      checkmarkColor: AppColors.white,
+                                      side: BorderSide.none,
+                                      labelStyle: TextStyle(
+                                        fontWeight: FontWeight.w600,
+                                        color: localColours.contains(colour)
+                                            ? AppColors.white
+                                            : AppColors.charcoal,
+                                      ),
                                       materialTapTargetSize:
                                           MaterialTapTargetSize.padded,
                                       onSelected: (selected) => setDrawerState(
@@ -1045,6 +1086,9 @@ class _CategoryChip extends StatelessWidget {
         label: Text(count == null ? label : '$label · $count'),
         selected: selected,
         showCheckmark: false,
+        selectedColor: AppColors.charcoal,
+        backgroundColor: AppColors.peach,
+        side: BorderSide.none,
         materialTapTargetSize: MaterialTapTargetSize.padded,
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
         labelStyle: TextStyle(
@@ -1213,13 +1257,7 @@ class _SearchSheetState extends State<_SearchSheet> {
                     ),
                   ),
                   const SizedBox(height: 3),
-                  Text(
-                    formatRupees(product.pricePaise),
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
+                  ProductPriceLine(product: product),
                 ],
               ),
             ),

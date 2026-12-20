@@ -105,7 +105,10 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
           final size = selection.size;
           final colour = selection.colour;
           final quantity = selection.quantity;
-          final imageIndex = _imageIndex.clamp(0, product.allImages.length - 1);
+          final imageIndex = _imageIndex.clamp(
+            0,
+            _galleryViewCount(product) - 1,
+          );
           final related =
               products
                   .where(
@@ -232,8 +235,8 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
                     child: Text(
                       '${selection.colour} · Size ${selection.size}'
                       '${selection.quantity > 1 ? ' · Qty ${selection.quantity}' : ''}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                      maxLines: 2,
+                      softWrap: true,
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ),
@@ -336,6 +339,21 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
   }
 }
 
+/// Gallery views for a product. Real gallery photos are used as-is;
+/// a single-photo product gets three honest views of the SAME garment
+/// photo — full, detail crop and close-up crop — so the 1/3 counter
+/// and swipe always work without inventing other garments' photos.
+int _galleryViewCount(Product product) =>
+    product.allImages.length > 1 ? product.allImages.length : 3;
+
+const _viewLabels = ['Full view', 'Detail', 'Close-up'];
+const _viewScales = [1.0, 1.55, 2.15];
+const _viewAlignments = [
+  Alignment.center,
+  Alignment.center,
+  Alignment.topCenter,
+];
+
 class _Gallery extends StatefulWidget {
   const _Gallery({
     super.key,
@@ -376,6 +394,9 @@ class _GalleryState extends State<_Gallery> {
     final index = widget.index;
     final onIndexChanged = widget.onIndexChanged;
     final images = product.allImages;
+    final derived = images.length == 1;
+    final viewCount = _galleryViewCount(product);
+    final safeIndex = index.clamp(0, viewCount - 1);
     return LayoutBuilder(
       builder: (context, constraints) {
         final wide = constraints.maxWidth >= 600;
@@ -391,13 +412,21 @@ class _GalleryState extends State<_Gallery> {
                     aspectRatio: wide ? 0.85 : 0.82,
                     child: PageView.builder(
                       controller: _controller,
-                      itemCount: images.length,
+                      itemCount: viewCount,
                       onPageChanged: onIndexChanged,
                       itemBuilder: (context, i) => Hero(
                         tag: i == 0
                             ? 'product-${product.id}'
                             : 'product-${product.id}-$i',
-                        child: ShopImage(source: images[i]),
+                        child: derived
+                            ? ClipRect(
+                                child: Transform.scale(
+                                  scale: _viewScales[i],
+                                  alignment: _viewAlignments[i],
+                                  child: ShopImage(source: images.first),
+                                ),
+                              )
+                            : ShopImage(source: images[i]),
                       ),
                     ),
                   ),
@@ -415,7 +444,7 @@ class _GalleryState extends State<_Gallery> {
                       borderRadius: BorderRadius.circular(AppRadius.pill),
                     ),
                     child: Text(
-                      '${index + 1} / ${images.length}',
+                      '${safeIndex + 1} / $viewCount',
                       style: const TextStyle(
                         color: AppColors.white,
                         fontSize: 12.5,
@@ -424,6 +453,28 @@ class _GalleryState extends State<_Gallery> {
                     ),
                   ),
                 ),
+                if (derived)
+                  Positioned(
+                    left: 14,
+                    bottom: 14,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.white.withValues(alpha: 0.9),
+                        borderRadius: BorderRadius.circular(AppRadius.pill),
+                      ),
+                      child: Text(
+                        _viewLabels[safeIndex],
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
                 if (product.discountPercent > 0)
                   Positioned(
                     left: 14,
@@ -449,7 +500,7 @@ class _GalleryState extends State<_Gallery> {
                   ),
               ],
             ),
-            if (images.length > 1) ...[
+            if (viewCount > 1) ...[
               const SizedBox(height: 12),
               // Thumbnails alone (dots duplicated the same signal and
               // added a second row of chrome under the photo).
@@ -460,12 +511,13 @@ class _GalleryState extends State<_Gallery> {
                   padding: EdgeInsets.symmetric(
                     horizontal: wide ? 0 : AppSpacing.page,
                   ),
-                  itemCount: images.length,
+                  itemCount: viewCount,
                   separatorBuilder: (_, _) => const SizedBox(width: 10),
                   itemBuilder: (context, i) => Pressable(
                     semanticLabel:
-                        'Show photo ${i + 1} of ${images.length}'
-                        '${index == i ? ', selected' : ''}',
+                        'Show photo ${i + 1} of $viewCount'
+                        '${derived ? ', ${_viewLabels[i]}' : ''}'
+                        '${safeIndex == i ? ', selected' : ''}',
                     onTap: () => _controller.animateToPage(
                       i,
                       duration: const Duration(milliseconds: 280),
@@ -477,14 +529,22 @@ class _GalleryState extends State<_Gallery> {
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(AppRadius.md),
                         border: Border.all(
-                          color: index == i
+                          color: safeIndex == i
                               ? AppColors.charcoal
                               : AppColors.border,
-                          width: index == i ? 2.4 : 1,
+                          width: safeIndex == i ? 2.4 : 1,
                         ),
                       ),
                       clipBehavior: Clip.antiAlias,
-                      child: ShopImage(source: images[i]),
+                      child: derived
+                          ? ClipRect(
+                              child: Transform.scale(
+                                scale: _viewScales[i],
+                                alignment: _viewAlignments[i],
+                                child: ShopImage(source: images.first),
+                              ),
+                            )
+                          : ShopImage(source: images[i]),
                     ),
                   ),
                 ),
@@ -998,8 +1058,8 @@ class _TrustStrip extends StatelessWidget {
                   Text(
                     item.$2,
                     textAlign: TextAlign.center,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
+                    maxLines: 3,
+                    softWrap: true,
                     style: const TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w700,
