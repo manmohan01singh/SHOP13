@@ -231,22 +231,9 @@ class _FloatingButtons extends ConsumerWidget {
         opacity: collapsed ? 1 : 0,
         child: IgnorePointer(
           ignoring: !collapsed,
-          // Solid backing so floating icons never sit raw over
-          // scrolled content (principal: icons dhakde ne).
-          child: Container(
+          // Owner: no header bar on scroll, only floating buttons.
+          child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
-            decoration: BoxDecoration(
-              color: AppColors.white.withValues(alpha: 0.94),
-              borderRadius: BorderRadius.circular(AppRadius.pill),
-              border: Border.all(color: AppColors.border),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x1A111111),
-                  blurRadius: 14,
-                  offset: Offset(0, 5),
-                ),
-              ],
-            ),
             child: Row(
               children: [
                 // Honest chrome (audit P1-7): this goes to Profile, so
@@ -650,12 +637,26 @@ class _DepartmentSelector extends StatelessWidget {
       children: [
         for (final department in Department.values) ...[
           Expanded(
-            child: Pressable(
-              onTap: () => onChanged(department),
-              child: _DepartmentPill(
-                selected: selected == department,
-                label: department.label,
-                department: department,
+            child: Builder(
+              builder: (pillContext) => Pressable(
+                onTap: () {
+                  // Circular magic: colour wave expands from the
+                  // tapped pill in every direction.
+                  final box = pillContext.findRenderObject() as RenderBox?;
+                  if (box != null && box.hasSize) {
+                    _colourWave(
+                      pillContext,
+                      box.localToGlobal(box.size.center(Offset.zero)),
+                      department == Department.kids,
+                    );
+                  }
+                  onChanged(department);
+                },
+                child: _DepartmentPill(
+                  selected: selected == department,
+                  label: department.label,
+                  department: department,
+                ),
               ),
             ),
           ),
@@ -1774,4 +1775,119 @@ class _HomeFooterState extends State<_HomeFooter> {
       ),
     );
   }
+}
+
+/// Mesmerizing circular colour wave from the department pill:
+/// pastel for Kids, white wash back for Men/Women.
+void _colourWave(BuildContext context, Offset center, bool kids) {
+  final overlay = Overlay.maybeOf(context, rootOverlay: true);
+  if (overlay == null) return;
+  late OverlayEntry entry;
+  entry = OverlayEntry(
+    builder: (_) =>
+        _ColourWave(center: center, kids: kids, onDone: () => entry.remove()),
+  );
+  overlay.insert(entry);
+}
+
+class _ColourWave extends StatefulWidget {
+  const _ColourWave({
+    required this.center,
+    required this.kids,
+    required this.onDone,
+  });
+  final Offset center;
+  final bool kids;
+  final VoidCallback onDone;
+
+  @override
+  State<_ColourWave> createState() => _ColourWaveState();
+}
+
+class _ColourWaveState extends State<_ColourWave>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  )..forward().whenComplete(widget.onDone);
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    final maxR = size.longestSide * 1.2;
+    return IgnorePointer(
+      child: AnimatedBuilder(
+        animation: _c,
+        builder: (context, _) {
+          final t = Curves.easeInOutCubic.transform(_c.value);
+          final fade = _c.value < 0.7
+              ? 1.0
+              : 1 - ((_c.value - 0.7) / 0.3).clamp(0.0, 1.0);
+          return CustomPaint(
+            size: size,
+            painter: _WavePainter(
+              center: widget.center,
+              radius: maxR * t,
+              kids: widget.kids,
+              alpha: 0.55 * fade,
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _WavePainter extends CustomPainter {
+  const _WavePainter({
+    required this.center,
+    required this.radius,
+    required this.kids,
+    required this.alpha,
+  });
+  final Offset center;
+  final double radius;
+  final bool kids;
+  final double alpha;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final colors = kids
+        ? [
+            const Color(0xFFBFE0FF),
+            const Color(0xFFFFE3EC),
+            const Color(0xFFFFF3C9),
+          ]
+        : [
+            const Color(0xFFFFFFFF),
+            const Color(0xFFF1F1F1),
+            const Color(0xFFFFFFFF),
+          ];
+    final paint = Paint()
+      ..shader = RadialGradient(
+        colors: [for (final c in colors) c.withValues(alpha: alpha)],
+        stops: const [0, 0.65, 1],
+      ).createShader(Rect.fromCircle(center: center, radius: radius));
+    canvas.drawCircle(center, radius, paint);
+    // Bright leading edge so the wavefront reads as it travels.
+    canvas.drawCircle(
+      center,
+      radius,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3
+        ..color = (kids ? const Color(0xFF7FB3E8) : AppColors.charcoal)
+            .withValues(alpha: alpha * 0.9),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_WavePainter old) =>
+      old.radius != radius || old.alpha != alpha;
 }
