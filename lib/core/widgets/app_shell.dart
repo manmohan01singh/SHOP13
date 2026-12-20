@@ -84,7 +84,6 @@ class _MobileNav extends ConsumerWidget {
       (Icons.person_outline, 'Profile'),
     ];
     // Bag badge only: cart changes rebuild just this nav (P0-4).
-    final cartCount = ref.watch(shopProvider.select((s) => s.cartCount));
     return SafeArea(
       top: false,
       child: Stack(
@@ -208,45 +207,6 @@ class _MobileNav extends ConsumerWidget {
               ),
             ),
           ),
-          if (cartCount > 0)
-            Positioned(
-              top: -8,
-              right: 14,
-              child: InkWell(
-                borderRadius: BorderRadius.circular(999),
-                onTap: () => context.go('/cart'),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 9,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.charcoal,
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(color: AppColors.white, width: 1.5),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.shopping_bag_outlined,
-                        size: 13,
-                        color: AppColors.white,
-                      ),
-                      const SizedBox(width: 3),
-                      Text(
-                        '$cartCount',
-                        style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.white,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
         ],
       ),
     );
@@ -544,9 +504,15 @@ class _ShopMenuSheet extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final categoriesAsync = ref.watch(categoriesProvider);
-    final (cartCount, wishlistCount) = ref.watch(
-      shopProvider.select((s) => (s.cartCount, s.wishlist.length)),
+    final (cartCount, wishlistIds) = ref.watch(
+      shopProvider.select((s) => (s.cartCount, s.wishlist)),
     );
+    // Count only products that still exist, matching the wishlist
+    // page (stale/archived ids made the counts disagree).
+    final products = ref.watch(productsProvider).value ?? const [];
+    final wishlistCount = products
+        .where((p) => wishlistIds.contains(p.id))
+        .length;
     final height = MediaQuery.sizeOf(context).height * 0.92;
     void go(String route) {
       Navigator.pop(context);

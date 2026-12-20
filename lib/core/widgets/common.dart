@@ -53,8 +53,13 @@ class ShopImage extends StatelessWidget {
         if (source.isEmpty) {
           return const _ImagePlaceholder(_PlaceholderKind.empty);
         }
+        // Order lines may store a bare filename (no assets/ prefix);
+        // normalize instead of showing a broken image.
+        final assetPath = source.startsWith('assets/')
+            ? source
+            : 'assets/images/${source.split('/').last}';
         return Image.asset(
-          source,
+          assetPath,
           fit: fit,
           cacheWidth: cacheWidth,
           frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
@@ -580,7 +585,7 @@ void showShopToast(
             ],
           ],
         ),
-        duration: const Duration(milliseconds: 2200),
+        duration: const Duration(milliseconds: 3000),
         behavior: SnackBarBehavior.floating,
         margin: EdgeInsets.fromLTRB(44, 0, 44, bottomMargin),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),

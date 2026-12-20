@@ -18,9 +18,11 @@ class ProfileScreen extends ConsumerWidget {
     final user = ref.watch(shopProvider.select((s) => s.user));
     final orders = ref.watch(shopProvider.select((s) => s.orders));
     final addresses = ref.watch(shopProvider.select((s) => s.addresses));
-    final wishlistCount = ref.watch(
-      shopProvider.select((s) => s.wishlist.length),
-    );
+    final wishlistIds = ref.watch(shopProvider.select((s) => s.wishlist));
+    final wishlistProducts = ref.watch(productsProvider).value ?? const [];
+    final wishlistCount = wishlistProducts
+        .where((p) => wishlistIds.contains(p.id))
+        .length;
     final cartCount = ref.watch(shopProvider.select((s) => s.cartCount));
     final location = ref.watch(shopProvider.select((s) => s.location));
     final notificationsOn = ref.watch(

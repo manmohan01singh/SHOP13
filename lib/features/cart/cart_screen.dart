@@ -429,15 +429,19 @@ class _CartTile extends ConsumerWidget {
                         ],
                       ),
                     ),
-                    const Spacer(),
-                    Text(
-                      formatRupees(product.pricePaise * item.quantity),
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
                   ],
+                ),
+                const SizedBox(height: 8),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    formatRupees(product.pricePaise * item.quantity),
+                    maxLines: 1,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
                 ),
                 if (item.quantity >= product.stock)
                   const Padding(

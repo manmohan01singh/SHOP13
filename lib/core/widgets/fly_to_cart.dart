@@ -61,6 +61,10 @@ void flyToCart(
     ),
   );
   overlay.insert(entry);
+  // Safety: never leave a ghost entry behind.
+  Future<void>.delayed(const Duration(milliseconds: 2600), () {
+    if (entry.mounted) entry.remove();
+  });
 }
 
 /// Convenience: fly from the centre of [sourceContext]'s render box.
@@ -198,8 +202,9 @@ class _FlyingProductState extends State<_FlyingProduct>
                     opacity: (1 - pulse).clamp(0.0, 1.0),
                     child: SizedBox(
                       width: 160,
-                      height: 240,
+                      height: 280,
                       child: Stack(
+                        clipBehavior: Clip.none,
                         alignment: Alignment.topCenter,
                         children: [
                           // Cloth rolling into the bag (behind front).
@@ -219,24 +224,6 @@ class _FlyingProductState extends State<_FlyingProduct>
                                   child: Opacity(
                                     opacity: clothOpacity,
                                     child: child,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                          // Soft ground shadow under the bag.
-                          Positioned(
-                            top: 228,
-                            child: Transform.translate(
-                              offset: Offset(bagX, 0),
-                              child: Opacity(
-                                opacity: 0.16 * slide * (1 - fly),
-                                child: Container(
-                                  width: 104,
-                                  height: 14,
-                                  decoration: BoxDecoration(
-                                    color: AppColors.charcoal,
-                                    borderRadius: BorderRadius.circular(999),
                                   ),
                                 ),
                               ),

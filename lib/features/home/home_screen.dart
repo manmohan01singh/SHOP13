@@ -227,27 +227,44 @@ class _FloatingButtons extends ConsumerWidget {
         opacity: collapsed ? 1 : 0,
         child: IgnorePointer(
           ignoring: !collapsed,
-          child: Row(
-            children: [
-              // Honest chrome (audit P1-7): this goes to Profile, so
-              // it shows a profile icon, not a hamburger with no drawer.
-              _RoundButton(
-                icon: Icons.person_outline,
-                onTap: () => context.go('/profile'),
-              ),
-              const Spacer(),
-              // Offers, not notifications: tag icon, no fake red dot.
-              _RoundButton(
-                icon: Icons.local_offer_outlined,
-                onTap: () => _MobileHeader.showOffers(context),
-              ),
-              const SizedBox(width: 10),
-              _RoundButton(
-                icon: Icons.shopping_bag_outlined,
-                badge: cartCount,
-                onTap: () => context.go('/cart'),
-              ),
-            ],
+          // Solid backing so floating icons never sit raw over
+          // scrolled content (principal: icons dhakde ne).
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+            decoration: BoxDecoration(
+              color: AppColors.white.withValues(alpha: 0.94),
+              borderRadius: BorderRadius.circular(AppRadius.pill),
+              border: Border.all(color: AppColors.border),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x1A111111),
+                  blurRadius: 14,
+                  offset: Offset(0, 5),
+                ),
+              ],
+            ),
+            child: Row(
+              children: [
+                // Honest chrome (audit P1-7): this goes to Profile, so
+                // it shows a profile icon, not a hamburger with no drawer.
+                _RoundButton(
+                  icon: Icons.person_outline,
+                  onTap: () => context.go('/profile'),
+                ),
+                const Spacer(),
+                // Offers, not notifications: tag icon, no fake red dot.
+                _RoundButton(
+                  icon: Icons.local_offer_outlined,
+                  onTap: () => _MobileHeader.showOffers(context),
+                ),
+                const SizedBox(width: 10),
+                _RoundButton(
+                  icon: Icons.shopping_bag_outlined,
+                  badge: cartCount,
+                  onTap: () => context.go('/cart'),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -328,7 +345,7 @@ class _MobileHeader extends ConsumerWidget {
         Stack(
           alignment: Alignment.center,
           children: [
-            const ShopLogo(fontSize: 25, showTagline: true),
+            const ShopLogo(fontSize: 28, showTagline: true),
             Row(
               children: [
                 IconButton(
@@ -1732,7 +1749,7 @@ class _HomeFooterState extends State<_HomeFooter> {
               ],
             ),
             const SizedBox(height: 28),
-            const Center(child: ShopLogo(fontSize: 28, showTagline: true)),
+            const Center(child: ShopLogo(fontSize: 32, showTagline: true)),
             const SizedBox(height: 8),
             const Center(
               child: Text(
