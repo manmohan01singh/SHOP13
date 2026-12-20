@@ -133,16 +133,17 @@ class _MobileNav extends ConsumerWidget {
                           child: Container(
                             decoration: index == i
                                 ? BoxDecoration(
-                                    // Exact mockup: black sewn patch.
+                                    // Highlight follows the bar shape:
+                                    // end tabs semi-cylindrical on the
+                                    // outer side, centre tabs plain
+                                    // rectangle. No shadow (heavy look).
                                     color: AppColors.charcoal,
-                                    borderRadius: BorderRadius.circular(22),
-                                    boxShadow: const [
-                                      BoxShadow(
-                                        color: Color(0x33111111),
-                                        blurRadius: 8,
-                                        offset: Offset(0, 3),
+                                    borderRadius: BorderRadius.horizontal(
+                                      left: Radius.circular(i == 0 ? 24 : 6),
+                                      right: Radius.circular(
+                                        i == items.length - 1 ? 24 : 6,
                                       ),
-                                    ],
+                                    ),
                                   )
                                 : null,
                             child: Stack(
@@ -828,6 +829,31 @@ class _RodPainter extends CustomPainter {
       ..color = const Color(0xFF111111)
       ..strokeWidth = 3
       ..strokeCap = StrokeCap.round;
+    // Rack frame (the sign-in-back design, now the only loading):
+    // arched top, side posts, feet.
+    final frame = Paint()
+      ..color = const Color(0xFF111111)
+      ..strokeWidth = 4
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
+    final rack = Path()
+      ..moveTo(22, size.height - 6)
+      ..lineTo(22, 34)
+      ..quadraticBezierTo(22, 10, 52, 10)
+      ..lineTo(size.width - 52, 10)
+      ..quadraticBezierTo(size.width - 22, 10, size.width - 22, 34)
+      ..lineTo(size.width - 22, size.height - 6);
+    canvas.drawPath(rack, frame);
+    canvas.drawLine(
+      Offset(8, size.height - 6),
+      Offset(36, size.height - 6),
+      frame,
+    );
+    canvas.drawLine(
+      Offset(size.width - 36, size.height - 6),
+      Offset(size.width - 8, size.height - 6),
+      frame,
+    );
     canvas.drawLine(Offset(14, rodY), Offset(size.width - 14, rodY), rod);
     canvas.drawCircle(Offset(14, rodY), 4, rod);
     canvas.drawCircle(Offset(size.width - 14, rodY), 4, rod);
