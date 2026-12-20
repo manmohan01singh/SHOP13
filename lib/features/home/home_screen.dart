@@ -47,7 +47,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     _scroll.addListener(() {
       // Hysteresis so the header never flickers at the threshold.
       final offset = _scroll.offset;
-      final collapsed = _collapsed.value ? offset > 60 : offset > 140;
+      final collapsed = _collapsed.value ? offset > 16 : offset > 36;
       if (collapsed != _collapsed.value) _collapsed.value = collapsed;
     });
   }
@@ -138,17 +138,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ),
                   const _RecentlyViewedSliver(),
                   const SliverToBoxAdapter(child: _HomeFooter()),
-                  const SliverToBoxAdapter(child: RotatingBagFooter()),
-                  const SliverToBoxAdapter(child: SizedBox(height: 120)),
+                                    const SliverToBoxAdapter(child: SizedBox(height: 120)),
                 ],
               ),
             ),
           ),
           if (!desktop)
             Positioned(
+              // Full-bleed: the old 8px inset made a white rectangle
+              // slide over the search bar while scrolling (owner).
               top: 0,
-              left: 8,
-              right: 8,
+              left: 0,
+              right: 0,
               height: 112,
               child: ValueListenableBuilder<bool>(
                 valueListenable: _collapsed,
@@ -157,7 +158,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   child: AnimatedSlide(
                     duration: AppMotion.normal,
                     curve: AppMotion.easeOut,
-                    offset: collapsed ? const Offset(0, -1.2) : Offset.zero,
+                    offset: collapsed ? const Offset(0, -1.05) : Offset.zero,
                     child: AnimatedOpacity(
                       duration: AppMotion.normal,
                       opacity: collapsed ? 0 : 1,
@@ -165,9 +166,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         child: DecoratedBox(
                           decoration: const BoxDecoration(
                             color: AppColors.white,
+                            border: Border(
+                              bottom: BorderSide(color: AppColors.border),
+                            ),
                           ),
                           child: Padding(
-                            padding: const EdgeInsets.fromLTRB(0, 6, 0, 0),
+                            padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
                             child: const _MobileHeader(),
                           ),
                         ),
