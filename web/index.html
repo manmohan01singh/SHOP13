@@ -55,22 +55,37 @@
         linear-gradient(#F4F4F4, #FFFFFF);
       transition: opacity .45s ease; z-index: 10;
     }
-    #splash .logo { font-size: 44px; font-weight: 700; letter-spacing: 2px; color: #111111; }
+    #splash .logo { animation: logoSeq 1s ease forwards; font-size: 44px; font-weight: 700; letter-spacing: 2px; color: #111111; }
     #splash .logo span {
       background: linear-gradient(120deg, #6B6B6B, #111111, #000000);
       -webkit-background-clip: text; background-clip: text; color: transparent;
     }
-    #splash .tag { font-size: 15px; color: #595959; letter-spacing: .2px; }
-    /* Rod loading: garments join one by one hanging on the rod. */
+    #splash .tag { animation: logoSeq 1s ease forwards; font-size: 15px; color: #595959; letter-spacing: .2px; }
+    /* Sequence: logo centre -> shrink up -> rod right-to-left ->
+       garments one by one. Garments are the loading, no bar/line. */
+    @keyframes logoSeq {
+      0% { transform: translateY(90px) scale(1.25); opacity: 0; }
+      35% { transform: translateY(90px) scale(1.25); opacity: 1; }
+      100% { transform: translateY(0) scale(.82); opacity: 1; }
+    }
+    #splash .rodline {
+      transform-box: fill-box; transform-origin: right center;
+      animation: rodIn .55s ease .95s both;
+    }
+    @keyframes rodIn {
+      from { transform: scaleX(0); }
+      to { transform: scaleX(1); }
+    }
     #splash .rod { margin-top: 18px; }
+    #splash .g1 { animation-delay: 1.5s; }
     #splash .garment {
       opacity: 0; transform-origin: 50% 0;
-      animation: hang 1.8s ease-in-out infinite;
+      animation: hang 1.8s ease-in-out both;
     }
-    #splash .g2 { animation-delay: .18s; }
-    #splash .g3 { animation-delay: .36s; }
-    #splash .g4 { animation-delay: .54s; }
-    #splash .g5 { animation-delay: .72s; }
+    #splash .g2 { animation-delay: 1.68s; }
+    #splash .g3 { animation-delay: 1.86s; }
+    #splash .g4 { animation-delay: 2.04s; }
+    #splash .g5 { animation-delay: 2.22s; }
     @keyframes hang {
       0% { opacity: 0; transform: translateY(-26px); }
       22% { opacity: 1; transform: translateY(0) rotate(0deg); }
@@ -79,7 +94,8 @@
       100% { opacity: 1; transform: rotate(0deg); }
     }
     @media (prefers-reduced-motion: reduce) {
-      #splash .garment { animation: none; opacity: 1; }
+      #splash .g1 { animation-delay: 1.5s; }
+    #splash .garment { animation: none; opacity: 1; }
       #splash { transition: none; }
     }
   </style>
@@ -89,7 +105,7 @@
     <div class="logo">M<svg width="34" height="48" viewBox="0 0 100 130" style="vertical-align:-6px"><path d="M50 8a14 14 0 1 1 14 14M50 22v18L6 112M50 40l46 72-72-18" stroke="#111" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>NJIT</div><div class="tag" style="letter-spacing:6px">COLLECTIONS</div>
     
     <svg class="rod" width="300" height="140" viewBox="0 0 300 140" aria-hidden="true">
-      <line x1="14" y1="26" x2="286" y2="26" stroke="#111" stroke-width="3" stroke-linecap="round"/>
+      <line class="rodline" x1="14" y1="26" x2="286" y2="26" stroke="#111" stroke-width="3" stroke-linecap="round"/>
       <circle cx="14" cy="26" r="4" fill="#111"/><circle cx="286" cy="26" r="4" fill="#111"/>
       <g class="garment g1">
         <path d="M48 22 a6 6 0 1 1 6 6 M48 28 L31 42 L65 42 Z" fill="none" stroke="#111" stroke-width="2"/>
