@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_shell.dart';
+import '../../core/widgets/rotating_bag.dart';
 import '../../core/widgets/clothing_icons.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/fly_to_cart.dart';
@@ -135,6 +136,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     },
                   ),
                   const _RecentlyViewedSliver(),
+                  const SliverToBoxAdapter(child: RotatingBagFooter()),
                   const SliverToBoxAdapter(child: SizedBox(height: 120)),
                 ],
               ),
