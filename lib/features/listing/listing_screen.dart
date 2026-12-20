@@ -657,7 +657,7 @@ class _ListingScreenState extends ConsumerState<ListingScreen> {
                                 16,
                                 0,
                                 16,
-                                AppSpacing.xxl,
+                                140,
                               ),
                               sliver: SliverGrid.builder(
                                 itemCount: products.length,

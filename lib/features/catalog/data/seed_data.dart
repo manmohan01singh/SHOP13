@@ -596,7 +596,7 @@ const seedProducts = <Product>[
     ratingCount: 0,
     imageAsset: '$_img/kids-tshirt-v2.jpg',
     sizes: _kidsSizes,
-    colours: [ProductColour('Blush', 0xFFF2C9BB), _cream],
+    colours: [ProductColour('Pink', 0xFFF2A7C3)],
     stock: 15,
     sku: 'S13-K-GIRL-005',
     isFeatured: true,

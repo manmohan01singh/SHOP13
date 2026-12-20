@@ -87,7 +87,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     // sliver reserves its space at the top of the list.
     // ASOS-flat: solid white page, no gradient (the old grey gradient
     // seamed against the header overlay and muddied white cards).
-    return DecoratedBox(
+    // Kids magic: whole page colour washes in smoothly when Kids
+    // is selected (and back to white for Men/Women).
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 650),
+      curve: Curves.easeInOutCubic,
       decoration: BoxDecoration(color: deptBackground(department)),
       child: Stack(
         children: [
@@ -584,7 +588,9 @@ class _SearchBar extends StatelessWidget {
             semanticLabel: 'Search in ${department.label}',
             onTap: () =>
                 context.push('/shop/${department.name}/all?focusSearch=1'),
-            child: Container(
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 650),
+              curve: Curves.easeInOutCubic,
               height: 50,
               padding: const EdgeInsets.symmetric(horizontal: 18),
               decoration: BoxDecoration(
@@ -1122,7 +1128,9 @@ class _BentoCategoryGrid extends StatelessWidget {
               ? '/shop/${department.name}/all'
               : '/shop/${department.name}/${category!.slug}',
         ),
-        child: Container(
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 650),
+          curve: Curves.easeInOutCubic,
           height: height,
           decoration: BoxDecoration(
             color: deptSurface(department),

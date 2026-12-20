@@ -90,7 +90,7 @@ class _MobileNav extends ConsumerWidget {
         clipBehavior: Clip.none,
         children: [
           Container(
-            margin: const EdgeInsets.fromLTRB(6, 0, 6, 10),
+            margin: const EdgeInsets.fromLTRB(16, 0, 16, 10),
             decoration: BoxDecoration(
               color: AppColors.white,
               borderRadius: BorderRadius.circular(30),
