@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/aurora.dart';
 import '../../core/widgets/common.dart';
+import '../../core/widgets/fly_to_cart.dart';
 import '../catalog/domain/models.dart';
 import '../shop/shop_state.dart';
 
@@ -892,13 +893,16 @@ class _MiniProductCard extends ConsumerWidget {
       if (size == null || !context.mounted) return;
     }
     ref.read(shopProvider.notifier).addToCart(product, size: size);
-    ScaffoldMessenger.of(context).clearSnackBars();
-    showShopToast(
-      context,
-      'Added to bag',
-      actionLabel: 'View bag',
-      onAction: () => context.go('/cart'),
-    );
+    flyToCartFrom(context, product.imageAsset);
+    Future<void>.delayed(const Duration(milliseconds: 2450), () {
+      if (!context.mounted) return;
+      showShopToast(
+        context,
+        'Added to bag',
+        actionLabel: 'View bag',
+        onAction: () => context.go('/cart'),
+      );
+    });
   }
 
   @override

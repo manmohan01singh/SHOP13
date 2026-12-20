@@ -22,6 +22,24 @@ void flyToCart(
   final overlay = Overlay.maybeOf(context, rootOverlay: true);
   if (overlay == null) return;
   final screen = MediaQuery.sizeOf(context);
+  // Precache both owner bags so the first flight is never blank.
+  for (final asset in const [
+    'assets/images/manjit-bag-a.png',
+    'assets/images/manjit-bag-b.png',
+  ]) {
+    precacheImage(AssetImage(asset), context);
+  }
+  // Keep the whole scene on screen even if the tapped card is
+  // half scrolled off — an off-screen start looked like no animation.
+  final sceneCenter = Offset(
+    fromRect.center.dx.clamp(90.0, screen.width - 90.0),
+    fromRect.center.dy.clamp(280.0, screen.height - 300.0),
+  );
+  final sceneRect = Rect.fromCenter(
+    center: sceneCenter,
+    width: fromRect.width,
+    height: fromRect.height,
+  );
   // Fallback = floating bag button position (collapsed home header
   // translates its cart icon off-screen; flying there looked broken).
   var cartCenter = Offset(screen.width - 36, 32);
@@ -38,7 +56,7 @@ void flyToCart(
   entry = OverlayEntry(
     builder: (context) => _FlyingProduct(
       imageSource: imageSource,
-      from: fromRect,
+      from: sceneRect,
       to: cartCenter,
       onDone: () => entry.remove(),
     ),
@@ -83,7 +101,7 @@ class _FlyingProductState extends State<_FlyingProduct>
 
   late final AnimationController _controller = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 2100),
+    duration: const Duration(milliseconds: 2400),
   )..forward().whenComplete(widget.onDone);
 
   @override
@@ -235,8 +253,8 @@ class _FlyingProductState extends State<_FlyingProduct>
                                 angle: bagTilt,
                                 child: Image.asset(
                                   _bagAsset,
-                                  width: 128,
-                                  height: 161,
+                                  width: 150,
+                                  height: 188,
                                   fit: BoxFit.contain,
                                   cacheWidth: 320,
                                 ),
@@ -272,8 +290,10 @@ class _FlyingProductState extends State<_FlyingProduct>
   }
 }
 
-/// Cart icon with a bouncing count badge (bounces when [pulse] changes).
-class CartIconButton extends StatelessWidget {
+/// Cart icon with a bouncing count badge. Count increases are
+/// shown only after the bag lands (~2.35s), never instantly;
+/// decreases (removing items) show immediately.
+class CartIconButton extends StatefulWidget {
   const CartIconButton({
     super.key,
     required this.count,
@@ -287,10 +307,36 @@ class CartIconButton extends StatelessWidget {
   final bool flyTarget;
 
   @override
+  State<CartIconButton> createState() => _CartIconButtonState();
+}
+
+class _CartIconButtonState extends State<CartIconButton> {
+  late int _shown = widget.count;
+  int _pulseKey = 0;
+
+  @override
+  void didUpdateWidget(CartIconButton old) {
+    super.didUpdateWidget(old);
+    if (widget.count > _shown) {
+      final target = widget.count;
+      Future<void>.delayed(const Duration(milliseconds: 2350), () {
+        if (!mounted || widget.count != target) return;
+        setState(() {
+          _shown = target;
+          _pulseKey++;
+        });
+      });
+    } else if (widget.count < _shown) {
+      _shown = widget.count;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final count = _shown;
     return IconButton(
-      key: flyTarget ? cartIconKey : null,
-      onPressed: onTap,
+      key: widget.flyTarget ? cartIconKey : null,
+      onPressed: widget.onTap,
       tooltip: 'Bag',
       icon: Stack(
         clipBehavior: Clip.none,
@@ -301,7 +347,7 @@ class CartIconButton extends StatelessWidget {
               right: -7,
               top: -7,
               child: TweenAnimationBuilder<double>(
-                key: ValueKey(pulse),
+                key: ValueKey(_pulseKey),
                 tween: Tween(begin: 1.55, end: 1),
                 duration: const Duration(milliseconds: 480),
                 curve: Curves.elasticOut,

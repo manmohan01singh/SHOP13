@@ -531,7 +531,7 @@ void showShopToast(
   String message, {
   String? actionLabel,
   VoidCallback? onAction,
-  double bottomMargin = 96,
+  double bottomMargin = 78,
 }) {
   // Toast queue: never queue behind a stale toast, and never throw
   // when the calling screen already left the tree.
@@ -541,7 +541,7 @@ void showShopToast(
     ..showSnackBar(
       SnackBar(
         content: Row(
-          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             const Icon(Icons.check_circle, color: AppColors.white, size: 18),
             const SizedBox(width: 8),
@@ -557,21 +557,35 @@ void showShopToast(
                 ),
               ),
             ),
+            if (actionLabel != null) ...[
+              const SizedBox(width: 10),
+              // Inline action: SnackBarAction wrapped below the
+              // content and made a huge misaligned pill.
+              GestureDetector(
+                onTap: () {
+                  ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                  onAction?.call();
+                },
+                child: Text(
+                  actionLabel,
+                  style: const TextStyle(
+                    color: AppColors.white,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                    decoration: TextDecoration.underline,
+                    decorationColor: AppColors.white,
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
-        duration: const Duration(milliseconds: 2000),
+        duration: const Duration(milliseconds: 2200),
         behavior: SnackBarBehavior.floating,
-        margin: EdgeInsets.fromLTRB(56, 0, 56, bottomMargin),
+        margin: EdgeInsets.fromLTRB(44, 0, 44, bottomMargin),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
         backgroundColor: AppColors.charcoal,
-        action: actionLabel == null
-            ? null
-            : SnackBarAction(
-                label: actionLabel,
-                textColor: AppColors.white,
-                onPressed: onAction ?? () {},
-              ),
       ),
     );
 }

@@ -48,12 +48,12 @@
     body { margin: 0; background: #FFFFFF; font-family: Inter, Roboto, 'Helvetica Neue', Arial, sans-serif; }
     #splash {
       position: fixed; inset: 0; display: flex; flex-direction: column;
-      align-items: center; justify-content: center; gap: 14px;
+      align-items: center; justify-content: center; gap: 6px;
       background:
         radial-gradient(420px 300px at 85% 0%, rgba(17,17,17,.10), transparent 70%),
         radial-gradient(380px 280px at 0% 30%, rgba(17,17,17,.06), transparent 70%),
         linear-gradient(#F4F4F4, #FFFFFF);
-      transition: opacity .45s ease; z-index: 10;
+      transition: opacity .8s cubic-bezier(.22,1,.36,1), transform .8s cubic-bezier(.22,1,.36,1); z-index: 10;
     }
     #splash .logo { animation: logoSeq 1.15s cubic-bezier(.22,1,.36,1) forwards; font-size: 44px; font-weight: 700; letter-spacing: 2px; color: #111111; }
     #splash .logo span {
@@ -76,7 +76,7 @@
       from { transform: translateX(320px) scaleX(.2); opacity: 0; }
       to { transform: translateX(0) scaleX(1); opacity: 1; }
     }
-    #splash .rod { margin-top: 18px; }
+    #splash .rod { margin-top: 10px; overflow: visible; }
     #splash .g1 { animation-delay: 1.5s; }
     #splash .garment {
       opacity: 0; transform-origin: 50% 0;
@@ -117,27 +117,27 @@
       <circle cx="14" cy="26" r="4" fill="#111"/><circle cx="286" cy="26" r="4" fill="#111"/>
       <g class="garment g1">
         <path d="M48 22 a6 6 0 1 1 6 6 M48 28 L31 42 L65 42 Z" fill="none" stroke="#111" stroke-width="2"/>
-        <path d="M31 42 L25 64 L33 68 L33 118 L63 118 L63 68 L71 64 L65 42 Q48 50 31 42 Z" fill="url(#fab1)"/>
+        <path d="M31 42 L25 64 L33 68 L33 118 L63 118 L63 68 L71 64 L65 42 Q48 50 31 42 Z" fill="url(#fab1)" stroke="rgba(17,17,17,.35)" stroke-width="1.2"/>
         <path d="M40 44 Q48 52 56 44 L48 56 Z" fill="rgba(255,255,255,.22)"/>
         <path d="M48 56 L48 114 M40 58 L39 112 M56 58 L57 112" stroke="rgba(0,0,0,.20)" stroke-width="1.6" fill="none"/>
       </g><g class="garment g2">
         <path d="M99 22 a6 6 0 1 1 6 6 M99 28 L82 42 L116 42 Z" fill="none" stroke="#111" stroke-width="2"/>
-        <path d="M82 42 L76 64 L84 68 L84 118 L114 118 L114 68 L122 64 L116 42 Q99 50 82 42 Z" fill="url(#fab2)"/>
+        <path d="M82 42 L76 64 L84 68 L84 118 L114 118 L114 68 L122 64 L116 42 Q99 50 82 42 Z" fill="url(#fab2)" stroke="rgba(17,17,17,.35)" stroke-width="1.2"/>
         <path d="M91 44 Q99 52 107 44 L99 56 Z" fill="rgba(255,255,255,.22)"/>
         <path d="M99 56 L99 114 M91 58 L90 112 M107 58 L108 112" stroke="rgba(0,0,0,.20)" stroke-width="1.6" fill="none"/>
       </g><g class="garment g3">
         <path d="M150 22 a6 6 0 1 1 6 6 M150 28 L133 42 L167 42 Z" fill="none" stroke="#111" stroke-width="2"/>
-        <path d="M133 42 L127 64 L135 68 L135 118 L165 118 L165 68 L173 64 L167 42 Q150 50 133 42 Z" fill="url(#fab3)"/>
+        <path d="M133 42 L127 64 L135 68 L135 118 L165 118 L165 68 L173 64 L167 42 Q150 50 133 42 Z" fill="url(#fab3)" stroke="#9A9A9A" stroke-width="1.6"/>
         <path d="M142 44 Q150 52 158 44 L150 56 Z" fill="rgba(255,255,255,.22)"/>
         <path d="M150 56 L150 114 M142 58 L141 112 M158 58 L159 112" stroke="rgba(0,0,0,.20)" stroke-width="1.6" fill="none"/>
       </g><g class="garment g4">
         <path d="M201 22 a6 6 0 1 1 6 6 M201 28 L184 42 L218 42 Z" fill="none" stroke="#111" stroke-width="2"/>
-        <path d="M184 42 L178 64 L186 68 L186 118 L216 118 L216 68 L224 64 L218 42 Q201 50 184 42 Z" fill="url(#fab4)"/>
+        <path d="M184 42 L178 64 L186 68 L186 118 L216 118 L216 68 L224 64 L218 42 Q201 50 184 42 Z" fill="url(#fab4)" stroke="rgba(17,17,17,.35)" stroke-width="1.2"/>
         <path d="M193 44 Q201 52 209 44 L201 56 Z" fill="rgba(255,255,255,.22)"/>
         <path d="M201 56 L201 114 M193 58 L192 112 M209 58 L210 112" stroke="rgba(0,0,0,.20)" stroke-width="1.6" fill="none"/>
       </g><g class="garment g5">
         <path d="M252 22 a6 6 0 1 1 6 6 M252 28 L235 42 L269 42 Z" fill="none" stroke="#111" stroke-width="2"/>
-        <path d="M235 42 L229 64 L237 68 L237 118 L267 118 L267 68 L275 64 L269 42 Q252 50 235 42 Z" fill="url(#fab5)"/>
+        <path d="M235 42 L229 64 L237 68 L237 118 L267 118 L267 68 L275 64 L269 42 Q252 50 235 42 Z" fill="url(#fab5)" stroke="rgba(17,17,17,.35)" stroke-width="1.2"/>
         <path d="M244 44 Q252 52 260 44 L252 56 Z" fill="rgba(255,255,255,.22)"/>
         <path d="M252 56 L252 114 M244 58 L243 112 M260 58 L261 112" stroke="rgba(0,0,0,.20)" stroke-width="1.6" fill="none"/>
       </g>
@@ -156,7 +156,7 @@
         var wait = reduced ? 0 : Math.max(0, MIN_MS - (Date.now() - started));
         setTimeout(function () {
           var s = document.getElementById('splash');
-          if (s) { s.style.opacity = '0'; setTimeout(function () { s.remove(); }, 500); }
+          if (s) { s.style.opacity = '0'; s.style.transform = 'scale(1.03)'; setTimeout(function () { s.remove(); }, 850); }
         }, wait);
       });
     })();

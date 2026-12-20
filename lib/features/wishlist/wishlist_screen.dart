@@ -211,13 +211,15 @@ class _WishlistTile extends ConsumerWidget {
     }
     ref.read(shopProvider.notifier).addToCart(product, size: size);
     flyToCartFrom(context, product.imageAsset);
-    ScaffoldMessenger.of(context).clearSnackBars();
-    showShopToast(
-      context,
-      '${product.name} (size $size) added to bag',
-      actionLabel: 'View bag',
-      onAction: () => context.go('/cart'),
-    );
+    Future<void>.delayed(const Duration(milliseconds: 2450), () {
+      if (!context.mounted) return;
+      showShopToast(
+        context,
+        'Added to bag · Size $size',
+        actionLabel: 'View bag',
+        onAction: () => context.go('/cart'),
+      );
+    });
   }
 
   @override
