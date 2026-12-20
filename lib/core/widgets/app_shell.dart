@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -457,7 +458,7 @@ class ShopAppBar extends ConsumerWidget implements PreferredSizeWidget {
             flyTarget: true,
             onTap: () => context.go('/cart'),
           ),
-        const SizedBox(width: 6),
+        const SizedBox(width: 14),
       ],
     );
   }
@@ -767,7 +768,7 @@ class _MenuLink extends StatelessWidget {
 /// Painted shapes only — light, no image/video weight. Loops while
 /// a store surface is loading.
 class RodLoadingAnimation extends StatefulWidget {
-  const RodLoadingAnimation({super.key, this.height = 150});
+  const RodLoadingAnimation({super.key, this.height = 260});
   final double height;
 
   @override
@@ -803,95 +804,116 @@ class _RodPainter extends CustomPainter {
   const _RodPainter({required this.progress});
   final double progress;
 
+  static const _colours = [
+    Color(0xFF2B2B2B),
+    Color(0xFFB9B9B9),
+    Color(0xFF8B8B8B),
+    Color(0xFFE2E2E2),
+    Color(0xFF727272),
+  ];
+
   @override
   void paint(Canvas canvas, Size size) {
-    final rodY = 26.0;
-    final rod = Paint()
-      ..color = const Color(0xFF111111)
-      ..strokeWidth = 3
+    final railY = 34.0;
+    final left = 26.0;
+    final right = size.width - 26;
+    final floorY = size.height - 18;
+    final metal = Paint()
+      ..color = const Color(0xFF1C1C1C)
+      ..strokeWidth = 5
       ..strokeCap = StrokeCap.round;
-    // Rack frame (the sign-in-back design, now the only loading):
-    // arched top, side posts, feet.
-    final frame = Paint()
-      ..color = const Color(0xFF111111)
-      ..strokeWidth = 4
+    // Premium arched rack frame.
+    final arch = Path()
+      ..moveTo(left, floorY)
+      ..lineTo(left, railY + 26)
+      ..quadraticBezierTo(left, railY - 8, left + 34, railY - 8)
+      ..lineTo(right - 34, railY - 8)
+      ..quadraticBezierTo(right, railY - 8, right, railY + 26)
+      ..lineTo(right, floorY);
+    canvas.drawPath(
+      arch,
+      Paint()
+        ..color = const Color(0xFF1C1C1C)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 5
+        ..strokeCap = StrokeCap.round,
+    );
+    canvas.drawLine(Offset(left, railY + 16), Offset(right, railY + 16), metal);
+    for (final x in [left, right]) {
+      canvas.drawLine(Offset(x - 18, floorY), Offset(x + 18, floorY), metal);
+    }
+    // Five garments join one by one: slide in from the right, settle
+    // onto their hanger spot with a gentle sway.
+    const count = 5;
+    for (var i = 0; i < count; i++) {
+      final start = 0.08 + i * 0.16;
+      final t = ((progress - start) / 0.22).clamp(0.0, 1.0);
+      if (t <= 0) continue;
+      final eased = Curves.easeOutCubic.transform(t);
+      final slotX = left + 42 + i * ((right - left - 84) / (count - 1));
+      final x = slotX + (1 - eased) * 90;
+      final sway = math.sin((progress * 6) + i) * 0.02 * eased;
+      canvas.save();
+      canvas.translate(x, railY + 16);
+      canvas.rotate(sway);
+      canvas.translate(-x, -(railY + 16));
+      _garment(canvas, x, railY + 16, _colours[i], i, eased);
+      canvas.restore();
+    }
+  }
+
+  void _garment(
+    Canvas canvas,
+    double cx,
+    double railY,
+    Color colour,
+    int kind,
+    double alpha,
+  ) {
+    final paint = Paint()..color = colour.withValues(alpha: alpha);
+    final line = Paint()
+      ..color = const Color(0xFF444444).withValues(alpha: alpha)
+      ..strokeWidth = 2.4
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round;
-    final rack = Path()
-      ..moveTo(22, size.height - 6)
-      ..lineTo(22, 34)
-      ..quadraticBezierTo(22, 10, 52, 10)
-      ..lineTo(size.width - 52, 10)
-      ..quadraticBezierTo(size.width - 22, 10, size.width - 22, 34)
-      ..lineTo(size.width - 22, size.height - 6);
-    canvas.drawPath(rack, frame);
-    canvas.drawLine(
-      Offset(8, size.height - 6),
-      Offset(36, size.height - 6),
-      frame,
+    // Hanger hook + triangle.
+    canvas.drawArc(
+      Rect.fromCenter(center: Offset(cx, railY - 2), width: 14, height: 16),
+      math.pi,
+      math.pi,
+      false,
+      line,
     );
+    final hanger = Path()
+      ..moveTo(cx, railY + 6)
+      ..lineTo(cx - 24, railY + 26)
+      ..lineTo(cx + 24, railY + 26)
+      ..close();
+    canvas.drawPath(hanger, line);
+    // Garment body: shoulders, sleeves, hem (length varies by kind).
+    final hem = railY + (kind.isEven ? 168 : 138);
+    final body = Path()
+      ..moveTo(cx - 13, railY + 24)
+      ..lineTo(cx - 30, railY + 38)
+      ..lineTo(cx - 38, railY + 86)
+      ..lineTo(cx - 26, railY + 92)
+      ..lineTo(cx - 24, hem)
+      ..quadraticBezierTo(cx, hem + 8, cx + 24, hem)
+      ..lineTo(cx + 26, railY + 92)
+      ..lineTo(cx + 38, railY + 86)
+      ..lineTo(cx + 30, railY + 38)
+      ..lineTo(cx + 13, railY + 24)
+      ..quadraticBezierTo(cx, railY + 36, cx - 13, railY + 24)
+      ..close();
+    canvas.drawPath(body, paint);
+    // Centre placket line for shirt/jacket read.
     canvas.drawLine(
-      Offset(size.width - 36, size.height - 6),
-      Offset(size.width - 8, size.height - 6),
-      frame,
+      Offset(cx, railY + 34),
+      Offset(cx, hem - 4),
+      Paint()
+        ..color = Colors.black.withValues(alpha: 0.18 * alpha)
+        ..strokeWidth = 2,
     );
-    canvas.drawLine(Offset(14, rodY), Offset(size.width - 14, rodY), rod);
-    canvas.drawCircle(Offset(14, rodY), 4, rod);
-    canvas.drawCircle(Offset(size.width - 14, rodY), 4, rod);
-
-    const shades = [
-      Color(0xFF111111),
-      Color(0xFF6B6B6B),
-      Color(0xFFD9D9D9),
-      Color(0xFF3A3A3A),
-      Color(0xFFB5B5B5),
-    ];
-    for (var i = 0; i < 5; i++) {
-      // Each garment drops in one by one, then all sway gently.
-      final start = i * 0.13;
-      final t = ((progress - start) / 0.3).clamp(0.0, 1.0);
-      if (t <= 0) continue;
-      final ease = 1 - (1 - t) * (1 - t);
-      final x = 48.0 + i * 51;
-      final drop = (1 - ease) * -34;
-      final sway = (progress > 0.75)
-          ? (progress - 0.75) * 4 * (i.isEven ? 1.6 : -1.6)
-          : 0.0;
-      final cx = x + sway;
-      final top = rodY + drop;
-      final paint = Paint()..color = shades[i].withValues(alpha: ease);
-      final line = Paint()
-        ..color = const Color(0xFF111111).withValues(alpha: ease)
-        ..strokeWidth = 2
-        ..style = PaintingStyle.stroke;
-      // Hanger hook + triangle.
-      canvas.drawArc(
-        Rect.fromCenter(center: Offset(cx, top - 4), width: 12, height: 12),
-        3.4,
-        2.6,
-        false,
-        line,
-      );
-      final hanger = Path()
-        ..moveTo(cx, top + 2)
-        ..lineTo(cx - 17, top + 16)
-        ..lineTo(cx + 17, top + 16)
-        ..close();
-      canvas.drawPath(hanger, line);
-      // Garment body: shoulders, sleeves, hem.
-      final body = Path()
-        ..moveTo(cx - 17, top + 16)
-        ..lineTo(cx - 23, top + 38)
-        ..lineTo(cx - 15, top + 42)
-        ..lineTo(cx - 15, top + 92)
-        ..lineTo(cx + 15, top + 92)
-        ..lineTo(cx + 15, top + 42)
-        ..lineTo(cx + 23, top + 38)
-        ..lineTo(cx + 17, top + 16)
-        ..quadraticBezierTo(cx, top + 24, cx - 17, top + 16)
-        ..close();
-      canvas.drawPath(body, paint);
-    }
   }
 
   @override
