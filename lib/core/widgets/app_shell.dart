@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:go_router/go_router.dart';
@@ -7,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../features/catalog/domain/models.dart';
 import '../../features/shop/shop_state.dart';
 import '../theme/app_theme.dart';
+import 'logo_data.dart';
 import 'common.dart';
 import 'fly_to_cart.dart';
 
@@ -296,29 +298,9 @@ class ShopLogo extends StatelessWidget {
   const ShopLogo({super.key,this.light=false,this.fontSize=24,this.showTagline=false});
   final bool light; final double fontSize; final bool showTagline;
   @override Widget build(BuildContext context){
-    final c=light?AppColors.white:AppColors.charcoal;
-    final st=TextStyle(fontSize:fontSize,fontWeight:FontWeight.w300,letterSpacing:1.5,color:c,height:1);
-    final word=Row(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.end,children:[
-      Text('M',style:st),
-      Padding(padding:EdgeInsets.only(bottom:fontSize*0.02),child:CustomPaint(size:Size(fontSize*0.95,fontSize*1.25),painter:_HangerPainter(c))),
-      Text('NJIT',style:st),
-    ]);
-    return Semantics(label:'Manjit Collections',child:Column(mainAxisSize:MainAxisSize.min,children:[word,SizedBox(height:fontSize*0.18),Text('C O L L E C T I O N S',style:TextStyle(fontSize:fontSize*0.34,letterSpacing:2,color:light?AppColors.peach:AppColors.warmGrey))]));
+    final img=Image.memory(base64Decode(manjitLogoBase64),height:fontSize*1.85,fit:BoxFit.contain,filterQuality:FilterQuality.high);
+    return Semantics(label:'Manjit Collections',child:light?ColorFiltered(colorFilter:const ColorFilter.mode(Colors.white,BlendMode.srcIn),child:img):img);
   }
-}
-class _HangerPainter extends CustomPainter{
-  const _HangerPainter(this.color); final Color color;
-  @override void paint(Canvas canvas,Size size){
-    final p=Paint()..color=color..style=PaintingStyle.stroke..strokeWidth=size.width*0.07..strokeCap=StrokeCap.round..strokeJoin=StrokeJoin.round;
-    final cx=size.width*0.5, top=size.height*0.28;
-    // hook
-    canvas.drawArc(Rect.fromCircle(center:Offset(cx,size.height*0.14),radius:size.width*0.16),3.4,4.2,false,p);
-    canvas.drawLine(Offset(cx,size.height*0.14),Offset(cx,top),p);
-    // hanger A: left slope, right slope, slanted bar
-    final path=Path()..moveTo(size.width*0.05,size.height*0.92)..lineTo(cx,top)..lineTo(size.width*0.95,size.height*0.92)..quadraticBezierTo(size.width*0.98,size.height*1.0,size.width*0.86,size.height*0.98)..lineTo(size.width*0.18,size.height*0.80);
-    canvas.drawPath(path,p);
-  }
-  @override bool shouldRepaint(_HangerPainter old)=>old.color!=color;
 }
 
 class ShopAppBar extends ConsumerWidget implements PreferredSizeWidget {
