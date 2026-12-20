@@ -60,7 +60,7 @@ class _State extends State<RotatingBagFooter>
               _c.repeat();
             },
             child: SizedBox(
-              height: 400,
+              height: 300,
               child: AnimatedBuilder(
                 animation: _c,
                 builder: (context, _) {
@@ -71,7 +71,7 @@ class _State extends State<RotatingBagFooter>
                   return Center(
                     child: Image.memory(
                       _frames[idx],
-                      height: 400,
+                      height: 300,
                       fit: BoxFit.contain,
                       gaplessPlayback: true,
                       filterQuality: FilterQuality.medium,
