@@ -303,7 +303,6 @@ class ShopLogo extends StatelessWidget {
       Padding(padding:EdgeInsets.only(bottom:fontSize*0.02),child:CustomPaint(size:Size(fontSize*0.95,fontSize*1.25),painter:_HangerPainter(c))),
       Text('NJIT',style:st),
     ]);
-    if(!showTagline && fontSize<28) return Semantics(label:'Manjit Collections',child:word);
     return Semantics(label:'Manjit Collections',child:Column(mainAxisSize:MainAxisSize.min,children:[word,SizedBox(height:fontSize*0.18),Text('C O L L E C T I O N S',style:TextStyle(fontSize:fontSize*0.34,letterSpacing:2,color:light?AppColors.peach:AppColors.warmGrey))]));
   }
 }
