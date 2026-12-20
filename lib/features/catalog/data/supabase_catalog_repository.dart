@@ -36,7 +36,7 @@ class SupabaseCatalogRepository implements CatalogRepository {
           ),
           name: row['name'] as String,
           slug: row['slug'] as String,
-          imageAsset: _imageUrl(row['image_path'] as String?),
+          imageAsset: _categoryImage(row['slug'] as String? ?? ''),
           parentId: row['parent_id'] as String?,
           isActive: row['is_active'] as bool? ?? true,
         ),
@@ -57,6 +57,30 @@ class SupabaseCatalogRepository implements CatalogRepository {
         .eq('is_active', true)
         .order('created_at', ascending: false);
     return [for (final row in rows) _productFromRow(row)];
+  }
+
+  String _categoryImage(String slug) {
+    const map = {
+      'jackets': 'assets/images/men-jacket-v2.jpg',
+      'hoodies': 'assets/images/men-hoodie-v2.jpg',
+      'shirts': 'assets/images/men-shirt-v2.jpg',
+      't-shirts': 'assets/images/men-tshirt-v2.jpg',
+      'jeans': 'assets/images/men-jeans-v2.jpg',
+      'trousers': 'assets/images/men-jeans-v2.jpg',
+      'sweatshirts': 'assets/images/men-hoodie-v2.jpg',
+      'traditional': 'assets/images/men-kurta-v2.jpg',
+      'kurtis': 'assets/images/women-kurti-v2.jpg',
+      'suits': 'assets/images/women-kurti-v2.jpg',
+      'dresses': 'assets/images/women-dress-v2.jpg',
+      'tops': 'assets/images/women-hoodie-v2.jpg',
+      'sarees': 'assets/images/women-saree-v2.jpg',
+      'accessories': 'assets/images/women-handbag-v2.jpg',
+      'boys': 'assets/images/kids-tshirt-v2.jpg',
+      'girls': 'assets/images/women-dress-v2.jpg',
+      'sets': 'assets/images/kids-set-v2.jpg',
+      'seasonal': 'assets/images/kids-hoodie-v2.jpg',
+    };
+    return map[slug] ?? 'assets/images/men-hoodie-v2.jpg';
   }
 
   String _localImage(String slug) {
@@ -171,7 +195,7 @@ class SupabaseCatalogRepository implements CatalogRepository {
           ),
           title: row['title'] as String,
           subtitle: row['subtitle'] as String? ?? '',
-          imageAsset: _imageUrl(row['image_path'] as String?),
+          imageAsset: 'assets/images/banner-men-v2.jpg',
           categorySlug:
               (row['categories'] as Map?)?['slug'] as String? ?? 'all',
         ),
