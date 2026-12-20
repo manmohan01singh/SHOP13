@@ -566,7 +566,7 @@ class _SearchBar extends StatelessWidget {
     final hint = switch (department) {
       Department.men => 'Search shirts, jeans…',
       Department.women => 'Search kurtis, sarees…',
-      Department.kids => 'Search kids tees, sets…',
+      Department.kids => 'Search dresses, sets, age 6-7Y…',
     };
     return Row(
       children: [
@@ -643,11 +643,14 @@ class _DepartmentSelector extends StatelessWidget {
                   // Circular magic: colour wave expands from the
                   // tapped pill in every direction.
                   final box = pillContext.findRenderObject() as RenderBox?;
-                  if (box != null && box.hasSize) {
+                  // Magic wave only for Kids (owner).
+                  if (department == Department.kids &&
+                      box != null &&
+                      box.hasSize) {
                     _colourWave(
                       pillContext,
                       box.localToGlobal(box.size.center(Offset.zero)),
-                      department == Department.kids,
+                      true,
                     );
                   }
                   onChanged(department);
