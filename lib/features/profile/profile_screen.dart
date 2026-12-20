@@ -42,120 +42,121 @@ class ProfileScreen extends ConsumerWidget {
         120,
       ),
       children: [
-        Container(
-          padding: const EdgeInsets.all(24),
-          decoration: BoxDecoration(
-            color: AppColors.white,
-            borderRadius: BorderRadius.circular(AppRadius.xl),
-            border: Border.all(color: AppColors.border),
-          ),
-          child: Row(
-            children: [
-              CircleAvatar(
-                radius: 34,
-                backgroundColor: AppColors.peach,
-                child: Text(
-                  (user?.name ?? 'G').characters.first.toUpperCase(),
-                  style: const TextStyle(
-                    fontSize: 28,
-                    fontWeight: FontWeight.w900,
-                    color: AppColors.charcoal,
-                  ),
+        // Editorial header, no card (owner rebuild): avatar + name on
+        // white, sign-in pill under, demo note as plain small text.
+        const SizedBox(height: AppSpacing.sm),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            CircleAvatar(
+              radius: 30,
+              backgroundColor: AppColors.charcoal,
+              child: Text(
+                (user?.name ?? 'G').characters.first.toUpperCase(),
+                style: const TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.white,
                 ),
               ),
-              const SizedBox(width: 18),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    user?.name ?? 'Guest shopper',
+                    maxLines: 2,
+                    softWrap: true,
+                    style: const TextStyle(
+                      color: AppColors.charcoal,
+                      fontSize: 23,
+                      fontWeight: FontWeight.w800,
+                      height: 1.15,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    user == null
+                        ? 'Sign in for orders, tracking and saved addresses'
+                        : '${user.phone}${user.email == null ? '' : ' · ${user.email}'}',
+                    style: const TextStyle(
+                      color: AppColors.warmGrey,
+                      fontSize: 13.5,
+                      height: 1.35,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (user == null)
+              FilledButton(
+                onPressed: () => context.go('/auth'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.charcoal,
+                  foregroundColor: AppColors.white,
+                  minimumSize: const Size(0, 44),
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                ),
+                child: const Text('Sign in'),
+              ),
+          ],
+        ),
+        if (AppConfig.mockMode && (hasSampleOrder || hasSampleAddress)) ...[
+          const SizedBox(height: AppSpacing.md),
+          const Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.info_outline, size: 16, color: AppColors.warmGrey),
+              SizedBox(width: 8),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      user?.name ?? 'Guest shopper',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppColors.charcoal,
-                        fontSize: 21,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      user == null
-                          ? 'Sign in for orders, tracking and saved addresses'
-                          : '${user.phone}${user.email == null ? '' : ' · ${user.email}'}',
-                      style: const TextStyle(
-                        color: AppColors.warmGrey,
-                        fontSize: 13,
-                      ),
-                    ),
-                    if (user == null) ...[
-                      const SizedBox(height: 14),
-                      FilledButton(
-                        onPressed: () => context.go('/auth'),
-                        style: FilledButton.styleFrom(
-                          backgroundColor: AppColors.charcoal,
-                          foregroundColor: AppColors.white,
-                          minimumSize: const Size(0, 46),
-                        ),
-                        child: const Text('Sign in'),
-                      ),
-                    ],
-                  ],
+                child: Text(
+                  'Demo: sample order/address below are examples, not yours.',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    color: AppColors.warmGrey,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ],
           ),
-        ),
-        if (AppConfig.mockMode && (hasSampleOrder || hasSampleAddress)) ...[
-          const SizedBox(height: AppSpacing.md),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            decoration: BoxDecoration(
-              color: AppColors.peach,
-              borderRadius: BorderRadius.circular(AppRadius.md),
-              border: Border.all(color: AppColors.border),
-            ),
-            child: const Row(
-              children: [
-                Icon(Icons.info_outline, size: 18),
-                SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    'Demo: sample order/address below are examples, not yours.',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-                  ),
-                ),
-              ],
-            ),
-          ),
         ],
         const SizedBox(height: AppSpacing.lg),
-        Row(
-          children: [
-            _StatCard(
-              icon: Icons.receipt_long_outlined,
-              value: '${orders.length}',
-              label: 'Orders',
-              onTap: () => context.push('/orders'),
-            ),
-            const SizedBox(width: 12),
-            _StatCard(
-              icon: Icons.favorite_border,
-              value: '$wishlistCount',
-              label: 'Wishlist',
-              onTap: () => context.go('/wishlist'),
-            ),
-            const SizedBox(width: 12),
-            _StatCard(
-              icon: Icons.shopping_bag_outlined,
-              value: '$cartCount',
-              label: 'In bag',
-              onTap: () => context.go('/cart'),
-            ),
-          ],
+        // One divided quick strip instead of three separate cards.
+        Container(
+          decoration: BoxDecoration(
+            color: AppColors.peach,
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+          ),
+          child: Row(
+            children: [
+              _StatCard(
+                icon: Icons.receipt_long_outlined,
+                value: '${orders.length}',
+                label: 'Orders',
+                onTap: () => context.push('/orders'),
+              ),
+              const _StripDivider(),
+              _StatCard(
+                icon: Icons.favorite_border,
+                value: '$wishlistCount',
+                label: 'Wishlist',
+                onTap: () => context.go('/wishlist'),
+              ),
+              const _StripDivider(),
+              _StatCard(
+                icon: Icons.shopping_bag_outlined,
+                value: '$cartCount',
+                label: 'In bag',
+                onTap: () => context.go('/cart'),
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: AppSpacing.xl),
-        Text('My account', style: Theme.of(context).textTheme.titleLarge),
+        const _SectionLabel('My account'),
         const SizedBox(height: AppSpacing.md),
         _MenuTile(
           icon: Icons.receipt_long_outlined,
@@ -179,18 +180,17 @@ class ProfileScreen extends ConsumerWidget {
           onTap: () => _showCoupons(context, ref),
         ),
         const SizedBox(height: AppSpacing.lg),
-        Text('Settings', style: Theme.of(context).textTheme.titleLarge),
+        const _SectionLabel('Settings'),
         const SizedBox(height: AppSpacing.md),
         Container(
-          decoration: BoxDecoration(
-            color: AppColors.white,
-            borderRadius: BorderRadius.circular(AppRadius.lg),
-            border: Border.all(color: AppColors.border),
+          decoration: const BoxDecoration(
+            border: Border(bottom: BorderSide(color: AppColors.border)),
           ),
           child: SwitchListTile(
+            contentPadding: EdgeInsets.zero,
             secondary: const Icon(
               Icons.notifications_none_outlined,
-              color: AppColors.terracotta,
+              color: AppColors.charcoal,
             ),
             title: const Text(
               'Order & offer notifications',
@@ -202,7 +202,7 @@ class ProfileScreen extends ConsumerWidget {
                   : 'Updates when your order status changes',
             ),
             value: notificationsOn,
-            activeThumbColor: AppColors.terracotta,
+            activeThumbColor: AppColors.charcoal,
             onChanged: (value) =>
                 ref.read(shopProvider.notifier).setNotifications(value),
           ),
@@ -296,7 +296,7 @@ class ProfileScreen extends ConsumerWidget {
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(
                     Icons.home_outlined,
-                    color: AppColors.terracotta,
+                    color: AppColors.charcoal,
                   ),
                   title: Text(
                     '${address.label} · ${address.name}'
@@ -540,6 +540,34 @@ class ProfileScreen extends ConsumerWidget {
   }
 }
 
+class _SectionLabel extends StatelessWidget {
+  const _SectionLabel(this.label);
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      label.toUpperCase(),
+      style: const TextStyle(
+        fontSize: 12.5,
+        letterSpacing: 1.6,
+        fontWeight: FontWeight.w800,
+        color: AppColors.warmGrey,
+      ),
+    );
+  }
+}
+
+class _StripDivider extends StatelessWidget {
+  const _StripDivider();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(width: 1, height: 52, color: AppColors.border);
+  }
+}
+
+/// One cell of the quick strip: icon, count and label in a row.
 class _StatCard extends StatelessWidget {
   const _StatCard({
     required this.icon,
@@ -558,31 +586,35 @@ class _StatCard extends StatelessWidget {
       child: Pressable(
         semanticLabel: '$label: $value',
         onTap: onTap,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 104),
-          padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
-          decoration: BoxDecoration(
-            color: AppColors.white,
-            borderRadius: BorderRadius.circular(AppRadius.lg),
-            border: Border.all(color: AppColors.border),
-          ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 6),
           child: Column(
             children: [
-              Icon(icon, color: AppColors.terracotta, size: 26),
-              const SizedBox(height: 7),
-              Text(
-                value,
-                style: const TextStyle(
-                  fontSize: 19,
-                  fontWeight: FontWeight.w900,
-                ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(icon, color: AppColors.charcoal, size: 21),
+                  const SizedBox(width: 7),
+                  Text(
+                    value,
+                    style: const TextStyle(
+                      fontSize: 19,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ],
               ),
+              const SizedBox(height: 4),
               Text(
                 label,
                 maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+                softWrap: false,
                 textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodySmall,
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.warmGrey,
+                ),
               ),
             ],
           ),
@@ -592,6 +624,7 @@ class _StatCard extends StatelessWidget {
   }
 }
 
+/// Flat grouped-list row with a hairline divider — no separate cards.
 class _MenuTile extends StatelessWidget {
   const _MenuTile({
     required this.icon,
@@ -607,25 +640,23 @@ class _MenuTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.border),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: AppColors.border)),
       ),
       child: ListTile(
-        minTileHeight: 68,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-        leading: Container(
-          padding: const EdgeInsets.all(10),
-          decoration: const BoxDecoration(
-            color: AppColors.peach,
-            shape: BoxShape.circle,
-          ),
-          child: Icon(icon, color: AppColors.terracottaDark, size: 22),
+        minTileHeight: 66,
+        contentPadding: EdgeInsets.zero,
+        leading: Icon(icon, color: AppColors.charcoal, size: 24),
+        title: Text(
+          title,
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
         ),
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
-        subtitle: Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis),
+        subtitle: Text(
+          subtitle,
+          maxLines: 2,
+          softWrap: true,
+          style: const TextStyle(color: AppColors.warmGrey, fontSize: 13),
+        ),
         trailing: const Icon(Icons.chevron_right, color: AppColors.warmGrey),
         onTap: onTap,
       ),
@@ -655,10 +686,7 @@ class _CouponTile extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           child: Row(
             children: [
-              const Icon(
-                Icons.local_offer_outlined,
-                color: AppColors.terracotta,
-              ),
+              const Icon(Icons.local_offer_outlined, color: AppColors.charcoal),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -703,7 +731,7 @@ class _HelpTile extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: AppColors.terracotta, size: 25),
+          Icon(icon, color: AppColors.charcoal, size: 25),
           const SizedBox(width: 13),
           Expanded(
             child: Column(

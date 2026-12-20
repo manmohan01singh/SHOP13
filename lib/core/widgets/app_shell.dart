@@ -55,135 +55,190 @@ class AppShell extends StatelessWidget {
   }
 }
 
-/// Stitched clothing-label nav (owner choice, Option C): white fabric
-/// bar, dashed stitch inner border, stitch dividers between tabs,
-/// selected tab is a black sewn-on patch with white stitching.
-/// Painted dashes only — no blur, no per-frame cost.
-class _MobileNav extends StatelessWidget {
+/// Stitched clothing-label nav (owner choice, Option C, exact mockup):
+/// white fabric bar, dashed stitch inner border, stitch dividers
+/// between tabs, selected tab is a black sewn-on patch whose white
+/// stitch ring follows the patch edge, clear of icon and label.
+/// Outline icons throughout, as in the mockup. Painted dashes only —
+/// no blur, no per-frame cost.
+class _MobileNav extends ConsumerWidget {
   const _MobileNav({required this.index});
   final int index;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     const items = [
-      (Icons.home_outlined, Icons.home, 'Home'),
-      (Icons.grid_view_outlined, Icons.grid_view_rounded, 'Categories'),
-      (Icons.favorite_border, Icons.favorite, 'Wishlist'),
-      (Icons.inventory_2_outlined, Icons.inventory_2, 'Orders'),
-      (Icons.person_outline, Icons.person, 'Profile'),
+      (Icons.home_outlined, 'Home'),
+      (Icons.grid_view_outlined, 'Categories'),
+      (Icons.favorite_border, 'Wishlist'),
+      (Icons.inventory_2_outlined, 'Orders'),
+      (Icons.person_outline, 'Profile'),
     ];
+    // Bag badge only: cart changes rebuild just this nav (P0-4).
+    final cartCount = ref.watch(shopProvider.select((s) => s.cartCount));
     return SafeArea(
       top: false,
-      child: Container(
-        margin: const EdgeInsets.fromLTRB(6, 0, 6, 10),
-        decoration: BoxDecoration(
-          color: AppColors.white,
-          borderRadius: BorderRadius.circular(28),
-          border: Border.all(color: const Color(0xFFDCDCDC)),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x2A111111),
-              blurRadius: 18,
-              offset: Offset(0, 8),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Container(
+            margin: const EdgeInsets.fromLTRB(6, 0, 6, 10),
+            decoration: BoxDecoration(
+              color: AppColors.white,
+              borderRadius: BorderRadius.circular(30),
+              border: Border.all(color: const Color(0xFFD8D8D8)),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x2A111111),
+                  blurRadius: 18,
+                  offset: Offset(0, 8),
+                ),
+              ],
             ),
-          ],
-        ),
-        child: CustomPaint(
-          // Fabric texture under, stitch inner border over (mockup).
-          painter: const _FabricTexturePainter(),
-          foregroundPainter: const _StitchPainter(
-            color: Color(0xFFAAAAAA),
-            radius: 24,
-            inset: 6,
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(10),
-            child: Row(
-              children: [
-                for (var i = 0; i < items.length; i++) ...[
-                  if (i > 0)
-                    const SizedBox(
-                      height: 52,
-                      child: CustomPaint(
-                        size: Size(1, 52),
-                        painter: _StitchDividerPainter(),
-                      ),
-                    ),
-                  Expanded(
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(20),
-                      onTap: () => i == 1
-                          ? showShopMenu(context)
-                          : context.go(AppShell._routes[i]),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          vertical: 14,
-                          horizontal: 2,
+            child: CustomPaint(
+              // Fabric texture under, stitch inner border over (mockup).
+              painter: const _FabricTexturePainter(),
+              foregroundPainter: const _StitchPainter(
+                color: Color(0xFFB5B5B5),
+                radius: 24,
+                inset: 7,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(9),
+                child: Row(
+                  children: [
+                    for (var i = 0; i < items.length; i++) ...[
+                      if (i > 0)
+                        const SizedBox(
+                          height: 62,
+                          child: CustomPaint(
+                            size: Size(1, 62),
+                            painter: _StitchDividerPainter(),
+                          ),
                         ),
-                        decoration: index == i
-                            ? BoxDecoration(
-                                // Exact mockup: black sewn patch.
-                                color: AppColors.charcoal,
-                                borderRadius: BorderRadius.circular(20),
-                                boxShadow: const [
-                                  BoxShadow(
-                                    color: Color(0x33111111),
-                                    blurRadius: 8,
-                                    offset: Offset(0, 3),
+                      Expanded(
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(22),
+                          onTap: () => i == 1
+                              ? showShopMenu(context)
+                              : context.go(AppShell._routes[i]),
+                          child: Container(
+                            decoration: index == i
+                                ? BoxDecoration(
+                                    // Exact mockup: black sewn patch.
+                                    color: AppColors.charcoal,
+                                    borderRadius: BorderRadius.circular(22),
+                                    boxShadow: const [
+                                      BoxShadow(
+                                        color: Color(0x33111111),
+                                        blurRadius: 8,
+                                        offset: Offset(0, 3),
+                                      ),
+                                    ],
+                                  )
+                                : null,
+                            child: Stack(
+                              alignment: Alignment.center,
+                              children: [
+                                // White stitch ring on the PATCH edge,
+                                // inset clear of icon/label. Positioned
+                                // fill so it sizes to the patch, never
+                                // to the text (the old oval bug).
+                                if (index == i)
+                                  const Positioned.fill(
+                                    child: CustomPaint(
+                                      foregroundPainter: _StitchPainter(
+                                        color: Color(0xFFE8E8E8),
+                                        radius: 17,
+                                        inset: 5,
+                                      ),
+                                    ),
                                   ),
-                                ],
-                              )
-                            : null,
-                        child: CustomPaint(
-                          // White stitch inside the black patch, inset
-                          // clear of icon/text (exact mockup).
-                          foregroundPainter: index == i
-                              ? const _StitchPainter(
-                                  color: Color(0xFFD8D8D8),
-                                  radius: 16,
-                                  inset: 5,
-                                  insetX: 9,
-                                )
-                              : null,
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                index == i ? items[i].$2 : items[i].$1,
-                                size: 24,
-                                color: index == i
-                                    ? AppColors.white
-                                    : AppColors.charcoal,
-                              ),
-                              const SizedBox(height: 3),
-                              FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: Text(
-                                  items[i].$3,
-                                  maxLines: 1,
-                                  softWrap: false,
-                                  style: TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: index == i
-                                        ? FontWeight.w700
-                                        : FontWeight.w500,
-                                    color: index == i
-                                        ? AppColors.white
-                                        : AppColors.charcoal,
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 13,
+                                    horizontal: 2,
+                                  ),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        items[i].$1,
+                                        size: 26,
+                                        color: index == i
+                                            ? AppColors.white
+                                            : AppColors.charcoal,
+                                      ),
+                                      const SizedBox(height: 4),
+                                      FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: Text(
+                                          items[i].$2,
+                                          maxLines: 1,
+                                          softWrap: false,
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w500,
+                                            color: index == i
+                                                ? AppColors.white
+                                                : AppColors.charcoal,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  ),
-                ],
-              ],
+                    ],
+                  ],
+                ),
+              ),
             ),
           ),
-        ),
+          if (cartCount > 0)
+            Positioned(
+              top: -8,
+              right: 14,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(999),
+                onTap: () => context.go('/cart'),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.charcoal,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: AppColors.white, width: 1.5),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.shopping_bag_outlined,
+                        size: 13,
+                        color: AppColors.white,
+                      ),
+                      const SizedBox(width: 3),
+                      Text(
+                        '$cartCount',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.white,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -197,18 +252,20 @@ class _FabricTexturePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final clip = Path()
       ..addRRect(
-        RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(24)),
+        RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(30)),
       );
     canvas.save();
     canvas.clipPath(clip);
-    final thread = Paint()
-      ..color = const Color(0x06111111)
-      ..strokeWidth = 1;
-    for (var y = 1.5; y < size.height; y += 3) {
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), thread);
-    }
-    for (var x = 1.5; x < size.width; x += 3) {
-      canvas.drawLine(Offset(x, 0), Offset(x, size.height), thread);
+    // Fine grain speckle (deterministic), like the mockup's leather
+    // label — not a regular grid.
+    final grain = Paint()..color = const Color(0x0A111111);
+    var seed = 7;
+    for (var i = 0; i < 900; i++) {
+      seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+      final x = (seed % 1000) / 1000 * size.width;
+      seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+      final y = (seed % 1000) / 1000 * size.height;
+      canvas.drawCircle(Offset(x, y), 0.7, grain);
     }
     canvas.restore();
   }
@@ -223,16 +280,14 @@ class _StitchPainter extends CustomPainter {
     required this.color,
     required this.radius,
     required this.inset,
-    this.insetX,
   });
   final Color color;
   final double radius;
   final double inset;
-  final double? insetX;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final ix = insetX ?? inset;
+    final ix = inset;
     final rect = Rect.fromLTWH(
       ix,
       inset,
@@ -248,18 +303,15 @@ class _StitchPainter extends CustomPainter {
     for (final metric in path.computeMetrics()) {
       var d = 0.0;
       while (d < metric.length) {
-        canvas.drawPath(metric.extractPath(d, d + 4), paint);
-        d += 8;
+        canvas.drawPath(metric.extractPath(d, d + 6), paint);
+        d += 11;
       }
     }
   }
 
   @override
   bool shouldRepaint(_StitchPainter old) =>
-      old.color != color ||
-      old.radius != radius ||
-      old.inset != inset ||
-      old.insetX != insetX;
+      old.color != color || old.radius != radius || old.inset != inset;
 }
 
 /// Vertical dashed stitch divider between tabs.
@@ -273,8 +325,8 @@ class _StitchDividerPainter extends CustomPainter {
       ..strokeWidth = 1.1;
     var y = 2.0;
     while (y < size.height - 4) {
-      canvas.drawLine(Offset(0.5, y), Offset(0.5, y + 5), paint);
-      y += 9;
+      canvas.drawLine(Offset(0.5, y), Offset(0.5, y + 6), paint);
+      y += 11;
     }
   }
 
