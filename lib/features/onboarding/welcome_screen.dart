@@ -188,12 +188,12 @@ class _RackLoadingState extends State<_RackLoading>
               ),
               const SizedBox(height: 18),
               const Text(
-                'Loading your store…',
+                'LOADING YOUR STORE',
                 style: TextStyle(
                   color: AppColors.warmGrey,
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 0.4,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 3.2,
                 ),
               ),
               const Spacer(),
@@ -244,7 +244,7 @@ class _RackPainter extends CustomPainter {
         ..strokeWidth = 5
         ..strokeCap = StrokeCap.round,
     );
-    canvas.drawLine(Offset(left, railY + 16), Offset(right, railY + 16), metal);
+    // Arch top is the rail; no duplicate rod line.
     for (final x in [left, right]) {
       canvas.drawLine(Offset(x - 18, floorY), Offset(x + 18, floorY), metal);
     }

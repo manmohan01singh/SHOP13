@@ -838,7 +838,7 @@ class _RodPainter extends CustomPainter {
         ..strokeWidth = 5
         ..strokeCap = StrokeCap.round,
     );
-    canvas.drawLine(Offset(left, railY + 16), Offset(right, railY + 16), metal);
+    // Arch top is the rail; no duplicate rod line.
     for (final x in [left, right]) {
       canvas.drawLine(Offset(x - 18, floorY), Offset(x + 18, floorY), metal);
     }
