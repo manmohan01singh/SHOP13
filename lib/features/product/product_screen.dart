@@ -158,13 +158,56 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
                   return bScore.compareTo(aScore);
                 });
           final relatedTop = related.take(8).toList();
-          // Colour palette: same brand + type, every colourway.
+          // Colour palette subset: same brand + same style, only the
+          // colour differs (colour words stripped from the name).
+          String styleKey(Product p) {
+            const colours = {
+              'red',
+              'navy',
+              'blue',
+              'green',
+              'olive',
+              'brown',
+              'black',
+              'white',
+              'grey',
+              'gray',
+              'beige',
+              'tan',
+              'mustard',
+              'pink',
+              'cream',
+              'charcoal',
+              'pastel',
+              'multicolour',
+              'sage',
+              'royal',
+              'light',
+              'dark',
+              'classic',
+              'small',
+              'grid',
+              'gingham',
+              'tartan',
+              'check',
+              'faded',
+              'indigo',
+              'mid',
+            };
+            return p.name
+                .toLowerCase()
+                .split(RegExp(r'[^a-z]+'))
+                .where((w) => w.isNotEmpty && !colours.contains(w))
+                .join(' ');
+          }
+
           final colourways = products
               .where(
                 (p) =>
                     p.isActive &&
                     p.categoryId == product.categoryId &&
-                    p.brand == product.brand,
+                    p.brand == product.brand &&
+                    styleKey(p) == styleKey(product),
               )
               .toList();
 
@@ -984,7 +1027,26 @@ class _Details extends ConsumerWidget {
                       ),
                     ),
                     clipBehavior: Clip.antiAlias,
-                    child: ShopImage(source: p.imageAsset, fit: BoxFit.cover),
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        ShopImage(source: p.imageAsset, fit: BoxFit.cover),
+                        if (p.id == product.id)
+                          const Positioned(
+                            right: 3,
+                            top: 3,
+                            child: CircleAvatar(
+                              radius: 9,
+                              backgroundColor: AppColors.charcoal,
+                              child: Icon(
+                                Icons.check,
+                                size: 12,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
             ],
