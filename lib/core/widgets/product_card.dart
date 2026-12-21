@@ -627,15 +627,13 @@ class _ColourwaySwatches extends ConsumerWidget {
               margin: const EdgeInsets.only(right: 5),
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                border: Border.all(
-                  color: p.id == product.id
-                      ? AppColors.charcoal
-                      : AppColors.border,
-                  width: p.id == product.id ? 2 : 1,
-                ),
+                border: Border.all(color: AppColors.border),
               ),
               clipBehavior: Clip.antiAlias,
-              child: ShopImage(source: p.imageAsset, fit: BoxFit.cover),
+              child: Opacity(
+                opacity: p.id == product.id ? 1 : 0.55,
+                child: ShopImage(source: p.imageAsset, fit: BoxFit.cover),
+              ),
             ),
           ),
         if (all
