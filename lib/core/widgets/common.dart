@@ -575,7 +575,7 @@ void showShopToast(
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   color: AppColors.white,
-                  fontSize: 12.5,
+                  fontSize: 12,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -591,6 +591,8 @@ void showShopToast(
                 },
                 child: Text(
                   actionLabel,
+                  maxLines: 1,
+                  softWrap: false,
                   style: const TextStyle(
                     color: AppColors.white,
                     fontSize: 13,
@@ -606,7 +608,7 @@ void showShopToast(
         duration: const Duration(milliseconds: 3000),
         behavior: SnackBarBehavior.floating,
         // Small centred pill, never full-width.
-        width: 272,
+        width: 304,
         margin: EdgeInsets.only(bottom: bottomMargin),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),

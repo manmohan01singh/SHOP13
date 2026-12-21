@@ -272,12 +272,12 @@ class _FlyingProductState extends State<_FlyingProduct>
                                   gaplessPlayback: true,
                                   cacheWidth: 640,
                                   filterQuality: FilterQuality.high,
-                                  width: 170,
-                                  height: 212,
+                                  width: 190,
+                                  height: 237,
                                   fit: BoxFit.contain,
                                   errorBuilder: (_, _, _) => Container(
-                                    width: 170,
-                                    height: 212,
+                                    width: 190,
+                                    height: 237,
                                     color: AppColors.charcoal,
                                   ),
                                 ),
@@ -294,8 +294,8 @@ class _FlyingProductState extends State<_FlyingProduct>
           );
         },
         child: SizedBox(
-          width: 104,
-          height: 104,
+          width: 124,
+          height: 124,
           child: RepaintBoundary(
             // No white border/card: the cloth itself goes into
             // the bag, not a framed photo (owner order).
