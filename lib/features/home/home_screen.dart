@@ -1137,13 +1137,17 @@ class _BentoCategoryGrid extends StatelessWidget {
   final List<Product> products;
 
   // Category's own garment photo (v2 set); product photo as fallback.
-  String? _imageFor(Category c) => c.imageAsset.isNotEmpty
+  String? _imageFor(Category c) =>
+      // Own garments on a rack per category (owner order).
+      const {'shirts', 'jackets', 'lowers', 'jeans'}.contains(c.slug)
+      ? 'https://tuczrxaxrnmqfxsvfhuw.supabase.co/storage/v1/object/public/product-images/hero/${c.slug}-rack.jpg'
+      : c.imageAsset.isNotEmpty
       ? c.imageAsset
       : products.where((p) => p.categoryId == c.id).firstOrNull?.imageAsset;
 
   @override
   Widget build(BuildContext context) {
-    final shown = categories.take(5).toList();
+    final shown = categories.take(4).toList();
     Widget tile(int index, double height) {
       if (index > shown.length) return SizedBox(height: height);
       final isMore = index == shown.length;
@@ -1221,31 +1225,21 @@ class _BentoCategoryGrid extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
           child: Column(
             children: [
+              // Equal cards: Shirts | Jackets, Lowers | Jeans.
+              // No More tile (owner order).
               Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(flex: 5, child: tile(0, 292)),
+                  Expanded(child: tile(0, 240)),
                   const SizedBox(width: 12),
-                  Expanded(
-                    flex: 4,
-                    child: Column(
-                      children: [
-                        tile(1, 140),
-                        const SizedBox(height: 12),
-                        tile(2, 140),
-                      ],
-                    ),
-                  ),
+                  Expanded(child: tile(1, 240)),
                 ],
               ),
               const SizedBox(height: 12),
               Row(
                 children: [
-                  Expanded(child: tile(3, 104)),
+                  Expanded(child: tile(2, 240)),
                   const SizedBox(width: 12),
-                  Expanded(child: tile(4, 104)),
-                  const SizedBox(width: 12),
-                  Expanded(child: tile(5, 104)),
+                  Expanded(child: tile(3, 240)),
                 ],
               ),
             ],

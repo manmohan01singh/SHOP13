@@ -434,7 +434,7 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
         height: 150,
       ),
     );
-    Future<void>.delayed(const Duration(milliseconds: 1900), () {
+    Future<void>.delayed(const Duration(milliseconds: 2500), () {
       if (!mounted) return;
       showShopToast(
         context,
@@ -720,9 +720,9 @@ class _GalleryState extends State<_Gallery> {
                         borderRadius: BorderRadius.circular(AppRadius.md),
                         border: Border.all(
                           color: safeIndex == i
-                              ? AppColors.charcoal
+                              ? const Color(0xFFBDBDBD)
                               : AppColors.border,
-                          width: safeIndex == i ? 2.4 : 1,
+                          width: safeIndex == i ? 1.4 : 1,
                         ),
                       ),
                       clipBehavior: Clip.antiAlias,
@@ -1021,9 +1021,9 @@ class _Details extends ConsumerWidget {
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(
                         color: p.id == product.id
-                            ? AppColors.charcoal
+                            ? const Color(0xFFBDBDBD)
                             : AppColors.border,
-                        width: p.id == product.id ? 2.4 : 1.2,
+                        width: p.id == product.id ? 1.4 : 1.2,
                       ),
                     ),
                     clipBehavior: Clip.antiAlias,

@@ -1,9 +1,12 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_theme.dart';
+import 'bag_data.dart';
 import 'common.dart';
 
 /// Global key attached to the visible cart icon (header or app bar) so the
@@ -16,6 +19,8 @@ final cartIconKey = GlobalKey();
 /// never on a guessed timer.
 final cartLanding = ValueNotifier<int>(0);
 bool _flyActive = false;
+final Uint8List _bagA = base64Decode(manjitBagABase64);
+final Uint8List _bagB = base64Decode(manjitBagBBase64);
 
 /// Signature add-to-cart animation (new design, owner order).
 ///
@@ -70,7 +75,7 @@ void flyToCart(
   _flyActive = true;
   overlay.insert(entry);
   // Safety: never leave a ghost entry behind.
-  safety = Timer(const Duration(milliseconds: 2000), () {
+  safety = Timer(const Duration(milliseconds: 2600), () {
     _flyActive = false;
     if (entry.mounted) entry.remove();
   });
@@ -107,10 +112,11 @@ class _FlyingProduct extends StatefulWidget {
 class _FlyingProductState extends State<_FlyingProduct>
     with SingleTickerProviderStateMixin {
   bool _landed = false;
+  final Uint8List _bag = math.Random().nextBool() ? _bagA : _bagB;
   late final AnimationController _controller =
       AnimationController(
           vsync: this,
-          duration: const Duration(milliseconds: 1800),
+          duration: const Duration(milliseconds: 2400),
         )
         ..addListener(() {
           // Fly phase ends at 0.92: bag is at the cart icon.
@@ -152,15 +158,21 @@ class _FlyingProductState extends State<_FlyingProduct>
           // (owner order 21 Dec 2026). Cloth rolls, then arcs
           // up into the top cart, shrinking; badge pluses on
           // landing, toast after.
-          final roll = _phase(v, 0, 0.38);
+          // Cloth (no background) rolls into the Manjit bag,
+          // then the bag flies to the top cart (owner order
+          // 21 Dec 2026, bag animation restored).
+          final bagIn = Curves.easeOutQuint.transform(
+            (v / 0.22).clamp(0.0, 1.0),
+          );
+          final roll = _phase(v, 0.18, 0.52);
           final fly = Curves.easeInOutQuart.transform(
-            ((v - 0.38) / 0.54).clamp(0.0, 1.0),
+            ((v - 0.58) / 0.34).clamp(0.0, 1.0),
           );
           final pulse = _phase(v, 0.95, 1);
           final a = Offset.lerp(start, control, fly)!;
           final b = Offset.lerp(control, end, fly)!;
           final pos = Offset.lerp(a, b, fly)!;
-          final angle = -0.9 * roll + 0.5 * fly;
+          final angle = -0.9 * roll * (1 - fly);
           final scaleY = 1 - 0.45 * roll * (1 - fly);
           final scale =
               (1 - 0.88 * fly) * (1 + 0.06 * math.sin(roll * math.pi));
@@ -191,19 +203,59 @@ class _FlyingProductState extends State<_FlyingProduct>
                   ),
                 ),
               Transform.translate(
-                offset: Offset(pos.dx - 70, pos.dy - 70),
-                child: Transform.rotate(
-                  angle: angle,
-                  child: Transform(
-                    alignment: Alignment.center,
-                    transform: Matrix4.diagonal3Values(
-                      scale,
-                      scale * scaleY,
-                      1,
-                    ),
-                    child: Opacity(
-                      opacity: (1 - pulse).clamp(0.0, 1.0),
-                      child: child,
+                offset: Offset(pos.dx - 95, pos.dy - 150),
+                child: Transform.scale(
+                  scale: scale,
+                  child: Opacity(
+                    opacity: (1 - pulse).clamp(0.0, 1.0),
+                    child: SizedBox(
+                      width: 190,
+                      height: 300,
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        alignment: Alignment.topCenter,
+                        children: [
+                          Positioned(
+                            top: 30,
+                            child: Transform.translate(
+                              offset: Offset(46 * (1 - roll), -70 + 96 * roll),
+                              child: Transform.rotate(
+                                angle: angle,
+                                child: Transform(
+                                  alignment: Alignment.center,
+                                  transform: Matrix4.diagonal3Values(
+                                    1 - 0.2 * roll,
+                                    scaleY,
+                                    1,
+                                  ),
+                                  child: Opacity(
+                                    opacity:
+                                        (_phase(v, 0.1, 0.2) *
+                                                (1 - _phase(v, 0.46, 0.54)))
+                                            .clamp(0.0, 1.0),
+                                    child: child,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          Positioned(
+                            top: 74,
+                            child: Transform.translate(
+                              offset: Offset(-210 * (1 - bagIn), 0),
+                              child: Image.memory(
+                                _bag,
+                                gaplessPlayback: true,
+                                cacheWidth: 640,
+                                filterQuality: FilterQuality.high,
+                                width: 190,
+                                height: 237,
+                                fit: BoxFit.contain,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),

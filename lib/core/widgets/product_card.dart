@@ -284,7 +284,7 @@ class _AddButton extends ConsumerWidget {
     } else {
       flyToCartFrom(context, product.imageAsset);
     }
-    Future<void>.delayed(const Duration(milliseconds: 1900), () {
+    Future<void>.delayed(const Duration(milliseconds: 2500), () {
       if (context.mounted) {
         showShopToast(
           context,

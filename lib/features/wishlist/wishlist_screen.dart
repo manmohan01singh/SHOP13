@@ -211,7 +211,7 @@ class _WishlistTile extends ConsumerWidget {
     }
     ref.read(shopProvider.notifier).addToCart(product, size: size);
     flyToCartFrom(context, product.imageAsset);
-    Future<void>.delayed(const Duration(milliseconds: 1900), () {
+    Future<void>.delayed(const Duration(milliseconds: 2500), () {
       if (!context.mounted) return;
       showShopToast(
         context,
