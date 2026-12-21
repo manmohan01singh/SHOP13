@@ -916,7 +916,7 @@ class _Details extends ConsumerWidget {
               '${product.sizes.length} size${product.sizes.length == 1 ? '' : 's'}',
             ),
             _FeaturePill(
-              '${product.colours.length} colour${product.colours.length == 1 ? '' : 's'}',
+              '${colourways.length > 1 ? colourways.length : product.colours.length} colours',
             ),
             const _FeaturePill('Cash on Delivery'),
           ],
@@ -927,7 +927,7 @@ class _Details extends ConsumerWidget {
             const Icon(Icons.color_lens_outlined, size: 20),
             const SizedBox(width: 8),
             Text(
-              'Colour: $colour',
+              'Colour: ${colour == 'As shown' ? product.name : colour}',
               style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
             ),
           ],

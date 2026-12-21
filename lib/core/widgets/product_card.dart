@@ -142,7 +142,7 @@ class _ProductCardState extends ConsumerState<ProductCard> {
               // Reference card: photo full on top, then name + price +
               // colour dots below it. No brand/studio text on the card.
               Container(
-                padding: const EdgeInsets.fromLTRB(12, 10, 8, 12),
+                padding: const EdgeInsets.fromLTRB(12, 10, 8, 16),
                 decoration: BoxDecoration(
                   // Near-solid strip: name/price contrast no longer
                   // depends on how dark the photo is underneath.
