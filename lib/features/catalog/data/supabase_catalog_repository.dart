@@ -18,6 +18,12 @@ class SupabaseCatalogRepository implements CatalogRepository {
     return _client.storage.from('product-images').getPublicUrl(path);
   }
 
+  List<String> _remoteImages(List<Map<String, dynamic>> images) => [
+        for (final image in images)
+          if ((image['storage_path'] as String? ?? '').startsWith('http'))
+            _imageUrl(image['storage_path'] as String?),
+      ];
+
   @override
   Future<List<Category>> fetchCategories() async {
     final rows = await _client
@@ -156,15 +162,14 @@ class SupabaseCatalogRepository implements CatalogRepository {
           : paise(row['compare_at_price']),
       rating: (row['rating_avg'] as num?)?.toDouble() ?? 0,
       ratingCount: (row['rating_count'] as num?)?.toInt() ?? 0,
-      imageAsset: images.isEmpty
-          ? _localImage(row['slug'] as String? ?? '')
-          : _imageUrl(images.first['storage_path'] as String?),
-      galleryAssets: images.isEmpty
+      // Seed storage_path values are placeholders (files not uploaded yet),
+      // so only real http(s) image URLs are used; otherwise the bundled
+      // garment photo for the slug is shown instead of a broken image.
+      imageAsset: _remoteImages(images).firstOrNull ??
+          _localImage(row['slug'] as String? ?? ''),
+      galleryAssets: _remoteImages(images).isEmpty
           ? [_localImage(row['slug'] as String? ?? '')]
-          : [
-              for (final image in images)
-                _imageUrl(image['storage_path'] as String?),
-            ],
+          : _remoteImages(images),
       sizes: sizes.isEmpty ? const ['Standard'] : sizes,
       colours: colours.isEmpty
           ? const [ProductColour('Default', 0xFFD9774E)]
