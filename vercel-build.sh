@@ -54,7 +54,7 @@ mkdir -p assets/images
 
 # Shirt collage crops: binary jpgs cannot be pushed, so download the
 # Drive collages and crop front/back/detail/fabric at deploy time.
-python3 -m pip install --quiet pillow 2>/dev/null || true
+python3 -c 'import PIL' 2>/dev/null || python3 -m pip install --quiet --break-system-packages pillow || python3 -m pip install --quiet --user pillow
 python3 - <<'PYEOF'
 import os, urllib.request
 from PIL import Image, ImageEnhance, ImageFilter
