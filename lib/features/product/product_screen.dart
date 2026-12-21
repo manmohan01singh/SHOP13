@@ -527,10 +527,18 @@ class _GalleryState extends State<_Gallery> {
                                   child: Transform.scale(
                                     scale: _viewScales[i],
                                     alignment: _viewAlignments[i],
-                                    child: ShopImage(source: images.first),
+                                    child: GradientProductImage(
+                                      product: product,
+                                      source: images.first,
+                                      inset: 14,
+                                    ),
                                   ),
                                 )
-                              : ShopImage(source: images[i]),
+                              : GradientProductImage(
+                                  product: product,
+                                  source: images[i],
+                                  inset: 14,
+                                ),
                         ),
                       ),
                     ),
@@ -680,10 +688,18 @@ class _GalleryState extends State<_Gallery> {
                               child: Transform.scale(
                                 scale: _viewScales[i],
                                 alignment: _viewAlignments[i],
-                                child: ShopImage(source: images.first),
+                                child: GradientProductImage(
+                                  product: product,
+                                  source: images.first,
+                                  inset: 14,
+                                ),
                               ),
                             )
-                          : ShopImage(source: images[i]),
+                          : GradientProductImage(
+                              product: product,
+                              source: images[i],
+                              inset: 14,
+                            ),
                     ),
                   ),
                 ),

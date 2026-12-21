@@ -63,12 +63,10 @@ class _ProductCardState extends ConsumerState<ProductCard> {
                   children: [
                     Hero(
                       tag: 'product-${product.id}${widget.heroSuffix}',
-                      child: ShopImage(
+                      child: GradientProductImage(
                         key: _imageKey,
+                        product: product,
                         source: product.imageAsset,
-                        borderRadius: const BorderRadius.vertical(
-                          top: Radius.circular(AppRadius.md),
-                        ),
                       ),
                     ),
                     if (_badgeLabel(product) != null)

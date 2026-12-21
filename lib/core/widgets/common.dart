@@ -81,6 +81,76 @@ class ShopImage extends StatelessWidget {
   }
 }
 
+/// Soft gradient backdrop matched to the product's own colour, so each
+/// product photo sits on a tint of its garment colour (owner direction
+/// 21 Dec 2026). Colour comes from the product colour hex when real,
+/// else from colour words in the product name.
+LinearGradient productColourGradient(Product product) {
+  Color base = const Color(0xFF9E9E9E);
+  final name = product.name.toLowerCase();
+  const named = <String, Color>{
+    'red': Color(0xFFC62828),
+    'maroon': Color(0xFF7B1E2B),
+    'navy': Color(0xFF1B2A5B),
+    'blue': Color(0xFF2E5FA3),
+    'green': Color(0xFF2F6B3E),
+    'olive': Color(0xFF6B7043),
+    'mustard': Color(0xFFD9A441),
+    'yellow': Color(0xFFE3B505),
+    'brown': Color(0xFF6D4C41),
+    'tan': Color(0xFFC19A6B),
+    'beige': Color(0xFFD8C3A5),
+    'black': Color(0xFF212121),
+    'charcoal': Color(0xFF37474F),
+    'grey': Color(0xFF757575),
+    'gray': Color(0xFF757575),
+    'white': Color(0xFFBDBDBD),
+    'pink': Color(0xFFE48AA6),
+    'pastel': Color(0xFFA8C3CF),
+    'cream': Color(0xFFD9C7A7),
+    'orange': Color(0xFFE07B39),
+  };
+  for (final e in named.entries) {
+    if (name.contains(e.key)) {
+      base = e.value;
+      break;
+    }
+  }
+  if (base == const Color(0xFF9E9E9E) && product.colours.isNotEmpty) {
+    base = Color(product.colours.first.hex);
+  }
+  Color tint(double a) => Color.lerp(Colors.white, base, a)!;
+  return LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [tint(0.10), tint(0.28), tint(0.45)],
+  );
+}
+
+/// Product photo on its colour-matched gradient, photo inset so the
+/// gradient frames it.
+class GradientProductImage extends StatelessWidget {
+  const GradientProductImage({
+    super.key,
+    required this.product,
+    required this.source,
+    this.inset = 10,
+  });
+  final Product product;
+  final String source;
+  final double inset;
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(gradient: productColourGradient(product)),
+      child: Padding(
+        padding: EdgeInsets.all(inset),
+        child: ShopImage(source: source, fit: BoxFit.contain),
+      ),
+    );
+  }
+}
+
 enum _PlaceholderKind { loading, error, empty }
 
 class _ImagePlaceholder extends StatelessWidget {
