@@ -488,6 +488,7 @@ class _TrackingTimeline extends StatelessWidget {
                 : _StepState.upcoming,
             isLast: i == OrderStatus.values.length - 1,
             index: i,
+            status: status,
           ),
       ],
     );
@@ -503,12 +504,14 @@ class _TimelineStep extends StatelessWidget {
     required this.state,
     required this.isLast,
     required this.index,
+    required this.status,
   });
   final IconData icon;
   final String label;
   final _StepState state;
   final bool isLast;
   final int index;
+  final OrderStatus status;
 
   @override
   Widget build(BuildContext context) {
@@ -535,8 +538,17 @@ class _TimelineStep extends StatelessWidget {
                       width: 44,
                       height: 44,
                       decoration: BoxDecoration(
+                        gradient:
+                            (done || current) &&
+                                status == OrderStatus.outForDelivery
+                            ? const LinearGradient(
+                                colors: [Color(0xFFF2B705), Color(0xFF2F9E44)],
+                              )
+                            : null,
                         color: done || current
-                            ? AppColors.terracotta
+                            ? (status == OrderStatus.delivered
+                                  ? const Color(0xFF2F9E44)
+                                  : const Color(0xFFF2B705))
                             : AppColors.peach,
                         shape: BoxShape.circle,
                         boxShadow: current ? AppShadows.soft : null,
@@ -555,8 +567,21 @@ class _TimelineStep extends StatelessWidget {
                           width: 3,
                           margin: const EdgeInsets.symmetric(vertical: 4),
                           decoration: BoxDecoration(
+                            gradient:
+                                done && status == OrderStatus.outForDelivery
+                                ? const LinearGradient(
+                                    begin: Alignment.topCenter,
+                                    end: Alignment.bottomCenter,
+                                    colors: [
+                                      Color(0xFFF2B705),
+                                      Color(0xFF2F9E44),
+                                    ],
+                                  )
+                                : null,
                             color: done
-                                ? AppColors.terracotta
+                                ? (status == OrderStatus.delivered
+                                      ? const Color(0xFF2F9E44)
+                                      : const Color(0xFFF2B705))
                                 : AppColors.border,
                             borderRadius: BorderRadius.circular(AppRadius.pill),
                           ),

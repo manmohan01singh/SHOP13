@@ -65,6 +65,7 @@ class _DeliveryAnimationState extends State<DeliveryAnimation>
               phase: animate ? _controller.value : 0,
               moving: widget._moving && animate,
               delivered: widget.status == OrderStatus.delivered,
+              status: widget.status,
             ),
           ),
         ),
@@ -79,12 +80,14 @@ class _DeliveryPainter extends CustomPainter {
     required this.phase,
     required this.moving,
     required this.delivered,
+    required this.status,
   });
 
   final double progress; // 0..1 along the route
   final double phase; // 0..1 loop for wheels/road/clouds
   final bool moving;
   final bool delivered;
+  final OrderStatus status;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -175,8 +178,13 @@ class _DeliveryPainter extends CustomPainter {
     _drawHome(canvas, Offset(w * 0.93, roadY), h, delivered);
 
     // Route dotted line
+    // Progress colour: yellow in transit, yellow-green gradient
+    // out for delivery, full green delivered (owner order).
+    final progressColor = delivered
+        ? const Color(0xFF2F9E44)
+        : const Color(0xFFF2B705);
     final routePaint = Paint()
-      ..color = AppColors.terracotta.withValues(alpha: 0.5)
+      ..color = progressColor.withValues(alpha: 0.5)
       ..strokeWidth = 3
       ..strokeCap = StrokeCap.round;
     for (var x = w * 0.1; x < w * 0.9; x += 18) {
@@ -186,8 +194,14 @@ class _DeliveryPainter extends CustomPainter {
         Offset(x + 9, roadY + 26),
         routePaint
           ..color = done
-              ? AppColors.terracotta
-              : AppColors.terracotta.withValues(alpha: 0.3),
+              ? (status == OrderStatus.outForDelivery
+                    ? Color.lerp(
+                        const Color(0xFFF2B705),
+                        const Color(0xFF2F9E44),
+                        ((x / w) - 0.1) / 0.8,
+                      )!
+                    : progressColor)
+              : progressColor.withValues(alpha: 0.3),
       );
     }
 
@@ -253,7 +267,7 @@ class _DeliveryPainter extends CustomPainter {
       ),
       Paint()..color = AppColors.peach,
     );
-    _label(canvas, 'SHOP13', Offset(base.dx, base.dy - bh - 12));
+    _label(canvas, 'MANJIT', Offset(base.dx, base.dy - bh - 12));
   }
 
   void _drawHome(Canvas canvas, Offset base, double h, bool delivered) {

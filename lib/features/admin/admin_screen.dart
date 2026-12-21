@@ -1205,7 +1205,7 @@ class _ProductsTabState extends ConsumerState<_ProductsTab> {
                                 .toList();
                         final skuValue = sku.text.trim().isEmpty
                             ? (existing?.sku ??
-                                  'S13-NEW-${DateTime.now().millisecondsSinceEpoch % 100000}')
+                                  'MC-NEW-${DateTime.now().millisecondsSinceEpoch % 100000}')
                             : sku.text.trim();
                         final skuTaken = admin.products.any(
                           (p) => p.sku == skuValue && p.id != existing?.id,
@@ -1302,7 +1302,7 @@ class _ProductsTabState extends ConsumerState<_ProductsTab> {
                           department: department,
                           categoryId: categoryId!,
                           brand: brand.text.trim().isEmpty
-                              ? 'SHOP13'
+                              ? 'MANJIT'
                               : brand.text.trim(),
                           name: name.text.trim(),
                           description: description.text.trim().isEmpty

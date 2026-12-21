@@ -512,7 +512,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     final now = DateTime.now();
     final order = ShopOrder(
       id: 'order-${now.millisecondsSinceEpoch}',
-      number: 'S13-${1000 + shop.orders.length + 1}',
+      number: 'MC-${1000 + shop.orders.length + 1}',
       lines: [
         for (final item in items)
           OrderLine(

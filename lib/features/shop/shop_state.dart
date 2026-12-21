@@ -125,7 +125,7 @@ class ShopState {
 class ShopNotifier extends Notifier<ShopState> {
   /// Set on sign-out so a late persistence restore cannot resurrect the
   /// previous account's bag/wishlist (audit P0-21).
-  bool _sessionCleared = false;
+  final bool _sessionCleared = false;
 
   // Persistence (audit P0-8): cart/wishlist/location survive refresh.
   // Saves are serialized: rapid mutations (add, qty, remove) used to
@@ -153,6 +153,65 @@ class ShopNotifier extends Notifier<ShopState> {
           'shop13_wishlist',
           snapshot.wishlist.toList(),
         );
+        // Orders/addresses/profile persist too — user data must
+        // never vanish on refresh (owner order 21 Dec 2026).
+        await prefs.setString(
+          'shop13_orders',
+          jsonEncode([
+            for (final o in snapshot.orders)
+              {
+                'id': o.id,
+                'number': o.number,
+                'lines': [
+                  for (final l in o.lines)
+                    {
+                      'productId': l.productId,
+                      'name': l.name,
+                      'imageAsset': l.imageAsset,
+                      'size': l.size,
+                      'colourName': l.colourName,
+                      'quantity': l.quantity,
+                      'unitPricePaise': l.unitPricePaise,
+                    },
+                ],
+                'subtotalPaise': o.subtotalPaise,
+                'deliveryPaise': o.deliveryPaise,
+                'discountPaise': o.discountPaise,
+                'totalPaise': o.totalPaise,
+                'status': o.status.name,
+                'placedAt': o.placedAt.toIso8601String(),
+                'customerName': o.customerName,
+                'phone': o.phone,
+                'addressLine': o.addressLine,
+                'paymentMethod': o.paymentMethod,
+              },
+          ]),
+        );
+        await prefs.setString(
+          'shop13_addresses',
+          jsonEncode([
+            for (final a in snapshot.addresses)
+              {
+                'id': a.id,
+                'label': a.label,
+                'name': a.name,
+                'phone': a.phone,
+                'line': a.line,
+                'city': a.city,
+                'pinCode': a.pinCode,
+              },
+          ]),
+        );
+        if (snapshot.user != null) {
+          await prefs.setString(
+            'shop13_user',
+            jsonEncode({
+              'name': snapshot.user!.name,
+              'phone': snapshot.user!.phone,
+              'email': snapshot.user!.email,
+            }),
+          );
+        }
         await prefs.setString('shop13_location', snapshot.location);
         await prefs.setString('shop13_department', snapshot.department.name);
       } catch (_) {
@@ -235,6 +294,82 @@ class ShopNotifier extends Notifier<ShopState> {
     } catch (_) {
       location = state.location;
     }
+    // Restore orders/addresses/profile; old S13- order numbers
+    // display as MC- (data itself untouched otherwise).
+    var orders = <ShopOrder>[];
+    try {
+      final raw = prefs.getString('shop13_orders');
+      if (raw != null) {
+        for (final o in (jsonDecode(raw) as List).take(100)) {
+          if (o is! Map) continue;
+          orders.add(
+            ShopOrder(
+              id: '${o['id']}',
+              number: '${o['number']}'.replaceFirst('S13-', 'MC-'),
+              lines: [
+                for (final l in (o['lines'] as List? ?? []))
+                  if (l is Map)
+                    OrderLine(
+                      productId: '${l['productId']}',
+                      name: '${l['name']}',
+                      imageAsset: '${l['imageAsset']}',
+                      size: '${l['size']}',
+                      colourName: '${l['colourName']}',
+                      quantity: (l['quantity'] as num? ?? 1).toInt(),
+                      unitPricePaise: (l['unitPricePaise'] as num? ?? 0)
+                          .toInt(),
+                    ),
+              ],
+              subtotalPaise: (o['subtotalPaise'] as num? ?? 0).toInt(),
+              deliveryPaise: (o['deliveryPaise'] as num? ?? 0).toInt(),
+              discountPaise: (o['discountPaise'] as num? ?? 0).toInt(),
+              totalPaise: (o['totalPaise'] as num? ?? 0).toInt(),
+              status: OrderStatus.values.firstWhere(
+                (v) => v.name == o['status'],
+                orElse: () => OrderStatus.placed,
+              ),
+              placedAt: DateTime.tryParse('${o['placedAt']}') ?? DateTime.now(),
+              customerName: '${o['customerName']}',
+              phone: '${o['phone']}',
+              addressLine: '${o['addressLine']}',
+              paymentMethod: '${o['paymentMethod']}',
+            ),
+          );
+        }
+      }
+    } catch (_) {}
+    var addresses = <SavedAddress>[];
+    try {
+      final raw = prefs.getString('shop13_addresses');
+      if (raw != null) {
+        for (final a in (jsonDecode(raw) as List).take(20)) {
+          if (a is! Map) continue;
+          addresses.add(
+            SavedAddress(
+              id: '${a['id']}',
+              label: '${a['label']}',
+              name: '${a['name']}',
+              phone: '${a['phone']}',
+              line: '${a['line']}',
+              city: '${a['city']}',
+              pinCode: '${a['pinCode']}',
+            ),
+          );
+        }
+      }
+    } catch (_) {}
+    ShopUser? user;
+    try {
+      final raw = prefs.getString('shop13_user');
+      if (raw != null) {
+        final u = jsonDecode(raw) as Map;
+        user = ShopUser(
+          name: '${u['name']}',
+          phone: '${u['phone']}',
+          email: u['email'] as String?,
+        );
+      }
+    } catch (_) {}
     // Drive catalog is Men-only right now: always open on Men,
     // never restore a saved Women/Kids department.
     const department = Department.men;
@@ -245,6 +380,9 @@ class ShopNotifier extends Notifier<ShopState> {
       wishlist: state.wishlist.isEmpty ? wishlist : state.wishlist,
       location: location,
       department: department,
+      orders: state.orders.isEmpty ? orders : state.orders,
+      addresses: state.addresses.isEmpty ? addresses : state.addresses,
+      user: state.user ?? user,
     );
   }
 
@@ -265,7 +403,10 @@ class ShopNotifier extends Notifier<ShopState> {
     _save();
   }
 
-  void signIn(ShopUser user) => state = state.copyWith(user: user);
+  void signIn(ShopUser user) {
+    state = state.copyWith(user: user);
+    _save();
+  }
 
   /// Clears every account-scoped slice (audit P0-21): bag, wishlist,
   /// orders (including the sample), addresses, coupon and recently
@@ -273,17 +414,9 @@ class ShopNotifier extends Notifier<ShopState> {
   /// bring them back. Device preferences (location, notifications,
   /// department) intentionally stay.
   void signOut() {
-    _sessionCleared = true;
-    state = state.copyWith(
-      clearUser: true,
-      cart: const [],
-      wishlist: const {},
-      orders: const [],
-      addresses: const [],
-      recentlyViewed: const [],
-      clearCoupon: true,
-    );
-    _save();
+    // User data safe: sign-out never deletes cart/wishlist/orders/
+    // addresses (owner order 21 Dec 2026).
+    state = state.copyWith(clearUser: true, clearCoupon: true);
   }
 
   void setNotifications(bool on) => state = state.copyWith(notificationsOn: on);
@@ -359,8 +492,10 @@ class ShopNotifier extends Notifier<ShopState> {
       ? state.copyWith(clearCoupon: true)
       : state.copyWith(appliedCoupon: coupon);
 
-  void addAddress(SavedAddress address) =>
-      state = state.copyWith(addresses: [...state.addresses, address]);
+  void addAddress(SavedAddress address) {
+    state = state.copyWith(addresses: [...state.addresses, address]);
+    _save();
+  }
 
   void placeOrder(ShopOrder order) {
     state = state.copyWith(
@@ -379,6 +514,7 @@ class ShopNotifier extends Notifier<ShopState> {
           if (order.id == orderId) order.copyWith(status: status) else order,
       ],
     );
+    _save();
   }
 }
 
@@ -521,7 +657,7 @@ class AdminNotifier extends Notifier<AdminState> {
         .then(
           (_) {},
           onError: (Object e) =>
-              debugPrint('SHOP13 admin product sync failed: $e'),
+              debugPrint('Manjit Collections admin product sync failed: $e'),
         );
   }
 
