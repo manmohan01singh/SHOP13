@@ -18,11 +18,27 @@ class SupabaseCatalogRepository implements CatalogRepository {
     return _client.storage.from('product-images').getPublicUrl(path);
   }
 
-  List<String> _remoteImages(List<Map<String, dynamic>> images) => [
-    for (final image in images)
-      if ((image['storage_path'] as String? ?? '').startsWith('http'))
-        _imageUrl(image['storage_path'] as String?),
-  ];
+  // Drive catalog: front/back photos of one set share a name and are
+  // uploaded under drive/<set>/... in the product-images bucket.
+  // Primary (front) first, then sort_order (back next). Seed
+  // placeholder paths (products/...) stay ignored until replaced.
+  List<String> _remoteImages(List<Map<String, dynamic>> images) {
+    final sorted = [...images]
+      ..sort((a, b) {
+        final ap = a['is_primary'] == true ? 0 : 1;
+        final bp = b['is_primary'] == true ? 0 : 1;
+        if (ap != bp) return ap - bp;
+        return ((a['sort_order'] as num?) ?? 0).compareTo(
+          (b['sort_order'] as num?) ?? 0,
+        );
+      });
+    return [
+      for (final image in sorted)
+        if ((image['storage_path'] as String? ?? '').startsWith('http') ||
+            (image['storage_path'] as String? ?? '').startsWith('drive/'))
+          _imageUrl(image['storage_path'] as String?),
+    ];
+  }
 
   @override
   Future<List<Category>> fetchCategories() async {
