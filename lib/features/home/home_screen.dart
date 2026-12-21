@@ -772,14 +772,25 @@ List<Widget> _departmentSlivers(
                 !hiddenCategoryIds.contains(p.categoryId),
           )
           .toList();
-      final categories = (categoriesAsync.value ?? const <Category>[])
-          .where(
-            (c) =>
-                c.department == department &&
-                c.isActive &&
-                products.any((p) => p.categoryId == c.id),
-          )
-          .toList();
+      final categories =
+          (categoriesAsync.value ?? const <Category>[])
+              .where(
+                (c) =>
+                    c.department == department &&
+                    c.isActive &&
+                    products.any((p) => p.categoryId == c.id),
+              )
+              .toList()
+            // Owner order: Shirts, Jackets, Lowers, Jeans.
+            ..sort((a, b) {
+              const order = {
+                'shirts': 0,
+                'jackets': 1,
+                'lowers': 2,
+                'jeans': 3,
+              };
+              return (order[a.slug] ?? 9).compareTo(order[b.slug] ?? 9);
+            });
       final banner = (bannersAsync.value ?? const <BannerItem>[])
           .where((b) => b.department == department)
           .firstOrNull;
@@ -1025,7 +1036,12 @@ class _PromoBanner extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            ShopImage(source: banner.imageAsset),
+            ShopImage(
+              // Rack hero: apniyan shirts + jackets (owner order).
+              source: banner.department == Department.men
+                  ? 'https://tuczrxaxrnmqfxsvfhuw.supabase.co/storage/v1/object/public/product-images/hero/rack.jpg'
+                  : banner.imageAsset,
+            ),
             DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
@@ -1168,15 +1184,24 @@ class _BentoCategoryGrid extends StatelessWidget {
                 alignment: Alignment.centerLeft,
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 color: AppColors.white,
-                child: Text(
-                  isMore ? 'More' : category!.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.charcoal,
-                  ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        isMore
+                            ? 'More'
+                            : '${category!.name} · ${products.where((p) => p.categoryId == category.id).length}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.charcoal,
+                        ),
+                      ),
+                    ),
+                    const Icon(Icons.arrow_forward, size: 16),
+                  ],
                 ),
               ),
             ],
