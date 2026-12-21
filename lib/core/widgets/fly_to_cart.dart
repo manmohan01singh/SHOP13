@@ -1,12 +1,9 @@
 import 'dart:async';
-import 'dart:convert';
-import 'dart:typed_data';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_theme.dart';
-import 'bag_data.dart';
 import 'common.dart';
 
 /// Global key attached to the visible cart icon (header or app bar) so the
@@ -19,11 +16,6 @@ final cartIconKey = GlobalKey();
 /// never on a guessed timer.
 final cartLanding = ValueNotifier<int>(0);
 bool _flyActive = false;
-
-// Decoded once: base64Decode in build() every frame janked the
-// flight and could leave the bag blank.
-final Uint8List _bagABytes = base64Decode(manjitBagABase64);
-final Uint8List _bagBBytes = base64Decode(manjitBagBBase64);
 
 /// Signature add-to-cart animation (new design, owner order).
 ///
@@ -38,9 +30,6 @@ void flyToCart(
   final overlay = Overlay.maybeOf(context, rootOverlay: true);
   if (overlay == null) return;
   final screen = MediaQuery.sizeOf(context);
-  // Precache both owner bags so the first flight is never blank.
-  precacheImage(MemoryImage(_bagABytes), context);
-  precacheImage(MemoryImage(_bagBBytes), context);
   // Keep the whole scene on screen even if the tapped card is
   // half scrolled off — an off-screen start looked like no animation.
   final sceneCenter = Offset(
@@ -81,7 +70,7 @@ void flyToCart(
   _flyActive = true;
   overlay.insert(entry);
   // Safety: never leave a ghost entry behind.
-  safety = Timer(const Duration(milliseconds: 3000), () {
+  safety = Timer(const Duration(milliseconds: 2000), () {
     _flyActive = false;
     if (entry.mounted) entry.remove();
   });
@@ -117,16 +106,11 @@ class _FlyingProduct extends StatefulWidget {
 
 class _FlyingProductState extends State<_FlyingProduct>
     with SingleTickerProviderStateMixin {
-  // Owner bags: either one, chosen once per flight.
-  final Uint8List _bagBytes = math.Random().nextBool()
-      ? _bagABytes
-      : _bagBBytes;
-
   bool _landed = false;
   late final AnimationController _controller =
       AnimationController(
           vsync: this,
-          duration: const Duration(milliseconds: 2800),
+          duration: const Duration(milliseconds: 1800),
         )
         ..addListener(() {
           // Fly phase ends at 0.92: bag is at the cart icon.
@@ -164,40 +148,22 @@ class _FlyingProductState extends State<_FlyingProduct>
         animation: _controller,
         builder: (context, child) {
           final v = _controller.value;
-          final slide = Curves.easeOutQuint.transform(
-            (v / 0.24).clamp(0.0, 1.0),
-          ); // bag slides L->R, fast then glides to stop
-          final roll = _phase(v, 0.3, 0.58); // cloth rolls in
-          final settle = _phase(v, 0.58, 0.7);
+          // Sirf cloth image: koi bag, background ja frame nahi
+          // (owner order 21 Dec 2026). Cloth rolls, then arcs
+          // up into the top cart, shrinking; badge pluses on
+          // landing, toast after.
+          final roll = _phase(v, 0, 0.38);
           final fly = Curves.easeInOutQuart.transform(
-            ((v - 0.7) / 0.25).clamp(0.0, 1.0),
+            ((v - 0.38) / 0.54).clamp(0.0, 1.0),
           );
           final pulse = _phase(v, 0.95, 1);
-
           final a = Offset.lerp(start, control, fly)!;
           final b = Offset.lerp(control, end, fly)!;
           final pos = Offset.lerp(a, b, fly)!;
-          // Gentle settle: tiny squash-and-stretch, no cartoon bounce.
-          final squash = math.sin(settle * math.pi);
-          final scale = (1 + 0.03 * squash) * (1 - 0.86 * fly);
-          final bagX = -210 * (1 - slide) + 5 * math.sin(slide * math.pi);
-          final bagTilt =
-              -0.05 * (1 - slide) + 0.012 * math.sin(settle * math.pi * 2);
-
-          // Cloth roll: rotates and squashes as it sinks behind
-          // the bag front, like rolling a garment into the bag.
-          // Natural roll: cloth arcs in from the right, turning
-          // as it sinks behind the bag front.
-          final clothX = 52 * (1 - roll);
-          final clothY = -92 + 104 * roll - 16 * math.sin(roll * math.pi);
-          final clothAngle = 0.22 - 1.05 * roll;
-          final clothScaleY = 1 - 0.5 * roll;
-          final clothScaleX = 1 - 0.2 * roll;
-          final clothIn = _phase(v, 0.2, 0.3);
-          final clothOpacity = (clothIn * (1 - _phase(v, 0.52, 0.6))).clamp(
-            0.0,
-            1.0,
-          );
+          final angle = -0.9 * roll + 0.5 * fly;
+          final scaleY = 1 - 0.45 * roll * (1 - fly);
+          final scale =
+              (1 - 0.88 * fly) * (1 + 0.06 * math.sin(roll * math.pi));
 
           return Stack(
             clipBehavior: Clip.none,
@@ -225,67 +191,19 @@ class _FlyingProductState extends State<_FlyingProduct>
                   ),
                 ),
               Transform.translate(
-                offset: Offset(pos.dx - 80, pos.dy - 120),
-                child: Transform.scale(
-                  scale: scale,
-                  child: Opacity(
-                    opacity: (1 - pulse).clamp(0.0, 1.0),
-                    child: SizedBox(
-                      width: 160,
-                      height: 280,
-                      child: Stack(
-                        clipBehavior: Clip.none,
-                        alignment: Alignment.topCenter,
-                        children: [
-                          // Cloth rolling into the bag (behind front).
-                          Positioned(
-                            top: 66,
-                            child: Transform.translate(
-                              offset: Offset(clothX, clothY),
-                              child: Transform.rotate(
-                                angle: clothAngle,
-                                child: Transform(
-                                  alignment: Alignment.center,
-                                  transform: Matrix4.diagonal3Values(
-                                    clothScaleX,
-                                    clothScaleY,
-                                    1,
-                                  ),
-                                  child: Opacity(
-                                    opacity: clothOpacity,
-                                    child: child,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                          // Manjit store bag, straight front,
-                          // transparent background, slides in.
-                          Positioned(
-                            top: 74,
-                            child: Transform.translate(
-                              offset: Offset(bagX, 0),
-                              child: Transform.rotate(
-                                angle: bagTilt,
-                                child: Image.memory(
-                                  _bagBytes,
-                                  gaplessPlayback: true,
-                                  cacheWidth: 640,
-                                  filterQuality: FilterQuality.high,
-                                  width: 190,
-                                  height: 237,
-                                  fit: BoxFit.contain,
-                                  errorBuilder: (_, _, _) => Container(
-                                    width: 190,
-                                    height: 237,
-                                    color: AppColors.charcoal,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
+                offset: Offset(pos.dx - 70, pos.dy - 70),
+                child: Transform.rotate(
+                  angle: angle,
+                  child: Transform(
+                    alignment: Alignment.center,
+                    transform: Matrix4.diagonal3Values(
+                      scale,
+                      scale * scaleY,
+                      1,
+                    ),
+                    child: Opacity(
+                      opacity: (1 - pulse).clamp(0.0, 1.0),
+                      child: child,
                     ),
                   ),
                 ),
@@ -294,15 +212,11 @@ class _FlyingProductState extends State<_FlyingProduct>
           );
         },
         child: SizedBox(
-          width: 124,
-          height: 124,
+          width: 140,
+          height: 140,
           child: RepaintBoundary(
-            // No white border/card: the cloth itself goes into
-            // the bag, not a framed photo (owner order).
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(6),
-              child: ShopImage(source: widget.imageSource),
-            ),
+            // Sirf cloth, koi frame/border/background nahi.
+            child: ShopImage(source: widget.imageSource, fit: BoxFit.contain),
           ),
         ),
       ),
@@ -364,7 +278,7 @@ class _CartIconButtonState extends State<CartIconButton> {
       // Fallback only if no flight ever lands (e.g. add from a
       // page without animation): show after 3.4s, never instantly.
       final target = widget.count;
-      Future<void>.delayed(const Duration(milliseconds: 3400), () {
+      Future<void>.delayed(const Duration(milliseconds: 2400), () {
         if (!mounted || widget.count != target || _shown >= target) return;
         setState(() {
           _shown = target;
