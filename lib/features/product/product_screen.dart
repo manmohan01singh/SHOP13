@@ -158,6 +158,15 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
                   return bScore.compareTo(aScore);
                 });
           final relatedTop = related.take(8).toList();
+          // Colour palette: same brand + type, every colourway.
+          final colourways = products
+              .where(
+                (p) =>
+                    p.isActive &&
+                    p.categoryId == product.categoryId &&
+                    p.brand == product.brand,
+              )
+              .toList();
 
           final gallery = _Gallery(
             key: _galleryKey,
@@ -216,6 +225,47 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
                         padding: const EdgeInsets.all(AppSpacing.page),
                         child: details,
                       ),
+                    ],
+                    if (colourways.length > 1) ...[
+                      const SectionHeader(title: 'More colours'),
+                      SizedBox(
+                        height: 92,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.page,
+                          ),
+                          itemCount: colourways.length,
+                          separatorBuilder: (_, _) => const SizedBox(width: 10),
+                          itemBuilder: (context, i) {
+                            final p = colourways[i];
+                            final current = p.id == product.id;
+                            return GestureDetector(
+                              onTap: current
+                                  ? null
+                                  : () => context.push('/product/${p.id}'),
+                              child: Container(
+                                width: 72,
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(
+                                    color: current
+                                        ? AppColors.charcoal
+                                        : AppColors.border,
+                                    width: current ? 2 : 1,
+                                  ),
+                                ),
+                                clipBehavior: Clip.antiAlias,
+                                child: ShopImage(
+                                  source: p.imageAsset,
+                                  fit: BoxFit.cover,
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.lg),
                     ],
                     const SectionHeader(title: 'You may also like'),
                     ProductRail(products: relatedTop),
