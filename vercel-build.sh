@@ -59,8 +59,8 @@ python3 - <<'PYEOF'
 import os, urllib.request
 from PIL import Image, ImageEnhance, ImageFilter
 items = [('1d3uErN0GqWn64kfJF3QoQDZWkKH9hgGU', '02-red-small-check'), ('1nwidvSW0e4EqixiL-aOE7sEDZEDFjFnu', '03-navy-grid-check'), ('16_YSGVwOTtBXMbM6BNETeiLLC6KE-2DV', '04-brown-check'), ('1H6oGVcihzxOEmR7mvduDHV86-1pvnYkA', '05-light-blue-check'), ('1MVZX5N494OjWIi2zJVSrYMdjhbvD1dCC', '06-olive-green-check'), ('1q7fgtHH11eaJwRoOS85ZxscRB6HsLY4W', '07-pastel-multicolour-check'), ('1TUskTvlJHFGaFhgnIUIJ-jTrOh_qSWEX', '08-navy-red-check'), ('1KkmqOlbcdPSJNoA7eJjcZfQBFudak7b9', '09-light-green-check'), ('1ISQxFqwKjaw4q4nC2U9pmKR8CaISWo_U', '10-white-grey-check'), ('1SpbYpMcyV29CwBVGnQhDtOAu_b6Wva47', '11-mustard-check'), ('1wqYRYmN8nJqGSj9DbDz1dVzWshGKPvQv', '12-red-blue-check'), ('1Td9bNfL_fPNJ0k26Tchvu4nwLma6JUIR', '13-red-navy-white-check'), ('1EZM7PqFsYw0QuhbWlXAoap6gTlsnHcyL', '14-blue-check'), ('1UYCB1d1sqg35VMHtSKxMy_k7gApEvE9x', '15-green-gingham-check'), ('1o_9Fms5K-yyoVpDpXdQJ6Ii9ASsvZoAT', '16-dark-brown-check'), ('1gFjGZd6uEppThro1KyRbk7G-BqaA-q60', '17-red-tartan-check'), ('1voVpka1NxL08XOLzfMLRVV7sLstqqDBS', '18-navy-red-white-check')]
-boxes = {'front':(0.008,0.145,0.495,0.565),'back':(0.505,0.145,0.992,0.565),
- 'detail':(0.008,0.570,0.495,0.788),'fabric':(0.008,0.795,0.495,0.975)}
+boxes = {'front':(0.010,0.148,0.493,0.552),'back':(0.507,0.148,0.990,0.552),
+ 'detail':(0.010,0.572,0.493,0.772),'fabric':(0.010,0.797,0.493,0.962)}
 os.makedirs('web/shirts', exist_ok=True)
 for fid, slug in items:
     if os.path.exists(f'web/shirts/{slug}-front.jpg'):
@@ -70,12 +70,11 @@ for fid, slug in items:
     im = Image.open('/tmp/collage.jpg'); w, h = im.size
     for view, (x0, y0, x1, y1) in boxes.items():
         crop = im.crop((int(w*x0), int(h*y0), int(w*x1), int(h*y1)))
-        crop = crop.resize((crop.width*2, crop.height*2), Image.LANCZOS)
-        crop = ImageEnhance.Sharpness(crop).enhance(1.6)
-        crop = ImageEnhance.Contrast(crop).enhance(1.05)
-        crop = ImageEnhance.Color(crop).enhance(1.06)
-        crop = crop.filter(ImageFilter.UnsharpMask(2, 80, 2))
-        crop.save(f'web/shirts/{slug}-{view}.jpg', quality=92)
+        crop = ImageEnhance.Sharpness(crop).enhance(1.25)
+        crop = ImageEnhance.Contrast(crop).enhance(1.0)
+        crop = ImageEnhance.Color(crop).enhance(1.0)
+        crop = crop.filter(ImageFilter.UnsharpMask(1.2, 55, 2))
+        crop.save(f'web/shirts/{slug}-{view}.jpg', quality=96, subsampling=0)
 print('shirt crops ready')
 PYEOF
 
