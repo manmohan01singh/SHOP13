@@ -381,7 +381,7 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
         height: 150,
       ),
     );
-    Future<void>.delayed(const Duration(milliseconds: 500), () {
+    Future<void>.delayed(const Duration(milliseconds: 2900), () {
       if (!mounted) return;
       showShopToast(
         context,

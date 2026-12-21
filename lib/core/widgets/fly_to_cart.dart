@@ -72,7 +72,7 @@ void flyToCart(
   );
   overlay.insert(entry);
   // Safety: never leave a ghost entry behind.
-  safety = Timer(const Duration(milliseconds: 2600), () {
+  safety = Timer(const Duration(milliseconds: 3000), () {
     if (entry.mounted) entry.remove();
   });
 }
@@ -114,7 +114,7 @@ class _FlyingProductState extends State<_FlyingProduct>
 
   late final AnimationController _controller = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 2400),
+    duration: const Duration(milliseconds: 2800),
   )..forward().whenComplete(widget.onDone);
 
   @override
@@ -250,12 +250,14 @@ class _FlyingProductState extends State<_FlyingProduct>
                                 child: Image.memory(
                                   _bagBytes,
                                   gaplessPlayback: true,
-                                  width: 150,
-                                  height: 188,
+                                  cacheWidth: 640,
+                                  filterQuality: FilterQuality.high,
+                                  width: 170,
+                                  height: 212,
                                   fit: BoxFit.contain,
                                   errorBuilder: (_, _, _) => Container(
-                                    width: 150,
-                                    height: 188,
+                                    width: 170,
+                                    height: 212,
                                     color: AppColors.charcoal,
                                   ),
                                 ),
@@ -275,13 +277,10 @@ class _FlyingProductState extends State<_FlyingProduct>
           width: 104,
           height: 104,
           child: RepaintBoundary(
-            child: Container(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppColors.white, width: 3),
-                boxShadow: AppShadows.soft,
-              ),
-              clipBehavior: Clip.antiAlias,
+            // No white border/card: the cloth itself goes into
+            // the bag, not a framed photo (owner order).
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(6),
               child: ShopImage(source: widget.imageSource),
             ),
           ),
@@ -320,7 +319,7 @@ class _CartIconButtonState extends State<CartIconButton> {
     super.didUpdateWidget(old);
     if (widget.count > _shown) {
       final target = widget.count;
-      Future<void>.delayed(const Duration(milliseconds: 2350), () {
+      Future<void>.delayed(const Duration(milliseconds: 2750), () {
         if (!mounted || widget.count != target) return;
         setState(() {
           _shown = target;
@@ -345,7 +344,7 @@ class _CartIconButtonState extends State<CartIconButton> {
           const Icon(Icons.shopping_bag_outlined, size: 26),
           if (count > 0)
             Positioned(
-              right: -7,
+              right: -4,
               top: -7,
               child: TweenAnimationBuilder<double>(
                 key: ValueKey(_pulseKey),
