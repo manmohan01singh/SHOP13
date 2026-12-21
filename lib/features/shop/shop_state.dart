@@ -235,14 +235,9 @@ class ShopNotifier extends Notifier<ShopState> {
     } catch (_) {
       location = state.location;
     }
-    Department department;
-    try {
-      department =
-          Department.tryFromSlug(prefs.getString('shop13_department')) ??
-          state.department;
-    } catch (_) {
-      department = state.department;
-    }
+    // Drive catalog is Men-only right now: always open on Men,
+    // never restore a saved Women/Kids department.
+    const department = Department.men;
     // Do not clobber anything the user did while restore was in
     // flight: only fill slices that are still at their defaults.
     state = state.copyWith(

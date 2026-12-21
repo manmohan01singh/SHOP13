@@ -14,6 +14,13 @@ class SupabaseCatalogRepository implements CatalogRepository {
 
   String _imageUrl(String? path) {
     if (path == null || path.isEmpty) return '';
+    // Drive thumbnail endpoint fails CORS on web; lh3 serves the
+    // same file with CORS headers.
+    final drive = RegExp(r'drive\.google\.com/thumbnail\?id=([^&]+)')
+        .firstMatch(path);
+    if (drive != null) {
+      return 'https://lh3.googleusercontent.com/d/${drive.group(1)}=w1200';
+    }
     if (path.startsWith('http')) return path;
     return _client.storage.from('product-images').getPublicUrl(path);
   }
@@ -89,6 +96,8 @@ class SupabaseCatalogRepository implements CatalogRepository {
       't-shirts': 'assets/images/men-tshirt-v2.jpg',
       'jeans': 'assets/images/men-jeans-v2.jpg',
       'trousers': 'assets/images/men-jeans-v2.jpg',
+      // Real Drive lower front photo for the Lowers tile.
+      'lowers': 'https://lh3.googleusercontent.com/d/1QwIfPYMQE0S2cUb-bxv2mUJyx3m6rWrB=w1200',
       'sweatshirts': 'assets/images/men-hoodie-v2.jpg',
       'traditional': 'assets/images/men-kurta-v2.jpg',
       'kurtis': 'assets/images/women-kurti-v2.jpg',
