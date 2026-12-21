@@ -13,6 +13,12 @@ import 'common.dart';
 /// signature add-to-cart animation knows where to land.
 final cartIconKey = GlobalKey();
 
+/// Fires the exact frame the flying bag reaches the cart icon.
+/// The badge count only increments on this signal (owner order:
+/// "bag jdo cart wale icon kol pahunche odo hi plus krna"),
+/// never on a guessed timer.
+final cartLanding = ValueNotifier<int>(0);
+
 // Decoded once: base64Decode in build() every frame janked the
 // flight and could leave the bag blank.
 final Uint8List _bagABytes = base64Decode(manjitBagABase64);
@@ -112,10 +118,20 @@ class _FlyingProductState extends State<_FlyingProduct>
       ? _bagABytes
       : _bagBBytes;
 
-  late final AnimationController _controller = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 2800),
-  )..forward().whenComplete(widget.onDone);
+  bool _landed = false;
+  late final AnimationController _controller =
+      AnimationController(
+          vsync: this,
+          duration: const Duration(milliseconds: 2800),
+        )
+        ..addListener(() {
+          // Fly phase ends at 0.92: bag is at the cart icon.
+          if (!_landed && _controller.value >= 0.92) {
+            _landed = true;
+            cartLanding.value++;
+          }
+        })
+        ..forward().whenComplete(widget.onDone);
 
   @override
   void dispose() {
@@ -314,13 +330,35 @@ class _CartIconButtonState extends State<CartIconButton> {
   late int _shown = widget.count;
   int _pulseKey = 0;
 
+  void _onLanding() {
+    if (!mounted || widget.count <= _shown) return;
+    setState(() {
+      _shown = widget.count;
+      _pulseKey++;
+    });
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    cartLanding.addListener(_onLanding);
+  }
+
+  @override
+  void dispose() {
+    cartLanding.removeListener(_onLanding);
+    super.dispose();
+  }
+
   @override
   void didUpdateWidget(CartIconButton old) {
     super.didUpdateWidget(old);
     if (widget.count > _shown) {
+      // Fallback only if no flight ever lands (e.g. add from a
+      // page without animation): show after 3.4s, never instantly.
       final target = widget.count;
-      Future<void>.delayed(const Duration(milliseconds: 2750), () {
-        if (!mounted || widget.count != target) return;
+      Future<void>.delayed(const Duration(milliseconds: 3400), () {
+        if (!mounted || widget.count != target || _shown >= target) return;
         setState(() {
           _shown = target;
           _pulseKey++;
