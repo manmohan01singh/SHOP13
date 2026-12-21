@@ -19,7 +19,7 @@ class SupabaseCatalogRepository implements CatalogRepository {
     final drive = RegExp(r'drive\.google\.com/thumbnail\?id=([^&]+)')
         .firstMatch(path);
     if (drive != null) {
-      return 'https://lh3.googleusercontent.com/d/${drive.group(1)}=w1200';
+      return 'https://lh3.googleusercontent.com/d/${drive.group(1)}=w2400';
     }
     if (path.startsWith('http')) return path;
     return _client.storage.from('product-images').getPublicUrl(path);
@@ -97,7 +97,7 @@ class SupabaseCatalogRepository implements CatalogRepository {
       'jeans': 'assets/images/men-jeans-v2.jpg',
       'trousers': 'assets/images/men-jeans-v2.jpg',
       // Real Drive lower front photo for the Lowers tile.
-      'lowers': 'https://lh3.googleusercontent.com/d/1QwIfPYMQE0S2cUb-bxv2mUJyx3m6rWrB=w1200',
+      'lowers': 'https://lh3.googleusercontent.com/d/1QwIfPYMQE0S2cUb-bxv2mUJyx3m6rWrB=w2400',
       'sweatshirts': 'assets/images/men-hoodie-v2.jpg',
       'traditional': 'assets/images/men-kurta-v2.jpg',
       'kurtis': 'assets/images/women-kurti-v2.jpg',

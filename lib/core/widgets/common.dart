@@ -37,13 +37,14 @@ class ShopImage extends StatelessWidget {
       builder: (context, constraints) {
         final dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 2;
         final cacheWidth = constraints.hasBoundedWidth
-            ? (constraints.maxWidth * dpr).round().clamp(160, 1200)
+            ? (constraints.maxWidth * dpr).round().clamp(160, 2400)
             : 640;
         if (source.startsWith('http')) {
           return CachedNetworkImage(
             imageUrl: source,
             fit: fit,
             memCacheWidth: cacheWidth,
+            filterQuality: FilterQuality.high,
             placeholder: (_, _) =>
                 const _ImagePlaceholder(_PlaceholderKind.loading),
             errorWidget: (_, _, _) =>
@@ -62,6 +63,7 @@ class ShopImage extends StatelessWidget {
           assetPath,
           fit: fit,
           cacheWidth: cacheWidth,
+          filterQuality: FilterQuality.high,
           frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
             if (wasSynchronouslyLoaded || frame != null) return child;
             return const _ImagePlaceholder(_PlaceholderKind.loading);
