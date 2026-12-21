@@ -1396,7 +1396,12 @@ class _HomeSkeleton extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Center(child: RodLoadingAnimation()),
+          const Center(
+            child: SizedBox(
+              width: 160,
+              child: LinearProgressIndicator(minHeight: 2),
+            ),
+          ),
           const SizedBox(height: 8),
           const Center(
             child: Text(

@@ -605,7 +605,9 @@ void showShopToast(
         ),
         duration: const Duration(milliseconds: 3000),
         behavior: SnackBarBehavior.floating,
-        margin: EdgeInsets.fromLTRB(64, 0, 64, bottomMargin),
+        // Small centred pill, never full-width.
+        width: 272,
+        margin: EdgeInsets.only(bottom: bottomMargin),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
         backgroundColor: AppColors.charcoal,

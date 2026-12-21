@@ -18,6 +18,7 @@ final cartIconKey = GlobalKey();
 /// "bag jdo cart wale icon kol pahunche odo hi plus krna"),
 /// never on a guessed timer.
 final cartLanding = ValueNotifier<int>(0);
+bool _flyActive = false;
 
 // Decoded once: base64Decode in build() every frame janked the
 // flight and could leave the bag blank.
@@ -72,13 +73,16 @@ void flyToCart(
       to: cartCenter,
       onDone: () {
         safety.cancel();
+        _flyActive = false;
         if (entry.mounted) entry.remove();
       },
     ),
   );
+  _flyActive = true;
   overlay.insert(entry);
   // Safety: never leave a ghost entry behind.
   safety = Timer(const Duration(milliseconds: 3000), () {
+    _flyActive = false;
     if (entry.mounted) entry.remove();
   });
 }
@@ -353,7 +357,10 @@ class _CartIconButtonState extends State<CartIconButton> {
   @override
   void didUpdateWidget(CartIconButton old) {
     super.didUpdateWidget(old);
-    if (widget.count > _shown) {
+    if (widget.count > _shown && !_flyActive) {
+      // No flight running (first paint / back navigation): fresh.
+      _shown = widget.count;
+    } else if (widget.count > _shown) {
       // Fallback only if no flight ever lands (e.g. add from a
       // page without animation): show after 3.4s, never instantly.
       final target = widget.count;
