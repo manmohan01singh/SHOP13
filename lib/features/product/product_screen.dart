@@ -391,7 +391,7 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
         actionLabel: 'View bag',
         onAction: () => context.go('/cart'),
         // Above the sticky buy bar, never covering it.
-        bottomMargin: 128,
+        bottomMargin: 70,
       );
     });
   }
