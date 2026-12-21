@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/aurora.dart';
 import '../../core/widgets/common.dart';
-import '../../core/widgets/fly_to_cart.dart';
 import '../catalog/domain/models.dart';
 import '../shop/shop_state.dart';
 
@@ -896,17 +895,9 @@ class _MiniProductCard extends ConsumerWidget {
       );
       if (size == null || !context.mounted) return;
     }
+    // Cart page: no animation, direct add (owner order 21 Dec 2026).
     ref.read(shopProvider.notifier).addToCart(product, size: size);
-    flyToCartFrom(context, product.imageAsset);
-    Future<void>.delayed(const Duration(milliseconds: 1900), () {
-      if (!context.mounted) return;
-      showShopToast(
-        context,
-        'Added to bag',
-        actionLabel: 'View bag',
-        onAction: () => context.go('/cart'),
-      );
-    });
+    showShopToast(context, 'Added to bag');
   }
 
   @override
