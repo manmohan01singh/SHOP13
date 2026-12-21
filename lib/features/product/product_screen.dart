@@ -196,6 +196,7 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
             ),
             // Mobile uses the sticky buy bar instead of duplicating CTAs.
             showCta: desktop,
+            colourways: colourways,
           );
 
           return SingleChildScrollView(
@@ -225,47 +226,6 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
                         padding: const EdgeInsets.all(AppSpacing.page),
                         child: details,
                       ),
-                    ],
-                    if (colourways.length > 1) ...[
-                      const SectionHeader(title: 'More colours'),
-                      SizedBox(
-                        height: 92,
-                        child: ListView.separated(
-                          scrollDirection: Axis.horizontal,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.page,
-                          ),
-                          itemCount: colourways.length,
-                          separatorBuilder: (_, _) => const SizedBox(width: 10),
-                          itemBuilder: (context, i) {
-                            final p = colourways[i];
-                            final current = p.id == product.id;
-                            return GestureDetector(
-                              onTap: current
-                                  ? null
-                                  : () => context.push('/product/${p.id}'),
-                              child: Container(
-                                width: 72,
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(14),
-                                  border: Border.all(
-                                    color: current
-                                        ? AppColors.charcoal
-                                        : AppColors.border,
-                                    width: current ? 2 : 1,
-                                  ),
-                                ),
-                                clipBehavior: Clip.antiAlias,
-                                child: ShopImage(
-                                  source: p.imageAsset,
-                                  fit: BoxFit.cover,
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.lg),
                     ],
                     const SectionHeader(title: 'You may also like'),
                     ProductRail(products: relatedTop),
@@ -786,6 +746,7 @@ class _Details extends ConsumerWidget {
     required this.onAddToCart,
     required this.onBuyNow,
     this.showCta = true,
+    this.colourways = const [],
   });
 
   final Product product;
@@ -798,6 +759,7 @@ class _Details extends ConsumerWidget {
   final VoidCallback onAddToCart;
   final VoidCallback onBuyNow;
   final bool showCta;
+  final List<Product> colourways;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -979,71 +941,106 @@ class _Details extends ConsumerWidget {
           ),
         ],
         const SizedBox(height: AppSpacing.sm),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final c in product.colours)
-              Pressable(
-                semanticLabel:
-                    'Colour ${c.name}${colour == c.name ? ', selected' : ''}',
-                onTap: () => onColour(c.name),
-                child: AnimatedContainer(
-                  duration: AppMotion.normal,
-                  constraints: const BoxConstraints(minHeight: 48),
-                  padding: const EdgeInsets.fromLTRB(8, 7, 14, 7),
-                  decoration: BoxDecoration(
-                    color: colour == c.name ? AppColors.peach : AppColors.white,
-                    borderRadius: BorderRadius.circular(AppRadius.pill),
-                    border: Border.all(
-                      color: colour == c.name
-                          ? AppColors.charcoal
-                          : AppColors.border,
-                      width: colour == c.name ? 2 : 1.2,
+        if (colourways.length > 1)
+          // Asal colour palette: same brand/type colourways, tap to
+          // switch product/image. Replaces the 'As shown' swatch.
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final p in colourways)
+                Pressable(
+                  semanticLabel:
+                      'Colour ${p.name}${p.id == product.id ? ', selected' : ''}',
+                  onTap: p.id == product.id
+                      ? () {}
+                      : () => context.push('/product/${p.id}'),
+                  child: Container(
+                    width: 52,
+                    height: 52,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: p.id == product.id
+                            ? AppColors.charcoal
+                            : AppColors.border,
+                        width: p.id == product.id ? 2.4 : 1.2,
+                      ),
                     ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 30,
-                        height: 30,
-                        decoration: BoxDecoration(
-                          color: Color(c.hex),
-                          shape: BoxShape.circle,
-                          border: Border.all(color: AppColors.border),
-                        ),
-                        child: colour == c.name
-                            ? Icon(
-                                Icons.check,
-                                color: Color(c.hex).computeLuminance() > 0.6
-                                    ? AppColors.charcoal
-                                    : AppColors.white,
-                                size: 16,
-                              )
-                            : null,
-                      ),
-                      const SizedBox(width: 8),
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 200),
-                        child: Text(
-                          c.name,
-                          softWrap: true,
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: colour == c.name
-                                ? FontWeight.w800
-                                : FontWeight.w600,
-                            color: AppColors.charcoal,
-                          ),
-                        ),
-                      ),
-                    ],
+                    clipBehavior: Clip.antiAlias,
+                    child: ShopImage(source: p.imageAsset, fit: BoxFit.cover),
                   ),
                 ),
-              ),
-          ],
-        ),
+            ],
+          )
+        else
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final c in product.colours)
+                Pressable(
+                  semanticLabel:
+                      'Colour ${c.name}${colour == c.name ? ', selected' : ''}',
+                  onTap: () => onColour(c.name),
+                  child: AnimatedContainer(
+                    duration: AppMotion.normal,
+                    constraints: const BoxConstraints(minHeight: 48),
+                    padding: const EdgeInsets.fromLTRB(8, 7, 14, 7),
+                    decoration: BoxDecoration(
+                      color: colour == c.name
+                          ? AppColors.peach
+                          : AppColors.white,
+                      borderRadius: BorderRadius.circular(AppRadius.pill),
+                      border: Border.all(
+                        color: colour == c.name
+                            ? AppColors.charcoal
+                            : AppColors.border,
+                        width: colour == c.name ? 2 : 1.2,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 30,
+                          height: 30,
+                          decoration: BoxDecoration(
+                            color: Color(c.hex),
+                            shape: BoxShape.circle,
+                            border: Border.all(color: AppColors.border),
+                          ),
+                          child: colour == c.name
+                              ? Icon(
+                                  Icons.check,
+                                  color: Color(c.hex).computeLuminance() > 0.6
+                                      ? AppColors.charcoal
+                                      : AppColors.white,
+                                  size: 16,
+                                )
+                              : null,
+                        ),
+                        const SizedBox(width: 8),
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 200),
+                          child: Text(
+                            c.name,
+                            softWrap: true,
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: colour == c.name
+                                  ? FontWeight.w800
+                                  : FontWeight.w600,
+                              color: AppColors.charcoal,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
         const SizedBox(height: AppSpacing.lg),
         Row(
           children: [

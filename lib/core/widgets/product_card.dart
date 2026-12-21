@@ -174,10 +174,8 @@ class _ProductCardState extends ConsumerState<ProductCard> {
                           ),
                           const SizedBox(height: 3),
                           ProductPriceLine(product: product),
-                          if (product.colours.isNotEmpty) ...[
-                            const SizedBox(height: 7),
-                            _ColourDots(colours: product.colours),
-                          ],
+                          const SizedBox(height: 7),
+                          _ColourwaySwatches(product: product),
                         ],
                       ),
                     ),
@@ -595,6 +593,62 @@ class ProductPriceLine extends StatelessWidget {
               decoration: TextDecoration.lineThrough,
             ),
           ),
+      ],
+    );
+  }
+}
+
+/// Listing swatches: same brand/type colourways as photo dots.
+class _ColourwaySwatches extends ConsumerWidget {
+  const _ColourwaySwatches({required this.product});
+  final Product product;
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final all = ref.watch(productsProvider).value ?? const <Product>[];
+    final ways = all
+        .where(
+          (p) =>
+              p.isActive &&
+              p.categoryId == product.categoryId &&
+              p.brand == product.brand,
+        )
+        .take(6)
+        .toList();
+    if (ways.length <= 1) return _ColourDots(colours: product.colours);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final p in ways)
+          GestureDetector(
+            onTap: p.id == product.id
+                ? null
+                : () => context.push('/product/${p.id}'),
+            child: Container(
+              width: 20,
+              height: 20,
+              margin: const EdgeInsets.only(right: 5),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: p.id == product.id
+                      ? AppColors.charcoal
+                      : AppColors.border,
+                  width: p.id == product.id ? 2 : 1,
+                ),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: ShopImage(source: p.imageAsset, fit: BoxFit.cover),
+            ),
+          ),
+        if (all
+                .where(
+                  (p) =>
+                      p.categoryId == product.categoryId &&
+                      p.brand == product.brand,
+                )
+                .length >
+            6)
+          const Text('+', style: TextStyle(fontWeight: FontWeight.w800)),
       ],
     );
   }
