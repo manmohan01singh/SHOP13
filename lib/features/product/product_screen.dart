@@ -882,7 +882,7 @@ class _Details extends ConsumerWidget {
                 await Clipboard.setData(
                   ClipboardData(
                     text:
-                        '${product.name} — ${formatRupees(product.pricePaise)} at Manjit Collections https://shop13-two.vercel.app/product/${product.id}',
+                        '${product.name} — ${formatRupees(product.pricePaise)} at Manjit Collections https://manjitcollections.vercel.app/product/${product.id}',
                   ),
                 );
                 if (context.mounted) {
