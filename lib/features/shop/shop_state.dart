@@ -249,20 +249,8 @@ class ShopNotifier extends Notifier<ShopState> {
   @override
   ShopState build() {
     Future.microtask(_restore);
-    return ShopState(
-      orders: [_sampleOrder()],
-      addresses: const [
-        SavedAddress(
-          id: 'addr-home',
-          label: 'Home (sample)',
-          name: 'Demo Customer',
-          phone: '98765 43210',
-          line: 'House 13, Mall Road',
-          city: 'Firozpur',
-          pinCode: '152002',
-        ),
-      ],
-    );
+    // Guest starts truly empty: no sample order/address/bag/wishlist.
+    return const ShopState();
   }
 
   void setDepartment(Department department) {
@@ -390,32 +378,6 @@ class ShopNotifier extends Notifier<ShopState> {
       ],
     );
   }
-
-  ShopOrder _sampleOrder() => ShopOrder(
-    id: 'order-sample',
-    number: 'S13-1001',
-    lines: const [
-      OrderLine(
-        productId: 'w2',
-        name: 'Embroidered Festive Kurti',
-        imageAsset: 'assets/images/women-kurti-v2.jpg',
-        size: 'M',
-        colourName: 'Terracotta',
-        quantity: 1,
-        unitPricePaise: 159900,
-      ),
-    ],
-    subtotalPaise: 159900,
-    deliveryPaise: 0,
-    discountPaise: 0,
-    totalPaise: 159900,
-    status: OrderStatus.shipped,
-    placedAt: DateTime.now().subtract(const Duration(days: 2)),
-    customerName: 'Demo Customer',
-    phone: '98765 43210',
-    addressLine: 'House 13, Mall Road, Firozpur — 152002',
-    paymentMethod: 'Cash on Delivery',
-  );
 }
 
 final shopProvider = NotifierProvider<ShopNotifier, ShopState>(

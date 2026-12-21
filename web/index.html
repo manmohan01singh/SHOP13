@@ -154,7 +154,12 @@
     // even if Flutter's first frame arrives earlier.
     (function () {
       var started = Date.now();
-      var MIN_MS = 2600;
+      var seen = false;
+      try {
+        seen = sessionStorage.getItem('mc-splash-seen') === '1';
+        sessionStorage.setItem('mc-splash-seen', '1');
+      } catch (e) {}
+      var MIN_MS = seen ? 250 : 2600;
       var reduced = window.matchMedia &&
         window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       window.addEventListener('flutter-first-frame', function () {

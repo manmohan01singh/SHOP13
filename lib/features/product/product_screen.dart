@@ -59,7 +59,7 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
       'women-handbag-v2.jpg': ['Tan'],
       'kids-hoodie-v2.jpg': ['Denim Blue', 'Cream'],
       'kids-set-v2.jpg': ['Olive', 'Cream'],
-      'kids-tshirt-v2.jpg': ['Terracotta', 'Blush'],
+      'kids-tshirt-v2.jpg': ['Pink', 'Terracotta', 'Blush'],
     };
     final file = product.imageAsset.split('/').last;
     for (final name in preferred[file] ?? const <String>[]) {
@@ -1494,12 +1494,12 @@ class _ProductTabsState extends State<_ProductTabs> {
               const _InfoRow(
                 icon: Icons.payments_outlined,
                 title: 'Cash on Delivery',
-                text: 'Pay when your order reaches you.',
+                text: 'Only Cash on Delivery right now. Pay when your order reaches you; UPI/card are not available yet.',
               ),
               const _InfoRow(
                 icon: Icons.assignment_return_outlined,
                 title: 'Returns & exchange',
-                text: '7-day size/colour exchange planned at launch.',
+                text: 'Exchange/returns policy is not live yet — nothing is promised until it is confirmed at launch.',
               ),
             ],
           ),
@@ -1568,10 +1568,20 @@ class _SizeGuideSheetState extends State<_SizeGuideSheet> {
       '10-11Y': (58, 25.5),
       '12-13Y': (62, 27),
     };
+    // Any kids age size (5-6Y, 7-8Y, 9-10Y from live data too) gets
+    // real height/waist figures, so IN/CM always changes the table.
+    (double, double)? kidsMeasure(String size) {
+      final m = RegExp(r'^(\d+)-(\d+)Y$').firstMatch(size);
+      if (m == null) return kids[size];
+      final midAge = (int.parse(m.group(1)!) + int.parse(m.group(2)!)) / 2;
+      // Height ~ 33" + 2.5"/year, waist ~ 19" + 0.75"/year.
+      return (33 + midAge * 2.5, 19 + midAge * 0.75);
+    }
+
     final rows = <(String, double?, double?)>[
       for (final size in sizes)
-        if (isKids && kids.containsKey(size))
-          (size, kids[size]!.$1, kids[size]!.$2)
+        if (isKids && kidsMeasure(size) != null)
+          (size, kidsMeasure(size)!.$1, kidsMeasure(size)!.$2)
         else if (isWaist)
           (size, double.parse(size) + 8, double.parse(size))
         else if (adult.containsKey(size))

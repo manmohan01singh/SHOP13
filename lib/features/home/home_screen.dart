@@ -476,6 +476,14 @@ class _MobileHeader extends ConsumerWidget {
                       style: Theme.of(context).textTheme.headlineSmall,
                     ),
                     const SizedBox(height: AppSpacing.md),
+                    if (coupons.isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.only(bottom: 12),
+                        child: Text(
+                          'No coupon codes right now. Check back soon.',
+                          style: TextStyle(color: AppColors.warmGrey),
+                        ),
+                      ),
                     for (final coupon in coupons)
                       _OfferTile(code: coupon.code, text: coupon.description),
                     const _OfferTile(

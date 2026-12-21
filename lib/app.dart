@@ -25,7 +25,9 @@ import 'features/wishlist/wishlist_screen.dart';
 /// transition instead of the platform default.
 final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
-    initialLocation: '/',
+    // No initialLocation: a shared/refreshed deep link
+    // (/product/<id>, /shop/kids/sets) must open that page, not
+    // bounce to Welcome.
     errorBuilder: (context, state) => Scaffold(
       body: EmptyState(
         icon: Icons.explore_off_outlined,

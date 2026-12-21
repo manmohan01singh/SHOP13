@@ -18,10 +18,10 @@ enum _Sort { featured, priceLow, priceHigh, rating, discount }
 extension on _Sort {
   String get label => switch (this) {
     _Sort.featured => 'Featured',
-    _Sort.priceLow => 'Price: Low to High',
-    _Sort.priceHigh => 'Price: High to Low',
-    _Sort.rating => 'Top Rated',
-    _Sort.discount => 'Biggest Discount',
+    _Sort.priceLow => 'Price low',
+    _Sort.priceHigh => 'Price high',
+    _Sort.rating => 'Top rated',
+    _Sort.discount => 'Discount',
   };
 }
 
@@ -191,8 +191,20 @@ class _ListingScreenState extends ConsumerState<ListingScreen> {
     final unknownDepartment =
         routeDepartment != null &&
         Department.tryFromSlug(routeDepartment) != widget.department;
+    // Empty categories (e.g. Kids Boys with no active product) hide.
+    final activeCategoryIds = (ref.watch(productsProvider).value ?? const [])
+        .where((p) => p.isActive)
+        .map((p) => p.categoryId)
+        .toSet();
     final departmentCategories = categories
-        .where((c) => c.department == widget.department && c.isActive)
+        .where(
+          (c) =>
+              c.department == widget.department &&
+              c.isActive &&
+              (activeCategoryIds.isEmpty ||
+                  activeCategoryIds.contains(c.id) ||
+                  c.slug == widget.categorySlug),
+        )
         .toList();
     final category = widget.categorySlug == 'all'
         ? null
@@ -657,7 +669,7 @@ class _ListingScreenState extends ConsumerState<ListingScreen> {
                                 16,
                                 0,
                                 16,
-                                140,
+                                164,
                               ),
                               sliver: SliverGrid.builder(
                                 itemCount: products.length,

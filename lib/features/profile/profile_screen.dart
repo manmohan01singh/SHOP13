@@ -178,7 +178,7 @@ class ProfileScreen extends ConsumerWidget {
         _MenuTile(
           icon: Icons.local_offer_outlined,
           title: 'Coupons & offers',
-          subtitle: 'Tap a code to copy it',
+          subtitle: 'Offers and coupon codes',
           onTap: () => _showCoupons(context, ref),
         ),
         const SizedBox(height: AppSpacing.lg),

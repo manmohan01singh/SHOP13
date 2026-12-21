@@ -100,9 +100,23 @@ int _tokenScore(String token, List<String> words) {
 int productSearchScore(Product product, String query, {String? categoryName}) {
   final tokens = _words(query);
   if (tokens.isEmpty) return 1;
+  // Sizes are searchable, kids ages in plain words too: "7 years",
+  // "6-7Y" and "age 7" all find a 6-7Y product.
+  final sizeWords = product.sizes
+      .map((size) {
+        final m = RegExp(r'^(\d+)-(\d+)Y$').firstMatch(size);
+        if (m == null) return size;
+        final ages = [
+          for (var a = int.parse(m.group(1)!); a <= int.parse(m.group(2)!); a++)
+            '$a',
+        ].join(' ');
+        return '$size $ages years year age';
+      })
+      .join(' ');
   final words = _words(
     '${product.name} ${product.brand} ${product.department.label} '
-    '${categoryName ?? ''} ${product.description}',
+    '${categoryName ?? ''} ${product.description} $sizeWords '
+    '${product.colours.map((c) => c.name).join(' ')}',
   );
   var total = 0;
   for (final token in tokens) {

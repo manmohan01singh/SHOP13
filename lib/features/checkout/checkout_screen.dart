@@ -437,8 +437,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     required List<CartItem> items,
     required bool isBuyNow,
   }) async {
+    if (_placing) return; // double-tap guard
     setState(() => _submitted = true);
-    if (!_formKey.currentState!.validate()) {
+    if (!(_formKey.currentState?.validate() ?? false)) {
       showShopToast(context, 'Please complete the highlighted fields');
       // Errors may be off-screen above the Place Order button; take
       // the user to them instead of leaving a toast-only failure.
@@ -491,6 +492,15 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       if (!mounted) return;
       setState(() => _placing = false);
       showShopToast(context, e.toString());
+      return;
+    } catch (_) {
+      // Never leave the packing overlay stuck on an unknown failure.
+      if (!mounted) return;
+      setState(() => _placing = false);
+      showShopToast(
+        context,
+        'Something went wrong placing your order. Please try again.',
+      );
       return;
     }
 
@@ -840,7 +850,7 @@ class _CheckoutSummary extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           const Text(
-            'Cash on Delivery — pay when your order reaches you.',
+            'Only Cash on Delivery right now — pay when your order reaches you. UPI/card are not available yet.',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 13, color: AppColors.warmGrey),
           ),
