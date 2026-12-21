@@ -718,31 +718,29 @@ class _GalleryState extends State<_Gallery> {
                       width: 60,
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(AppRadius.md),
-                        border: Border.all(
-                          color: safeIndex == i
-                              ? const Color(0xFFBDBDBD)
-                              : AppColors.border,
-                          width: safeIndex == i ? 1.4 : 1,
-                        ),
+                        border: Border.all(color: AppColors.border),
                       ),
                       clipBehavior: Clip.antiAlias,
-                      child: derived
-                          ? ClipRect(
-                              child: Transform.scale(
-                                scale: _viewScales[i],
-                                alignment: _viewAlignments[i],
-                                child: GradientProductImage(
-                                  product: product,
-                                  source: images.first,
-                                  inset: 14,
+                      child: Opacity(
+                        opacity: safeIndex == i ? 1 : 0.55,
+                        child: derived
+                            ? ClipRect(
+                                child: Transform.scale(
+                                  scale: _viewScales[i],
+                                  alignment: _viewAlignments[i],
+                                  child: GradientProductImage(
+                                    product: product,
+                                    source: images.first,
+                                    inset: 14,
+                                  ),
                                 ),
+                              )
+                            : GradientProductImage(
+                                product: product,
+                                source: images[i],
+                                inset: 14,
                               ),
-                            )
-                          : GradientProductImage(
-                              product: product,
-                              source: images[i],
-                              inset: 14,
-                            ),
+                      ),
                     ),
                   ),
                 ),
@@ -1019,32 +1017,19 @@ class _Details extends ConsumerWidget {
                     height: 52,
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: p.id == product.id
-                            ? const Color(0xFFBDBDBD)
-                            : AppColors.border,
-                        width: p.id == product.id ? 1.4 : 1.2,
-                      ),
+                      border: Border.all(color: AppColors.border),
                     ),
                     clipBehavior: Clip.antiAlias,
                     child: Stack(
                       fit: StackFit.expand,
                       children: [
-                        ShopImage(source: p.imageAsset, fit: BoxFit.cover),
-                        if (p.id == product.id)
-                          const Positioned(
-                            right: 3,
-                            top: 3,
-                            child: CircleAvatar(
-                              radius: 9,
-                              backgroundColor: AppColors.charcoal,
-                              child: Icon(
-                                Icons.check,
-                                size: 12,
-                                color: Colors.white,
-                              ),
-                            ),
+                        Opacity(
+                          opacity: p.id == product.id ? 1 : 0.55,
+                          child: ShopImage(
+                            source: p.imageAsset,
+                            fit: BoxFit.cover,
                           ),
+                        ),
                       ],
                     ),
                   ),
