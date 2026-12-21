@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
@@ -10,6 +12,11 @@ import 'common.dart';
 /// Global key attached to the visible cart icon (header or app bar) so the
 /// signature add-to-cart animation knows where to land.
 final cartIconKey = GlobalKey();
+
+// Decoded once: base64Decode in build() every frame janked the
+// flight and could leave the bag blank.
+final Uint8List _bagABytes = base64Decode(manjitBagABase64);
+final Uint8List _bagBBytes = base64Decode(manjitBagBBase64);
 
 /// Signature add-to-cart animation (new design, owner order).
 ///
@@ -25,9 +32,8 @@ void flyToCart(
   if (overlay == null) return;
   final screen = MediaQuery.sizeOf(context);
   // Precache both owner bags so the first flight is never blank.
-  for (final b64 in const [manjitBagABase64, manjitBagBBase64]) {
-    precacheImage(MemoryImage(base64Decode(b64)), context);
-  }
+  precacheImage(MemoryImage(_bagABytes), context);
+  precacheImage(MemoryImage(_bagBBytes), context);
   // Keep the whole scene on screen even if the tapped card is
   // half scrolled off — an off-screen start looked like no animation.
   final sceneCenter = Offset(
@@ -52,17 +58,21 @@ void flyToCart(
   }
 
   late OverlayEntry entry;
+  late Timer safety;
   entry = OverlayEntry(
     builder: (context) => _FlyingProduct(
       imageSource: imageSource,
       from: sceneRect,
       to: cartCenter,
-      onDone: () => entry.remove(),
+      onDone: () {
+        safety.cancel();
+        if (entry.mounted) entry.remove();
+      },
     ),
   );
   overlay.insert(entry);
   // Safety: never leave a ghost entry behind.
-  Future<void>.delayed(const Duration(milliseconds: 2600), () {
+  safety = Timer(const Duration(milliseconds: 2600), () {
     if (entry.mounted) entry.remove();
   });
 }
@@ -98,9 +108,9 @@ class _FlyingProduct extends StatefulWidget {
 class _FlyingProductState extends State<_FlyingProduct>
     with SingleTickerProviderStateMixin {
   // Owner bags: either one, chosen once per flight.
-  final String _bagB64 = math.Random().nextBool()
-      ? manjitBagABase64
-      : manjitBagBBase64;
+  final Uint8List _bagBytes = math.Random().nextBool()
+      ? _bagABytes
+      : _bagBBytes;
 
   late final AnimationController _controller = AnimationController(
     vsync: this,
@@ -238,7 +248,8 @@ class _FlyingProductState extends State<_FlyingProduct>
                               child: Transform.rotate(
                                 angle: bagTilt,
                                 child: Image.memory(
-                                  base64Decode(_bagB64),
+                                  _bagBytes,
+                                  gaplessPlayback: true,
                                   width: 150,
                                   height: 188,
                                   fit: BoxFit.contain,

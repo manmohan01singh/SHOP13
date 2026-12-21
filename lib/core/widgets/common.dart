@@ -605,7 +605,7 @@ void showShopToast(
         ),
         duration: const Duration(milliseconds: 3000),
         behavior: SnackBarBehavior.floating,
-        margin: EdgeInsets.fromLTRB(16, 0, 16, bottomMargin),
+        margin: EdgeInsets.fromLTRB(24, 0, 24, bottomMargin),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
         backgroundColor: AppColors.charcoal,

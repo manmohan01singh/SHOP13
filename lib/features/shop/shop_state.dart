@@ -169,6 +169,13 @@ class ShopNotifier extends Notifier<ShopState> {
   /// sizes cap so a corrupt payload cannot bloat state.
   Future<void> _restore() async {
     final prefs = await SharedPreferences.getInstance();
+    // Storage v2: clear seeded/demo bag+wishlist from older builds
+    // once, so a fresh guest never inherits 14 seeded items.
+    if (prefs.getInt('shop13_storage_version') != 2) {
+      await prefs.remove('shop13_cart');
+      await prefs.remove('shop13_wishlist');
+      await prefs.setInt('shop13_storage_version', 2);
+    }
     final cart = <CartItem>[];
     try {
       final cartJson = prefs.getString('shop13_cart');
