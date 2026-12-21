@@ -156,8 +156,15 @@ class SupabaseCatalogRepository implements CatalogRepository {
           : paise(row['compare_at_price']),
       rating: (row['rating_avg'] as num?)?.toDouble() ?? 0,
       ratingCount: (row['rating_count'] as num?)?.toInt() ?? 0,
-      imageAsset: _localImage(row['slug'] as String? ?? ''),
-      galleryAssets: [_localImage(row['slug'] as String? ?? '')],
+      imageAsset: images.isEmpty
+          ? _localImage(row['slug'] as String? ?? '')
+          : _imageUrl(images.first['storage_path'] as String?),
+      galleryAssets: images.isEmpty
+          ? [_localImage(row['slug'] as String? ?? '')]
+          : [
+              for (final image in images)
+                _imageUrl(image['storage_path'] as String?),
+            ],
       sizes: sizes.isEmpty ? const ['Standard'] : sizes,
       colours: colours.isEmpty
           ? const [ProductColour('Default', 0xFFD9774E)]
