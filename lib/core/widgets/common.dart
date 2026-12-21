@@ -141,11 +141,21 @@ class GradientProductImage extends StatelessWidget {
   final double inset;
   @override
   Widget build(BuildContext context) {
+    // Owner direction 21 Dec 2026: white background stays, only the
+    // edges (top/bottom/sides) carry a soft gradient of the garment
+    // colour. App feature: auto for every new product photo.
+    final gradient = productColourGradient(product);
     return DecoratedBox(
-      decoration: BoxDecoration(gradient: productColourGradient(product)),
+      decoration: BoxDecoration(gradient: gradient),
       child: Padding(
-        padding: EdgeInsets.all(inset),
-        child: ShopImage(source: source, fit: BoxFit.contain),
+        padding: const EdgeInsets.all(3),
+        child: DecoratedBox(
+          decoration: const BoxDecoration(color: Colors.white),
+          child: Padding(
+            padding: EdgeInsets.all(inset),
+            child: ShopImage(source: source, fit: BoxFit.contain),
+          ),
+        ),
       ),
     );
   }
